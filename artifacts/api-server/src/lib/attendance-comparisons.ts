@@ -2,6 +2,7 @@ import type {
   AttendanceRevision,
   AttendanceRollingAverage,
   AttendanceYearComparison,
+  AttendanceWeek,
 } from "@workspace/api-zod";
 import { calculateWeeks, shiftDate } from "./attendance-calculation";
 
@@ -15,13 +16,65 @@ export function comparisonDates(anchor: string, windowWeeks: number) {
   };
   const weekNumber =
     Math.round((Date.parse(anchor) - Date.parse(firstSunday(year))) / (7 * 86400000)) + 1;
-  const candidate = shiftDate(firstSunday(year - 1), (weekNumber - 1) * 7);
+  const previousFirstSunday = firstSunday(year - 1);
+  const currentFirstSunday = firstSunday(year);
+  const priorYearSundayCount =
+    Math.round(
+      (Date.parse(`${currentFirstSunday}T12:00:00Z`) -
+        Date.parse(`${previousFirstSunday}T12:00:00Z`)) /
+        (7 * 86400000),
+    );
+  const candidate = shiftDate(previousFirstSunday, (weekNumber - 1) * 7);
   return {
     start: shiftDate(anchor, -(windowWeeks - 1) * 7),
-    prior: candidate.startsWith(`${year - 1}-`) ? candidate : null,
+    prior: weekNumber <= priorYearSundayCount ? candidate : null,
     baselineYear: year - 1,
     weekNumber,
   };
+}
+
+export function attendanceHistoryComparisons(
+  weeks: AttendanceWeek[],
+  baselineWeeks: AttendanceWeek[],
+): AttendanceWeek[] {
+  const byWeek = new Map(baselineWeeks.map((week) => [week.week, week]));
+  return weeks.map((week) => {
+    const priorWeek = comparisonDates(week.week, 1).prior;
+    const prior = priorWeek ? byWeek.get(priorWeek) : undefined;
+    const currentComplete = week.quality === "complete" && week.value !== null;
+    const priorComplete = prior?.quality === "complete" && prior.value !== null;
+    const yearComparisonStatus: NonNullable<AttendanceWeek["yearComparisonStatus"]> =
+      !currentComplete
+        ? week.quality === "partial" || week.quality === "invalidated"
+          ? "partial_current"
+          : "missing_current"
+        : !priorWeek
+          ? "alignment_unavailable"
+          : !prior || prior.value === null
+            ? prior && ["partial", "invalidated"].includes(prior.quality)
+              ? "partial_baseline"
+              : "missing_baseline"
+            : !priorComplete
+              ? "partial_baseline"
+              : prior.value === 0
+                ? "zero_baseline"
+                : "available";
+    const yearChange =
+      currentComplete && priorComplete && week.value !== null && prior.value !== null
+        ? week.value - prior.value
+        : null;
+    return {
+      ...week,
+      priorWeek,
+      priorValue: priorComplete ? prior.value : null,
+      yearChange,
+      yearPercentChange:
+        yearChange !== null && prior?.value !== null && prior?.value !== undefined && prior.value !== 0
+          ? (yearChange / prior.value) * 100
+          : null,
+      yearComparisonStatus,
+    };
+  });
 }
 
 export function attendanceComparisons(

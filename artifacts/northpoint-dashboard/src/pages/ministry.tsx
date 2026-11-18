@@ -2,7 +2,7 @@ import { Link, useParams } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { useGetFoundation } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PageHeader, Panel, QueryError, StatusPill, usePageTitle } from "@/components/kit";
+import { PageHeader, Panel, QueryError, usePageTitle } from "@/components/kit";
 import AttendanceDetails from "@/pages/attendance";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { GivingTransactions, MinistryDataView } from "@/components/ministry-data";
@@ -84,13 +84,6 @@ export default function Ministry() {
         eyebrow="Ministry"
         title={m.name}
         description={m.description}
-        actions={
-          <StatusPill
-            status={m.status}
-            label={slug === "service-programming" ? "Attendance connected" : undefined}
-            testId="status-ministry"
-          />
-        }
       />
       {slug === "service-programming" && (
         <AttendanceDetails

@@ -2,7 +2,7 @@
 
 ## Current implementation status
 
-Phase 5 closed for development on November 18. **Phase 5B is next and awaits implementation.** The paragraphs below record earlier milestone outcomes.
+Phase 5 closed for development on November 18. **Phase 5B is in progress.** Its server-side source selection, new aggregates and shared chart/comparison contracts are implemented; the screen refresh, operational cleanup and acceptance walkthrough remain. Do not start Phase 6 until the Phase 5B acceptance checks pass. The paragraphs below record earlier milestone outcomes.
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and
 append-only audit history. See `PHASE_1_IMPLEMENTATION.md` for scope, verification
@@ -69,7 +69,7 @@ or full-project historical acceptance.
 
 The Phase 5 development record documents the expandable provider interface and improvements to per-product PCO processing, including checkpoints where the underlying product supports them. Groups keeps full-history reconciliation. See [Phase 5 status](PHASE5_STATUS.md) for actual implementation and remaining operational gates. Phase 5B keeps the Integrations controls, clarifies sync wording and simplifies the Admin landing page and directory.
 
-**Next delivery is Phase 5B.** Work through the [implementation brief](PHASE_5B.md) and [verified code findings](PHASE_5B_AUDIT.md). Phase 6 follows the Phase 5B acceptance walkthrough.
+**Current delivery is Phase 5B.** Finish the [implementation brief](PHASE_5B.md) using the [verified code findings](PHASE_5B_AUDIT.md). Phase 6 follows the Phase 5B acceptance walkthrough.
 
 ## Original foundation tasks
 

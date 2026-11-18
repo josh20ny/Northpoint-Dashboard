@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  getGetCheckInReviewQueryKey,
+  getResolveCheckInMutationKey,
   useResolveCheckIn,
   useGetCheckInReview,
 } from "@workspace/api-client-react";
@@ -24,16 +26,27 @@ export function MinistryCheckInReview({ csrfToken }: { csrfToken: string | null 
   const qc = useQueryClient();
   const q = useGetCheckInReview(
     { page, ...(reviewDate ? { date: reviewDate } : {}) },
-    { query: { staleTime: 30000, refetchOnMount: "always", refetchOnWindowFocus: true } },
+    { query: {
+      queryKey: getGetCheckInReviewQueryKey({ page, ...(reviewDate ? { date: reviewDate } : {}) }),
+      staleTime: 30000,
+      refetchOnMount: "always",
+      refetchOnWindowFocus: true,
+    } },
   );
-  const resolve = useResolveCheckIn(csrfRequest(csrfToken));
+  const resolve = useResolveCheckIn({
+    ...csrfRequest(csrfToken),
+    mutation: { mutationKey: getResolveCheckInMutationKey() },
+  });
 
   const choose = (checkInId: string, action: "include" | "exclude") => {
     setSaveError(null);
     resolve.mutate(
       { checkInId, data: { action } },
       {
-        onSuccess: () => void invalidateMinistryData(qc),
+        onSuccess: () => {
+          void invalidateMinistryData(qc);
+          void qc.invalidateQueries({ queryKey: getGetCheckInReviewQueryKey({ page, ...(reviewDate ? { date: reviewDate } : {}) }) });
+        },
         onError: () => setSaveError("The resolution could not be saved. Refresh and try again."),
       },
     );
@@ -45,7 +58,7 @@ export function MinistryCheckInReview({ csrfToken }: { csrfToken: string | null 
       <SectionHeading
         icon={ClipboardList}
         title="Check-In review"
-        detail="Review Sunday exceptions. Names and grade suggestions are visible to Admins only; decisions never change Planning Center."
+        detail="Review the flagged source record for its recorded Sunday. Include makes an eligible record available to the next publication; Exclude keeps it out. Neither decision edits a child’s Planning Center profile."
       />
       <p className="mb-3 text-[12px] text-muted-foreground">
         {data
@@ -81,7 +94,7 @@ export function MinistryCheckInReview({ csrfToken }: { csrfToken: string | null 
             </select>
           </label>
           <p className="text-[11px] text-muted-foreground" data-testid="text-checkin-review-preview-note">
-            Preview totals update as you resolve records. Unresolved records are excluded; publication remains a separate step.
+            Preview totals update as you resolve records. Unresolved records stay excluded; the published dashboard changes after a separate publication completes.
           </p>
         </div>
       )}

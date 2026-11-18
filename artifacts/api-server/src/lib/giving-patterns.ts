@@ -30,6 +30,8 @@ export interface GivingUnit {
 }
 export interface GivingWeekSummary {
   week: string;
+  givingUnits: number;
+  givingUnitsComplete: boolean;
   firstTimeGivers: number | null;
   lapsedGivers: number | null;
   lapsedDenominator: number;
@@ -119,6 +121,7 @@ function indexGivingUnits(entities: SourceFact[], policy: PatternPolicy) {
     string,
     { personIds: string[]; firstRecordedAt: string | null; giftDates: Set<string> }
   >();
+  const unlinkedGiftDates = new Set<string>();
   for (const id of parents.keys()) {
     const unitId = root(id);
     const unit = units.get(unitId) ?? {
@@ -142,7 +145,11 @@ function indexGivingUnits(entities: SourceFact[], policy: PatternPolicy) {
       continue;
     const person = link(entity, "person");
     const giftDate = day(entity.attributes.received_at);
-    if (!person || !giftDate) continue;
+    if (!giftDate) continue;
+    if (!person) {
+      unlinkedGiftDates.add(giftDate);
+      continue;
+    }
     units.get(root(person))?.giftDates.add(giftDate);
   }
 
@@ -160,6 +167,7 @@ function indexGivingUnits(entities: SourceFact[], policy: PatternPolicy) {
   });
   return {
     units: indexed,
+    unlinkedGiftDates: [...unlinkedGiftDates].sort(),
     personMetadata: entities.some((entity) => entity.type === "Person"),
     linkageComplete: indexed.every((unit) => !unit.linkageUnavailable),
     cadences: DEFAULT_GIVING_POLICY.cadences.filter((cadence) =>
@@ -284,6 +292,21 @@ export function summarizeGivingPatternsByWeeks(
     )
     .sort((a, b) => a.unitId.localeCompare(b.unitId));
   const summaries = weeks.map((week) => {
+    const firstGiftWindowStart = shiftDate(week, -6);
+    let givingUnits = 0;
+    let givingUnitsComplete = true;
+    for (const unit of index.units) {
+      if (!unit.giftDates.some((date) => date >= firstGiftWindowStart && date <= week)) continue;
+      if (unit.linkageUnavailable) {
+        givingUnitsComplete = false;
+        continue;
+      }
+      givingUnits++;
+    }
+    if (
+      index.unlinkedGiftDates.some((date) => date >= firstGiftWindowStart && date <= week)
+    )
+      givingUnitsComplete = false;
     let firstTimeGivers = 0;
     let lapsedGivers = 0;
     let lapsedDenominator = 0;
@@ -311,6 +334,8 @@ export function summarizeGivingPatternsByWeeks(
     }
     return {
       week,
+      givingUnits,
+      givingUnitsComplete,
       firstTimeGivers:
         index.personMetadata && index.linkageComplete ? firstTimeGivers : null,
       lapsedGivers:

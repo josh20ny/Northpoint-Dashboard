@@ -39,6 +39,8 @@ The earlier approvals to trust and bulk-import workbook history still apply to t
 
 The overview requires a selectable four-week average and year-over-year comparison, plus a separate YTD chart with an eight-week moving average. Adult history highlights positive YoY in green and zero or negative in red. Weekly giving units count all qualifying units that gave. Connection distinguishes active people from meeting attendance. The two-row child/student view separates attendance and first-time check-ins by service and Sunday total.
 
+For Connection participant totals, use the eligible population from the approved Planning Center Groups mapping. Count each person once across those active, non-archived groups; do not substitute meeting attendance, RSVP or unfiltered roster counts.
+
 The migration should classify existing publications at read time or through versioned derived data, extend missing PCO aggregates and retire obsolete workflows after checking their callers. Verify overlapping complete/partial/zero values, true gaps, source transitions, replays, auditability and role boundaries in the [acceptance walkthrough](PHASE_5B.md#acceptance-walkthrough).
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10

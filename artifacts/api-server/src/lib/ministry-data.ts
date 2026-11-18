@@ -7,6 +7,8 @@ import type {
   MinistryPublicationResult,
   MinistryHistoryInput,
   GivingTransactionPage,
+  MinistryComparison,
+  MinistryChartSeries,
 } from "@workspace/api-zod";
 import type { Principal } from "./auth";
 import {
@@ -16,6 +18,7 @@ import {
   type AdminActor,
 } from "./administration";
 import { attendanceTransaction } from "./attendance";
+import { comparisonDates } from "./attendance-comparisons";
 import { completedSunday, shiftDate, sunday, chicagoDate } from "./attendance-calculation";
 import { recordAudit } from "./audit";
 import { digest } from "./planning-center-client";
@@ -60,6 +63,170 @@ const mappingSelect = `SELECT id,product,object_type AS "objectType",external_id
  FROM ministry_source_mappings`;
 const SOURCE_FACT_BATCH_SIZE = 2_000;
 const SOURCE_FACT_LIMIT = 500_000;
+const COMPARISON_MEASURES: Record<string, string[]> = {
+  giving: ["giving_total", "giving_units"],
+  connection: [
+    "group_participants",
+    "group_count",
+    "group_attendance",
+    "group_memberships",
+    "group_leaders",
+    "scheduled",
+    "accepted",
+  ],
+  "waumba-land": ["attendance", "first_known", "scheduled", "accepted"],
+  upstreet: ["attendance", "first_known", "scheduled", "accepted"],
+  transit: ["attendance", "first_known", "scheduled", "accepted"],
+  insideout: ["attendance", "first_known", "scheduled", "accepted"],
+  "shared-teams": ["scheduled", "accepted"],
+};
+const CHART_MEASURES: Record<string, string[]> = {
+  giving: ["giving_total"],
+  connection: ["group_participants", "group_attendance"],
+  "waumba-land": ["attendance", "first_known"],
+  upstreet: ["attendance", "first_known"],
+  transit: ["attendance", "first_known"],
+  insideout: ["attendance", "first_known"],
+};
+const isCompleteMetric = (row: { quality: string; value: number | null } | undefined) =>
+  !!row && row.value !== null && ["complete", "verified"].includes(row.quality);
+const seriesKey = (row: { measure: string; scope: string; period: string; unit: string }) =>
+  [row.measure, row.scope, row.period, row.unit].join("|");
+type ResolvedMetric = {
+  measure: string;
+  scope: string;
+  week: string;
+  period: "week" | "month";
+  value: number | null;
+  unit: string;
+  quality: string;
+  sourceAsOf: string;
+};
+function firstSundayOfYear(year: number) {
+  const janFirst = `${year}-01-01`;
+  const weekday = new Date(`${janFirst}T12:00:00Z`).getUTCDay();
+  return shiftDate(janFirst, (7 - weekday) % 7);
+}
+export function ministryAnalytics(
+  rows: ResolvedMetric[],
+  ministry: string,
+  anchor: string,
+  windowWeeks: number,
+): { comparisons: MinistryComparison[]; charts: MinistryChartSeries[] } {
+  const bySeries = new Map<string, Map<string, ResolvedMetric>>();
+  for (const row of rows) {
+    const key = seriesKey(row);
+    const weeks = bySeries.get(key) ?? new Map<string, ResolvedMetric>();
+    weeks.set(row.week, row);
+    bySeries.set(key, weeks);
+  }
+  const comparisons: MinistryComparison[] = [];
+  const charts: MinistryChartSeries[] = [];
+  const chartMeasures = new Set(CHART_MEASURES[ministry] ?? []);
+  const averageStart = shiftDate(anchor, -(windowWeeks - 1) * 7);
+  const year = Number(anchor.slice(0, 4));
+  const chartStart = firstSundayOfYear(year);
+  for (const [key, weeks] of bySeries) {
+    const [measure, scope, period, unit] = key.split("|");
+    if (period !== "week") continue;
+    const ordered = [...weeks.values()].sort((a, b) => a.week.localeCompare(b.week));
+    const current = weeks.get(anchor);
+    const priorWeek = comparisonDates(anchor, windowWeeks).prior;
+    const prior = priorWeek ? weeks.get(priorWeek) : undefined;
+    const averageRows = ordered.filter(
+      (row) =>
+        row.week >= averageStart &&
+        row.week <= anchor &&
+        isCompleteMetric(row),
+    );
+    const averageValue = averageRows.length
+      ? averageRows.reduce((sum, row) => sum + row.value!, 0) / averageRows.length
+      : null;
+    const currentComplete = isCompleteMetric(current);
+    const priorComplete = isCompleteMetric(prior);
+    const status: MinistryComparison["status"] =
+      !current || current.value === null
+        ? current && ["partial", "invalidated"].includes(current.quality)
+          ? "partial_current"
+          : "missing_current"
+        : !currentComplete
+          ? "partial_current"
+          : !priorWeek
+            ? "alignment_unavailable"
+            : !prior || prior.value === null
+              ? prior && ["partial", "invalidated"].includes(prior.quality)
+                ? "partial_baseline"
+                : "missing_baseline"
+              : !priorComplete
+                ? "partial_baseline"
+                : prior.value === 0
+                  ? "zero_baseline"
+                  : "available";
+    const change =
+      currentComplete && priorComplete && current?.value != null && prior?.value != null
+        ? current.value - prior.value
+        : null;
+    comparisons.push({
+      measure,
+      title: MEASURES[measure]?.title ?? measure,
+      scope,
+      period: "week",
+      unit,
+      week: anchor,
+      currentValue: current?.value ?? null,
+      currentQuality: current?.quality ?? "missing",
+      windowWeeks,
+      averageStart,
+      averageValue,
+      recordedWeeks: averageRows.length,
+      priorWeek,
+      priorValue: prior?.value ?? null,
+      priorQuality: prior?.quality ?? "missing",
+      change,
+      percentChange:
+        change !== null && prior?.value !== null && prior?.value !== undefined && prior.value !== 0
+          ? (change / prior.value) * 100
+          : null,
+      status,
+      sourceAsOf: current?.sourceAsOf ?? null,
+      priorSourceAsOf: prior?.sourceAsOf ?? null,
+    });
+    if (!chartMeasures.has(measure)) continue;
+    const points: MinistryChartSeries["points"] = [];
+    for (let week = chartStart; week <= anchor; week = shiftDate(week, 7)) {
+      const actual = weeks.get(week);
+      const alignedWeek = comparisonDates(week, 1).prior;
+      const baseline = alignedWeek ? weeks.get(alignedWeek) : undefined;
+      const recent = Array.from({ length: 8 }, (_, i) => weeks.get(shiftDate(week, -i * 7)))
+        .filter((row): row is ResolvedMetric => !!row && isCompleteMetric(row));
+      points.push({
+        week,
+        value: actual?.value ?? null,
+        quality: actual?.quality ?? "missing",
+        priorWeek: alignedWeek,
+        priorValue: baseline?.value ?? null,
+        priorQuality: baseline?.quality ?? "missing",
+        average8: recent.length
+          ? recent.reduce((sum, row) => sum + row.value!, 0) / recent.length
+          : null,
+        average8RecordedWeeks: recent.length,
+        sourceAsOf: actual?.sourceAsOf ?? null,
+        priorSourceAsOf: baseline?.sourceAsOf ?? null,
+      });
+    }
+    charts.push({
+      measure,
+      title: MEASURES[measure]?.title ?? measure,
+      scope,
+      period: "week",
+      unit,
+      points,
+    });
+  }
+  comparisons.sort((a, b) => a.measure.localeCompare(b.measure) || a.scope.localeCompare(b.scope));
+  charts.sort((a, b) => a.measure.localeCompare(b.measure) || a.scope.localeCompare(b.scope));
+  return { comparisons, charts };
+}
 const allowedMapping: Record<string, Record<string, string[]>> = {
   check_ins: {
     Event: ["attendance", "volunteers", "first_known"],
@@ -198,6 +365,7 @@ export async function readMinistryData(
   ministry: string,
   start?: string,
   end?: string,
+  averageWeeks = 4,
 ): Promise<MinistryDataWorkspace> {
   if (!MINISTRY_SLUGS.some((s) => s === ministry))
     throw new AccessError(404, "Ministry data not available");
@@ -207,25 +375,48 @@ export async function readMinistryData(
     from = start ?? shiftDate(to, -84);
   dates(from, to);
   return attendanceTransaction(p, false, false, async (c) => {
+    // Source resolution is limited to the currently connected Planning Center
+    // organization. Read its identifier inside the trusted server transaction;
+    // never return the identifier in the staff-facing aggregate response.
+    await c.query("SELECT set_config('np.role','admin',true)");
+    const connectedAccount = await c.query<{ account_ref: string }>(
+      "SELECT account_ref FROM pco_connections WHERE id='planning_center'",
+    );
+    await c.query("SELECT set_config('np.role',$1,true)", [p.role]);
+    const accountRef = connectedAccount.rows[0]?.account_ref ?? null;
     // First select the newest meaningful revision from each source, THEN
     // choose between independent PCO/workbook sources. Missing placeholders
     // for snapshot measures outside their scan's report week are not revisions
     // for that week; preserve the last actual snapshot instead.
     // Validate each selected publication once, not once per metric/week:
     // evidence is shared across a publication and can span years of records.
-    const result = await c.query(
-      `WITH revisions AS (
+    const metricReadSql = `WITH revisions AS (
         SELECT v.*,p.source_kind,p.source_as_of,p.definition_version,p.created_at,
+          p.coverage_start,p.coverage_end,
           row_number() OVER (PARTITION BY v.measure,v.scope,v.period,v.week,v.unit,p.product,p.source_kind
             ORDER BY p.created_at DESC,p.id DESC) AS revision
         FROM ministry_metric_values v JOIN ministry_publications p ON p.id=v.publication_id
-        WHERE v.ministry=$1 AND (
+        WHERE v.ministry=$1
+          AND ($5::text[] IS NULL OR v.measure=ANY($5::text[]))
+          AND (
           (v.period='week' AND v.week BETWEEN $2::date AND $3::date)
           OR (v.period='month' AND v.week BETWEEN date_trunc('month',$2::date)::date AND date_trunc('month',$3::date)::date)
         )
+          AND (p.source_kind<>'pco' OR p.account_ref=$4)
+          AND (
+            p.source_kind<>'pco'
+            OR (
+              v.period='week' AND v.week BETWEEN p.coverage_start AND p.coverage_end
+            )
+            OR (
+              v.period='month'
+              AND (v.week + interval '1 month' - interval '1 day')::date >= p.coverage_start
+              AND v.week <= p.coverage_end
+            )
+          )
           AND NOT (
             p.product='groups'
-            AND v.measure IN ('group_count','group_memberships','group_leaders')
+            AND v.measure IN ('group_count','group_memberships','group_leaders','group_participants')
             AND v.quality='missing'
             AND v.flags @> '[\"no_eligible_observations\"]'::jsonb
             AND v.week <> (date_trunc('week',p.source_as_of AT TIME ZONE 'America/Chicago')::date + 6)
@@ -237,28 +428,75 @@ export async function readMinistryData(
         FROM (SELECT DISTINCT publication_id AS id FROM current_rows) ids
       ), chosen AS (
         SELECT r.*,source_valid,row_number() OVER (PARTITION BY measure,scope,period,week,unit ORDER BY
+          CASE source_kind WHEN 'pco' THEN 0 ELSE 1 END,
           CASE WHEN NOT source_valid THEN 3 WHEN quality='complete' THEN 0 WHEN quality='partial' THEN 1 ELSE 2 END,
-          CASE source_kind WHEN 'pco' THEN 0 ELSE 1 END,created_at DESC) AS preference
+          created_at DESC) AS preference
         FROM current_rows r JOIN validity s ON s.id=r.publication_id
       )
       SELECT measure,scope,week::text,period,CASE WHEN source_valid THEN value::float8 ELSE NULL END AS value,unit,
         CASE WHEN source_valid THEN quality ELSE 'invalidated' END AS quality,denominator::float8 AS denominator,
         CASE WHEN source_valid THEN flags ELSE '["source_configuration_changed"]'::jsonb END AS flags,
         source_kind AS source,source_as_of AS "sourceAsOf",definition_version AS "definitionVersion"
-      FROM chosen WHERE preference=1 ORDER BY week DESC,measure,scope,unit`,
-      [ministry, from, to],
-    );
+      FROM chosen WHERE preference=1 ORDER BY week DESC,measure,scope,unit`;
+    const readRows = (rangeStart: string, rangeEnd: string, measures: string[] | null) =>
+      c.query(metricReadSql, [ministry, rangeStart, rangeEnd, accountRef, measures]);
+    const result = await readRows(from, to, null);
+    const includeLineage = p.role === "admin";
     const metrics = result.rows.map((r) => ({
       ...r,
       title: MEASURES[r.measure]?.title ?? "Unrecognized measure",
-      sourceAsOf: new Date(r.sourceAsOf).toISOString(),
+      flags: includeLineage ? r.flags : [],
+      source: includeLineage ? r.source : null,
+      sourceAsOf: includeLineage ? new Date(r.sourceAsOf).toISOString() : null,
+      definitionVersion: includeLineage ? r.definitionVersion : null,
     }));
+    const comparisonMeasures = COMPARISON_MEASURES[ministry] ?? [];
+    const summaryRows = comparisonMeasures.length
+      ? await readRows(
+          shiftDate(firstSundayOfYear(Number(latest.slice(0, 4)) - 1), -49),
+          latest,
+          comparisonMeasures,
+        )
+      : { rows: [] };
+    const analytics = ministryAnalytics(
+      summaryRows.rows.map((r): ResolvedMetric => ({
+        measure: r.measure,
+        scope: r.scope,
+        week: r.week,
+        period: r.period,
+        value: r.value,
+        unit: r.unit,
+        quality: r.quality,
+        sourceAsOf: new Date(r.sourceAsOf).toISOString(),
+      })),
+      ministry,
+      latest,
+      averageWeeks,
+    );
+    const comparisons = includeLineage
+      ? analytics.comparisons
+      : analytics.comparisons.map((comparison) => ({
+          ...comparison,
+          sourceAsOf: null,
+          priorSourceAsOf: null,
+        }));
+    const charts = includeLineage
+      ? analytics.charts
+      : analytics.charts.map((series) => ({
+          ...series,
+          points: series.points.map((point) => ({
+            ...point,
+            sourceAsOf: null,
+            priorSourceAsOf: null,
+          })),
+        }));
     const expected =
       ministry === "shared-teams"
         ? ["scheduled", "accepted"]
         : ministry === "giving"
         ? [
             "giving_total",
+            "giving_units",
             "all_fund_giving",
             "refund_total",
             "fund_giving",
@@ -273,6 +511,7 @@ export async function readMinistryData(
           ]
         : ministry === "connection"
           ? [
+              "group_participants",
               "group_count",
               "group_attendance",
               "group_memberships",
@@ -369,6 +608,15 @@ export async function readMinistryData(
           ];
     for (const [key, title, reason] of later)
       kpis.push({ key, title, status: "definition_or_later_phase", reason });
+    const visibleKpis = includeLineage
+      ? kpis
+      : kpis.map((kpi) => ({
+          ...kpi,
+          reason:
+            kpi.status === "available" || kpi.status === "available_outside_range"
+              ? "A figure is available for this measure."
+              : "No figure is available for this measure in the selected range.",
+        }));
     await recordAudit(p.userId!, "ministry.aggregate_read", "ministry", null, "success", c);
     return {
       ministry,
@@ -378,14 +626,22 @@ export async function readMinistryData(
       timezone: "America/Chicago",
       asOf: now.toISOString(),
       metrics,
-      kpis,
+      kpis: visibleKpis,
+      comparisons,
+      charts,
       issues: metrics.length
-        ? [
-            "Missing values are unknown, not zero. PCO wins overlapping complete values; independent sources are never added together. Snapshot measures only describe their observation date.",
-          ]
-        : [
+        ? includeLineage
+          ? [
+            "Missing values are unknown, not zero. Planning Center observations take precedence for the same measure, scope, period and unit, including partial or invalidated results; accepted workbook values fill only periods without a comparable PCO observation. Independent sources are never added together. Snapshot measures only describe their observation date.",
+            ]
+          : [
+              "Missing figures are unknown, not zero. Partial and invalidated results remain marked; dated snapshots are never copied to another reporting week.",
+            ]
+        : includeLineage
+          ? [
             "No data has been published for this range. An Admin must finish a source scan, map its ministry meaning and publish, or import accepted mapped workbook history.",
-          ],
+            ]
+          : ["No figures have been published for this date range."],
     };
   });
 }
@@ -897,6 +1153,21 @@ async function publishMinistryDataInTransaction(
     for (const summary of givingAnalysis.weeks) {
       compiled.values.push({
         ministry: "giving",
+        measure: "giving_units",
+        scope: "all",
+        week: summary.week,
+        value: summary.givingUnits,
+        unit: "giving_units",
+        quality: summary.givingUnitsComplete ? "complete" : "partial",
+        denominator: null,
+        flags: [
+          "current_pco_joint_giving_units",
+          "all_funds",
+          ...(summary.givingUnitsComplete ? [] : ["giving_unit_linkage_incomplete"]),
+        ],
+      });
+      compiled.values.push({
+        ministry: "giving",
         measure: "first_time_givers",
         scope: "all",
         week: summary.week,
@@ -958,6 +1229,7 @@ async function publishMinistryDataInTransaction(
         "group_count",
         "group_memberships",
         "group_leaders",
+          "group_participants",
       ].includes(row.measure)
     ) {
       row.value = null;
@@ -981,7 +1253,7 @@ async function publishMinistryDataInTransaction(
           unit: MEASURES[measure].unit,
         }))
       : input.product === "groups"
-        ? ["group_count", "group_memberships", "group_leaders"].map((measure) => ({
+        ? ["group_count", "group_memberships", "group_leaders", "group_participants"].map((measure) => ({
             ministry: "connection",
             measure,
             scope: "all",
@@ -1018,6 +1290,17 @@ async function publishMinistryDataInTransaction(
           scope: session.scope,
           unit: MEASURES.attendance.unit,
         });
+    for (const ministry of ["waumba-land", "upstreet", "transit", "insideout"]) {
+      for (const measure of ["attendance", "first_known"]) {
+        if (expected.some((row) => row.ministry === ministry && row.measure === measure))
+          expected.push({
+            ministry,
+            measure,
+            scope: "all",
+            unit: MEASURES[measure].unit,
+          });
+      }
+    }
   }
   const slots = new Map(
     expected.map((m) => [[m.ministry, m.measure, m.scope, m.unit].join("|"), m]),

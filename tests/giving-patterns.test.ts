@@ -30,6 +30,66 @@ const joint = (primary: string, other: string): SourceFact => ({
   sourceCollection: `/giving/v2/donor_summaries/${primary}/joint_giver`,
 });
 describe("owner-defined, adjustable Giving signals", () => {
+  it("counts each joint-giving unit once across repeated gifts and designations", () => {
+    const facts = [
+      person("1", "2026-11-09"),
+      person("2", "2026-11-09"),
+      person("3", "2026-11-09"),
+      joint("1", "2"),
+      gift("first", "2026-11-09", "1"),
+      gift("repeat", "2026-11-11", "1"),
+      gift("joint", "2026-11-12", "2"),
+      gift("other", "2026-11-15", "3"),
+      {
+        type: "Designation",
+        id: "designation-a",
+        attributes: { amount_cents: 4000 },
+        relationships: { fund: { data: { type: "Fund", id: "10" } } },
+        sourceCollection: "/giving/v2/donations/first/designations",
+      } satisfies SourceFact,
+      {
+        type: "Designation",
+        id: "designation-b",
+        attributes: { amount_cents: 6000 },
+        relationships: { fund: { data: { type: "Fund", id: "11" } } },
+        sourceCollection: "/giving/v2/donations/first/designations",
+      } satisfies SourceFact,
+    ];
+    const summary = summarizeGivingPatternsByWeeks(
+      facts,
+      new Date("2026-11-18T12:00:00Z"),
+      true,
+      DEFAULT_GIVING_POLICY,
+      ["2026-11-15"],
+    ).weeks[0];
+    expect(summary).toMatchObject({ givingUnits: 2, givingUnitsComplete: true });
+  });
+
+  it("publishes only the known lower bound when joint-giver linkage is unavailable", () => {
+    const unavailable = {
+      ...joint("1", "2"),
+      attributes: { linkage_unavailable: true },
+      relationships: {
+        primary: { data: { type: "Person", id: "1" } },
+        joint_giver: { data: null },
+      },
+    };
+    const summary = summarizeGivingPatternsByWeeks(
+      [
+        person("1", "2026-11-09"),
+        person("3", "2026-11-09"),
+        unavailable,
+        gift("linked-unknown", "2026-11-10", "1"),
+        gift("known", "2026-11-11", "3"),
+      ],
+      new Date("2026-11-18T12:00:00Z"),
+      true,
+      DEFAULT_GIVING_POLICY,
+      ["2026-11-15"],
+    ).weeks[0];
+    expect(summary).toMatchObject({ givingUnits: 1, givingUnitsComplete: false });
+  });
+
   it("does not classify unresolved family linkage as a separate healthy/first-time unit", () => {
     const unavailable = {
       ...joint("1", "2"),

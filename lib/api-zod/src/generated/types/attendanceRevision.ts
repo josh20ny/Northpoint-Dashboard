@@ -5,7 +5,6 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { AttendanceRevisionSource } from './attendanceRevisionSource';
 import type { AttendanceRevisionStatus } from './attendanceRevisionStatus';
 
 export interface AttendanceRevision {
@@ -19,7 +18,8 @@ export interface AttendanceRevision {
   count: number | null;
   status: AttendanceRevisionStatus;
   note: string;
-  source: AttendanceRevisionSource;
+  /** @nullable */
+  source: string | null;
   /** @nullable */
   reviewMethod: string | null;
   createdAt: string;

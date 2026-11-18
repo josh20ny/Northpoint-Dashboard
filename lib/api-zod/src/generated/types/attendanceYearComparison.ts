@@ -5,7 +5,6 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { AttendanceYearComparisonSource } from './attendanceYearComparisonSource';
 import type { AttendanceYearComparisonStatus } from './attendanceYearComparisonStatus';
 
 export interface AttendanceYearComparison {
@@ -23,7 +22,8 @@ export interface AttendanceYearComparison {
   change: number | null;
   /** @nullable */
   percentChange: number | null;
-  source: AttendanceYearComparisonSource;
+  /** @nullable */
+  source: string | null;
   /** @nullable */
   sourceCell: string | null;
   /** @nullable */

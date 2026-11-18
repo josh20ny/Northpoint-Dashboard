@@ -441,6 +441,47 @@ describe("ministry source-to-metric semantics", () => {
       week: "2026-11-15",
     });
   });
+  it("counts unique participants only across mapped, active Groups", () => {
+    const records = [
+      e("GroupType", "eligible-type", { name: "Groups" }),
+      e("GroupType", "unmapped-type", { name: "Other" }),
+      e("Group", "active-1", { archived_at: null }, { group_type: r("GroupType", "eligible-type") }),
+      e("Group", "active-2", { archived_at: null }, { group_type: r("GroupType", "eligible-type") }),
+      e("Group", "unmapped", { archived_at: null }, { group_type: r("GroupType", "unmapped-type") }),
+      e("Group", "archived", { archived_at: "2026-01-01T00:00:00Z" }, {
+        group_type: r("GroupType", "eligible-type"),
+      }),
+      e("Membership", "member-1", { role: "member" }, {
+        group: r("Group", "active-1"), person: r("Person", "person-1"),
+      }),
+      e("Membership", "member-2", { role: "member" }, {
+        group: r("Group", "active-2"), person: r("Person", "person-1"),
+      }),
+      e("Membership", "leader-1", { role: "leader" }, {
+        group: r("Group", "active-1"), person: r("Person", "person-2"),
+      }),
+      e("Membership", "unmapped-member", { role: "member" }, {
+        group: r("Group", "unmapped"), person: r("Person", "person-3"),
+      }),
+      e("Membership", "archived-member", { role: "member" }, {
+        group: r("Group", "archived"), person: r("Person", "person-4"),
+      }),
+    ];
+    const result = compileMinistryFacts(
+      "groups",
+      records,
+      [mapping("groups", "GroupType", "eligible-type", "group_attendance", "connection")],
+      start,
+      end,
+      now,
+    );
+    expect(result.values.find((row) => row.measure === "group_participants")).toMatchObject({
+      scope: "all",
+      week: "2026-11-15",
+      value: 2,
+      quality: "complete",
+    });
+  });
   it("counts attended events only for the mapped GroupType category", () => {
     const records = [
       e("GroupType", "groups-category", { name: "Groups" }),
@@ -680,7 +721,9 @@ describe("ministry source-to-metric semantics", () => {
       serviceRoute("time-11", "transit", "service-2"),
       serviceRoute("time-evening", "insideout", "service-3"),
     ], start, end, now);
-    expect(result.values.filter((v) => v.measure === "attendance")).toEqual([
+    expect(result.values.filter((v) =>
+      v.measure === "attendance" && v.scope === scope,
+    )).toEqual([
       expect.objectContaining({ ministry: "transit", scope, value: 1 }),
     ]);
   });
@@ -710,7 +753,53 @@ describe("ministry source-to-metric semantics", () => {
       .toEqual(expect.arrayContaining([
         expect.objectContaining({ scope: "service-1", value: 1 }),
         expect.objectContaining({ scope: "service-2", value: 1 }),
+        expect.objectContaining({ scope: "all", value: 1 }),
       ]));
+  });
+  it("keeps child first-time attribution at ministry grain when a child changes service", () => {
+    const checkIns = [
+      e("EventPeriod", "period-1", { starts_at: "2026-11-01T15:00:00Z" }, { event: r("Event", "event-1") }),
+      e("EventPeriod", "period-2", { starts_at: "2026-11-08T17:00:00Z" }, { event: r("Event", "event-2") }),
+      e("EventTime", "time-1", { starts_at: "2026-11-01T15:00:00Z" }, { event: r("Event", "event-1") }),
+      e("EventTime", "time-2", { starts_at: "2026-11-08T17:00:00Z" }, { event: r("Event", "event-2") }),
+      e("CheckIn", "first-visit", { kind: "Regular" }, {
+        event_period: r("EventPeriod", "period-1"),
+        event_times: r("EventTime", "time-1"),
+        person: r("Person", "child"),
+        locations: r("Location", "room"),
+      }),
+      e("CheckIn", "service-switch", { kind: "Regular" }, {
+        event_period: r("EventPeriod", "period-2"),
+        event_times: r("EventTime", "time-2"),
+        person: r("Person", "child"),
+        locations: r("Location", "room"),
+      }),
+    ];
+    const result = compileMinistryFacts(
+      "check_ins",
+      checkIns,
+      [
+        serviceRoute("time-1", "upstreet", "service-1"),
+        serviceRoute("time-2", "upstreet", "service-2"),
+        mapping("check_ins", "Location", "room", "attendance", "upstreet"),
+        mapping("check_ins", "Location", "room", "first_known", "upstreet"),
+      ],
+      "2026-11-01",
+      "2026-11-15",
+      now,
+    );
+    expect(result.values).toContainEqual(expect.objectContaining({
+      measure: "first_known", scope: "service-1", week: "2026-11-01", value: 1,
+    }));
+    expect(result.values).toContainEqual(expect.objectContaining({
+      measure: "first_known", scope: "all", week: "2026-11-01", value: 1,
+    }));
+    expect(result.values.some((row) =>
+      row.measure === "first_known" && row.scope === "service-2" && row.week === "2026-11-08",
+    )).toBe(false);
+    expect(result.values).toContainEqual(expect.objectContaining({
+      measure: "attendance", scope: "all", week: "2026-11-08", value: 1,
+    }));
   });
   it("classifies a student through the mapped GroupType of their Group", () => {
     const checkIns = [
@@ -822,9 +911,9 @@ describe("ministry source-to-metric semantics", () => {
       const result = compileMinistryFacts("check_ins", facts,
         [serviceRoute("time", "insideout", "service-3")], start, end, now);
       if (kind === "Volunteer") expect(result.values).toEqual([]);
-      else expect(result.values).toEqual([expect.objectContaining({
+      else expect(result.values).toEqual(expect.arrayContaining([expect.objectContaining({
         ministry: "insideout", measure: "attendance", scope: "service-3", value: 1,
-      })]);
+      })]));
       expect(result.values.some(v => v.measure.includes("group"))).toBe(false);
     },
   );
@@ -842,7 +931,7 @@ describe("ministry source-to-metric semantics", () => {
       serviceRoute("time", "upstreet", "service-1"),
       mapping("check_ins", "Location", "room", "attendance", "upstreet"),
     ], start, end, now);
-    expect(result.values.filter(v => v.measure === "attendance")).toEqual([
+    expect(result.values.filter(v => v.measure === "attendance" && v.scope !== "all")).toEqual([
       expect.objectContaining({ ministry: "upstreet", value: 1 }),
     ]);
   });
@@ -917,7 +1006,7 @@ describe("ministry source-to-metric semantics", () => {
         ministry: expected, measure: "attendance", value: 1,
         scope: expected === "transit" ? "service-1" : "service-3",
       }));
-      expect(result.values.filter((row) => row.measure === "attendance")).toHaveLength(1);
+      expect(result.values.filter((row) => row.measure === "attendance" && row.scope !== "all")).toHaveLength(1);
       expect(result.issues).not.toContain("unmapped_student_group_ambiguous");
     } else expect(result.values).toEqual([]);
     if (route === "both" && !missing) expect(result.issues).toContain("unmapped_student_group_ambiguous");
@@ -981,7 +1070,7 @@ describe("ministry source-to-metric semantics", () => {
       new Date("2026-11-10T12:00:00Z"),
       [e("Grade", "grade-7", { key: 7, value: "7th Grade" })],
     );
-    expect(result.values.filter((row) => row.measure === "attendance")).toEqual([
+    expect(result.values.filter((row) => row.measure === "attendance" && row.scope !== "all")).toEqual([
       expect.objectContaining({
         ministry: "transit",
         measure: "attendance",

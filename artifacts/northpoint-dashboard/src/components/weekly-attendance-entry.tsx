@@ -383,8 +383,7 @@ export function WeeklyAttendanceEntry({
                             <>
                               Saved:{" "}
                               {rev.status === "recorded" ? fmtCount(rev.count) : "not recorded"}
-                              {rev.source === "workbook" ? " (workbook)" : ""} ·{" "}
-                              {formatDate(rev.createdAt, true)}
+                              {" · "}{formatDate(rev.createdAt, true)}
                             </>
                           ) : (
                             "Nothing saved yet"

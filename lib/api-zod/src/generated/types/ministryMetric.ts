@@ -20,7 +20,10 @@ export interface MinistryMetric {
   /** @nullable */
   denominator: number | null;
   flags: string[];
-  source: string;
-  sourceAsOf: string;
-  definitionVersion: string;
+  /** @nullable */
+  source: string | null;
+  /** @nullable */
+  sourceAsOf: string | null;
+  /** @nullable */
+  definitionVersion: string | null;
 }

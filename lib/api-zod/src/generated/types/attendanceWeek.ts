@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AttendanceWeekQuality } from './attendanceWeekQuality';
+import type { AttendanceWeekYearComparisonStatus } from './attendanceWeekYearComparisonStatus';
 
 export interface AttendanceWeek {
   week: string;
@@ -18,4 +19,13 @@ export interface AttendanceWeek {
   quality: AttendanceWeekQuality;
   /** @nullable */
   lastUpdatedAt: string | null;
+  /** @nullable */
+  priorWeek?: string | null;
+  /** @nullable */
+  priorValue?: number | null;
+  /** @nullable */
+  yearChange?: number | null;
+  /** @nullable */
+  yearPercentChange?: number | null;
+  yearComparisonStatus?: AttendanceWeekYearComparisonStatus;
 }

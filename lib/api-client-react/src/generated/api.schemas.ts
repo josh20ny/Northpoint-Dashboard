@@ -133,9 +133,12 @@ export interface MinistryMetric {
   /** @nullable */
   denominator: number | null;
   flags: string[];
-  source: string;
-  sourceAsOf: string;
-  definitionVersion: string;
+  /** @nullable */
+  source: string | null;
+  /** @nullable */
+  sourceAsOf: string | null;
+  /** @nullable */
+  definitionVersion: string | null;
 }
 
 export interface MinistryKpi {
@@ -143,6 +146,94 @@ export interface MinistryKpi {
   title: string;
   status: string;
   reason: string;
+}
+
+export type MinistryComparisonPeriod = typeof MinistryComparisonPeriod[keyof typeof MinistryComparisonPeriod];
+
+
+export const MinistryComparisonPeriod = {
+  week: 'week',
+  month: 'month',
+} as const;
+
+export type MinistryComparisonStatus = typeof MinistryComparisonStatus[keyof typeof MinistryComparisonStatus];
+
+
+export const MinistryComparisonStatus = {
+  available: 'available',
+  missing_current: 'missing_current',
+  partial_current: 'partial_current',
+  missing_baseline: 'missing_baseline',
+  partial_baseline: 'partial_baseline',
+  zero_baseline: 'zero_baseline',
+  alignment_unavailable: 'alignment_unavailable',
+} as const;
+
+export interface MinistryComparison {
+  measure: string;
+  title: string;
+  scope: string;
+  period: MinistryComparisonPeriod;
+  unit: string;
+  week: string;
+  /** @nullable */
+  currentValue: number | null;
+  currentQuality: string;
+  windowWeeks: number;
+  averageStart: string;
+  /** @nullable */
+  averageValue: number | null;
+  recordedWeeks: number;
+  /** @nullable */
+  priorWeek: string | null;
+  /** @nullable */
+  priorValue: number | null;
+  priorQuality: string;
+  /** @nullable */
+  change: number | null;
+  /** @nullable */
+  percentChange: number | null;
+  status: MinistryComparisonStatus;
+  /** @nullable */
+  sourceAsOf: string | null;
+  /** @nullable */
+  priorSourceAsOf: string | null;
+}
+
+export type MinistryChartSeriesPeriod = typeof MinistryChartSeriesPeriod[keyof typeof MinistryChartSeriesPeriod];
+
+
+export const MinistryChartSeriesPeriod = {
+  week: 'week',
+  month: 'month',
+} as const;
+
+export interface MinistryChartPoint {
+  week: string;
+  /** @nullable */
+  value: number | null;
+  quality: string;
+  /** @nullable */
+  priorWeek: string | null;
+  /** @nullable */
+  priorValue: number | null;
+  priorQuality: string;
+  /** @nullable */
+  average8: number | null;
+  average8RecordedWeeks: number;
+  /** @nullable */
+  sourceAsOf: string | null;
+  /** @nullable */
+  priorSourceAsOf: string | null;
+}
+
+export interface MinistryChartSeries {
+  measure: string;
+  title: string;
+  scope: string;
+  period: MinistryChartSeriesPeriod;
+  unit: string;
+  points: MinistryChartPoint[];
 }
 
 export interface MinistryDataWorkspace {
@@ -155,6 +246,8 @@ export interface MinistryDataWorkspace {
   metrics: MinistryMetric[];
   kpis: MinistryKpi[];
   issues: string[];
+  comparisons: MinistryComparison[];
+  charts: MinistryChartSeries[];
 }
 
 export type MinistrySourceMappingInputProduct = typeof MinistrySourceMappingInputProduct[keyof typeof MinistrySourceMappingInputProduct];
@@ -490,14 +583,6 @@ export const AttendanceRevisionStatus = {
   unrecorded: 'unrecorded',
 } as const;
 
-export type AttendanceRevisionSource = typeof AttendanceRevisionSource[keyof typeof AttendanceRevisionSource];
-
-
-export const AttendanceRevisionSource = {
-  manual: 'manual',
-  workbook: 'workbook',
-} as const;
-
 export interface AttendanceRevision {
   id: string;
   definitionId: string;
@@ -509,7 +594,8 @@ export interface AttendanceRevision {
   count: number | null;
   status: AttendanceRevisionStatus;
   note: string;
-  source: AttendanceRevisionSource;
+  /** @nullable */
+  source: string | null;
   /** @nullable */
   reviewMethod: string | null;
   createdAt: string;
@@ -535,6 +621,19 @@ export const AttendanceWeekQuality = {
   future: 'future',
 } as const;
 
+export type AttendanceWeekYearComparisonStatus = typeof AttendanceWeekYearComparisonStatus[keyof typeof AttendanceWeekYearComparisonStatus];
+
+
+export const AttendanceWeekYearComparisonStatus = {
+  available: 'available',
+  missing_current: 'missing_current',
+  partial_current: 'partial_current',
+  missing_baseline: 'missing_baseline',
+  partial_baseline: 'partial_baseline',
+  zero_baseline: 'zero_baseline',
+  alignment_unavailable: 'alignment_unavailable',
+} as const;
+
 export interface AttendanceWeek {
   week: string;
   /** @nullable */
@@ -546,6 +645,15 @@ export interface AttendanceWeek {
   quality: AttendanceWeekQuality;
   /** @nullable */
   lastUpdatedAt: string | null;
+  /** @nullable */
+  priorWeek?: string | null;
+  /** @nullable */
+  priorValue?: number | null;
+  /** @nullable */
+  yearChange?: number | null;
+  /** @nullable */
+  yearPercentChange?: number | null;
+  yearComparisonStatus?: AttendanceWeekYearComparisonStatus;
 }
 
 export interface AttendanceService {
@@ -557,6 +665,36 @@ export interface AttendanceService {
 export interface AttendanceMinistry {
   id: string;
   name: string;
+}
+
+export type AttendanceChartPointQuality = typeof AttendanceChartPointQuality[keyof typeof AttendanceChartPointQuality];
+
+
+export const AttendanceChartPointQuality = {
+  complete: 'complete',
+  partial: 'partial',
+  missing: 'missing',
+  unrecorded: 'unrecorded',
+  invalidated: 'invalidated',
+  future: 'future',
+} as const;
+
+export interface AttendanceChartPoint {
+  week: string;
+  /** @nullable */
+  value: number | null;
+  quality: AttendanceChartPointQuality;
+  /** @nullable */
+  priorWeek: string | null;
+  /** @nullable */
+  priorValue: number | null;
+  /** @nullable */
+  average8: number | null;
+  average8RecordedWeeks: number;
+  /** @nullable */
+  sourceAsOf: string | null;
+  /** @nullable */
+  priorSourceAsOf: string | null;
 }
 
 export interface AttendanceAverageExclusion {
@@ -585,15 +723,6 @@ export const AttendanceYearComparisonStatus = {
   zero_baseline: 'zero_baseline',
 } as const;
 
-export type AttendanceYearComparisonSource = typeof AttendanceYearComparisonSource[keyof typeof AttendanceYearComparisonSource];
-
-
-export const AttendanceYearComparisonSource = {
-  recorded: 'recorded',
-  workbook: 'workbook',
-  none: 'none',
-} as const;
-
 export interface AttendanceYearComparison {
   status: AttendanceYearComparisonStatus;
   currentWeek: string;
@@ -609,7 +738,8 @@ export interface AttendanceYearComparison {
   change: number | null;
   /** @nullable */
   percentChange: number | null;
-  source: AttendanceYearComparisonSource;
+  /** @nullable */
+  source: string | null;
   /** @nullable */
   sourceCell: string | null;
   /** @nullable */
@@ -625,6 +755,7 @@ export interface AttendanceWorkspace {
   services: AttendanceService[];
   revisions: AttendanceRevision[];
   weeks: AttendanceWeek[];
+  charts: AttendanceChartPoint[];
   asOf: string;
   timezone: string;
   metricSlug: string;
@@ -1556,6 +1687,11 @@ page?: number;
 export type GetMinistryDataParams = {
 start?: string;
 end?: string;
+/**
+ * @minimum 1
+ * @maximum 52
+ */
+averageWeeks?: number;
 };
 
 export type GetCheckInReviewParams = {

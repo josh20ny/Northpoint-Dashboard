@@ -126,9 +126,15 @@ export const GetMinistryDataParams = zod.object({
   "ministry": zod.coerce.string()
 })
 
+export const getMinistryDataQueryAverageWeeksDefault = 4;
+export const getMinistryDataQueryAverageWeeksMax = 52;
+
+
+
 export const GetMinistryDataQueryParams = zod.object({
   "start": zod.coerce.string().optional(),
-  "end": zod.coerce.string().optional()
+  "end": zod.coerce.string().optional(),
+  "averageWeeks": zod.coerce.number().int().min(1).max(getMinistryDataQueryAverageWeeksMax).default(getMinistryDataQueryAverageWeeksDefault)
 })
 
 export const GetMinistryDataResponse = zod.object({
@@ -149,9 +155,9 @@ export const GetMinistryDataResponse = zod.object({
   "quality": zod.string(),
   "denominator": zod.number().int().nullable(),
   "flags": zod.array(zod.string()),
-  "source": zod.string(),
-  "sourceAsOf": zod.string(),
-  "definitionVersion": zod.string()
+  "source": zod.string().nullable(),
+  "sourceAsOf": zod.string().nullable(),
+  "definitionVersion": zod.string().nullable()
 })),
   "kpis": zod.array(zod.object({
   "key": zod.string(),
@@ -159,7 +165,48 @@ export const GetMinistryDataResponse = zod.object({
   "status": zod.string(),
   "reason": zod.string()
 })),
-  "issues": zod.array(zod.string())
+  "issues": zod.array(zod.string()),
+  "comparisons": zod.array(zod.object({
+  "measure": zod.string(),
+  "title": zod.string(),
+  "scope": zod.string(),
+  "period": zod.enum(['week', 'month']),
+  "unit": zod.string(),
+  "week": zod.string(),
+  "currentValue": zod.number().nullable(),
+  "currentQuality": zod.string(),
+  "windowWeeks": zod.number().int(),
+  "averageStart": zod.string(),
+  "averageValue": zod.number().nullable(),
+  "recordedWeeks": zod.number().int(),
+  "priorWeek": zod.string().nullable(),
+  "priorValue": zod.number().nullable(),
+  "priorQuality": zod.string(),
+  "change": zod.number().nullable(),
+  "percentChange": zod.number().nullable(),
+  "status": zod.enum(['available', 'missing_current', 'partial_current', 'missing_baseline', 'partial_baseline', 'zero_baseline', 'alignment_unavailable']),
+  "sourceAsOf": zod.string().nullable(),
+  "priorSourceAsOf": zod.string().nullable()
+})),
+  "charts": zod.array(zod.object({
+  "measure": zod.string(),
+  "title": zod.string(),
+  "scope": zod.string(),
+  "period": zod.enum(['week', 'month']),
+  "unit": zod.string(),
+  "points": zod.array(zod.object({
+  "week": zod.string(),
+  "value": zod.number().nullable(),
+  "quality": zod.string(),
+  "priorWeek": zod.string().nullable(),
+  "priorValue": zod.number().nullable(),
+  "priorQuality": zod.string(),
+  "average8": zod.number().nullable(),
+  "average8RecordedWeeks": zod.number().int(),
+  "sourceAsOf": zod.string().nullable(),
+  "priorSourceAsOf": zod.string().nullable()
+}))
+}))
 })
 
 
@@ -405,7 +452,7 @@ export const GetAttendanceResponse = zod.object({
   "count": zod.number().int().nullable(),
   "status": zod.enum(['recorded', 'unrecorded']),
   "note": zod.string(),
-  "source": zod.enum(['manual', 'workbook']),
+  "source": zod.string().nullable(),
   "reviewMethod": zod.string().nullable(),
   "createdAt": zod.string(),
   "previousId": zod.string().uuid().nullable(),
@@ -418,7 +465,23 @@ export const GetAttendanceResponse = zod.object({
   "recordedServices": zod.number().int(),
   "expectedServices": zod.number().int(),
   "quality": zod.enum(['complete', 'partial', 'missing', 'unrecorded', 'invalidated', 'future']),
-  "lastUpdatedAt": zod.string().nullable()
+  "lastUpdatedAt": zod.string().nullable(),
+  "priorWeek": zod.string().nullish(),
+  "priorValue": zod.number().nullish(),
+  "yearChange": zod.number().nullish(),
+  "yearPercentChange": zod.number().nullish(),
+  "yearComparisonStatus": zod.enum(['available', 'missing_current', 'partial_current', 'missing_baseline', 'partial_baseline', 'zero_baseline', 'alignment_unavailable']).optional()
+})),
+  "charts": zod.array(zod.object({
+  "week": zod.string(),
+  "value": zod.number().int().nullable(),
+  "quality": zod.enum(['complete', 'partial', 'missing', 'unrecorded', 'invalidated', 'future']),
+  "priorWeek": zod.string().nullable(),
+  "priorValue": zod.number().int().nullable(),
+  "average8": zod.number().nullable(),
+  "average8RecordedWeeks": zod.number().int(),
+  "sourceAsOf": zod.string().nullable(),
+  "priorSourceAsOf": zod.string().nullable()
 })),
   "asOf": zod.string(),
   "timezone": zod.string(),
@@ -447,7 +510,7 @@ export const GetAttendanceResponse = zod.object({
   "baselineValue": zod.number().int().nullable(),
   "change": zod.number().int().nullable(),
   "percentChange": zod.number().nullable(),
-  "source": zod.enum(['recorded', 'workbook', 'none']),
+  "source": zod.string().nullable(),
   "sourceCell": zod.string().nullable(),
   "sourceBatchId": zod.string().uuid().nullable(),
   "alignment": zod.string()
@@ -488,7 +551,7 @@ export const SaveAttendanceResponse = zod.object({
   "count": zod.number().int().nullable(),
   "status": zod.enum(['recorded', 'unrecorded']),
   "note": zod.string(),
-  "source": zod.enum(['manual', 'workbook']),
+  "source": zod.string().nullable(),
   "reviewMethod": zod.string().nullable(),
   "createdAt": zod.string(),
   "previousId": zod.string().uuid().nullable(),
@@ -533,7 +596,7 @@ export const SaveAttendanceWeekResponse = zod.object({
   "count": zod.number().int().nullable(),
   "status": zod.enum(['recorded', 'unrecorded']),
   "note": zod.string(),
-  "source": zod.enum(['manual', 'workbook']),
+  "source": zod.string().nullable(),
   "reviewMethod": zod.string().nullable(),
   "createdAt": zod.string(),
   "previousId": zod.string().uuid().nullable(),
@@ -548,7 +611,7 @@ export const SaveAttendanceWeekResponse = zod.object({
   "count": zod.number().int().nullable(),
   "status": zod.enum(['recorded', 'unrecorded']),
   "note": zod.string(),
-  "source": zod.enum(['manual', 'workbook']),
+  "source": zod.string().nullable(),
   "reviewMethod": zod.string().nullable(),
   "createdAt": zod.string(),
   "previousId": zod.string().uuid().nullable(),

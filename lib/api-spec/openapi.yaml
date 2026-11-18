@@ -51,6 +51,7 @@ paths:
         - { name: ministry, in: path, required: true, schema: { type: string } }
         - { name: start, in: query, schema: { type: string } }
         - { name: end, in: query, schema: { type: string } }
+        - { name: averageWeeks, in: query, schema: { type: integer, minimum: 1, maximum: 52, default: 4 } }
       responses:
         "200":
           description: Safe published ministry aggregates only
@@ -839,9 +840,9 @@ components:
         quality: { type: string }
         denominator: { type: [integer, "null"] }
         flags: { type: array, items: { type: string } }
-        source: { type: string }
-        sourceAsOf: { type: string }
-        definitionVersion: { type: string }
+        source: { type: [string, "null"] }
+        sourceAsOf: { type: [string, "null"] }
+        definitionVersion: { type: [string, "null"] }
     MinistryKpi:
       type: object
       required: [key, title, status, reason]
@@ -852,7 +853,7 @@ components:
         reason: { type: string }
     MinistryDataWorkspace:
       type: object
-      required: [ministry, start, end, latestCompletedWeek, timezone, asOf, metrics, kpis, issues]
+      required: [ministry, start, end, latestCompletedWeek, timezone, asOf, metrics, kpis, issues, comparisons, charts]
       properties:
         ministry: { type: string }
         start: { type: string }
@@ -863,6 +864,68 @@ components:
         metrics: { type: array, items: { $ref: "#/components/schemas/MinistryMetric" } }
         kpis: { type: array, items: { $ref: "#/components/schemas/MinistryKpi" } }
         issues: { type: array, items: { type: string } }
+        comparisons:
+          type: array
+          items: { $ref: "#/components/schemas/MinistryComparison" }
+        charts:
+          type: array
+          items: { $ref: "#/components/schemas/MinistryChartSeries" }
+    MinistryComparison:
+      type: object
+      required:
+        [measure, title, scope, period, unit, week, currentValue, currentQuality,
+         windowWeeks, averageStart, averageValue, recordedWeeks, priorWeek, priorValue,
+         priorQuality, change, percentChange, status, sourceAsOf, priorSourceAsOf]
+      properties:
+        measure: { type: string }
+        title: { type: string }
+        scope: { type: string }
+        period: { type: string, enum: [week, month] }
+        unit: { type: string }
+        week: { type: string }
+        currentValue: { type: [number, "null"] }
+        currentQuality: { type: string }
+        windowWeeks: { type: integer }
+        averageStart: { type: string }
+        averageValue: { type: [number, "null"] }
+        recordedWeeks: { type: integer }
+        priorWeek: { type: [string, "null"] }
+        priorValue: { type: [number, "null"] }
+        priorQuality: { type: string }
+        change: { type: [number, "null"] }
+        percentChange: { type: [number, "null"] }
+        status:
+          type: string
+          enum: [available, missing_current, partial_current, missing_baseline, partial_baseline, zero_baseline, alignment_unavailable]
+        sourceAsOf: { type: [string, "null"] }
+        priorSourceAsOf: { type: [string, "null"] }
+    MinistryChartPoint:
+      type: object
+      required:
+        [week, value, quality, priorWeek, priorValue, priorQuality, average8, average8RecordedWeeks, sourceAsOf, priorSourceAsOf]
+      properties:
+        week: { type: string }
+        value: { type: [number, "null"] }
+        quality: { type: string }
+        priorWeek: { type: [string, "null"] }
+        priorValue: { type: [number, "null"] }
+        priorQuality: { type: string }
+        average8: { type: [number, "null"] }
+        average8RecordedWeeks: { type: integer }
+        sourceAsOf: { type: [string, "null"] }
+        priorSourceAsOf: { type: [string, "null"] }
+    MinistryChartSeries:
+      type: object
+      required: [measure, title, scope, period, unit, points]
+      properties:
+        measure: { type: string }
+        title: { type: string }
+        scope: { type: string }
+        period: { type: string, enum: [week, month] }
+        unit: { type: string }
+        points:
+          type: array
+          items: { $ref: "#/components/schemas/MinistryChartPoint" }
     MinistrySourceMappingInput:
       type: object
       required: [product, objectType, externalId, ministry, measure, scope, effectiveFrom, effectiveTo, note]
@@ -1063,7 +1126,7 @@ components:
         count: { type: [integer, "null"] }
         status: { type: string, enum: [recorded, unrecorded] }
         note: { type: string }
-        source: { type: string, enum: [manual, workbook] }
+        source: { type: [string, "null"] }
         reviewMethod: { type: [string, "null"] }
         createdAt: { type: string }
         previousId: { type: [string, "null"], format: uuid }
@@ -1079,6 +1142,13 @@ components:
         expectedServices: { type: integer }
         quality: { type: string, enum: [complete, partial, missing, unrecorded, invalidated, future] }
         lastUpdatedAt: { type: [string, "null"] }
+        priorWeek: { type: [string, "null"] }
+        priorValue: { type: [number, "null"] }
+        yearChange: { type: [number, "null"] }
+        yearPercentChange: { type: [number, "null"] }
+        yearComparisonStatus:
+          type: string
+          enum: [available, missing_current, partial_current, missing_baseline, partial_baseline, zero_baseline, alignment_unavailable]
     AttendanceService:
       type: object
       required: [id, serviceDate, startAt]
@@ -1094,7 +1164,7 @@ components:
         name: { type: string }
     AttendanceWorkspace:
       type: object
-      required: [definition, definitions, isCurrentDefinition, ministries, services, revisions, weeks, asOf, timezone, metricSlug, definitionText, fourWeek, yoy, rollingAverage, yearComparison, latestCompletedWeek, start, end, historyTruncated]
+      required: [definition, definitions, isCurrentDefinition, ministries, services, revisions, weeks, charts, asOf, timezone, metricSlug, definitionText, fourWeek, yoy, rollingAverage, yearComparison, latestCompletedWeek, start, end, historyTruncated]
       properties:
         definition: { oneOf: [{ $ref: "#/components/schemas/AttendanceDefinition" }, { type: "null" }] }
         definitions: { type: array, items: { $ref: "#/components/schemas/AttendanceDefinition" } }
@@ -1103,6 +1173,7 @@ components:
         services: { type: array, items: { $ref: "#/components/schemas/AttendanceService" } }
         revisions: { type: array, items: { $ref: "#/components/schemas/AttendanceRevision" } }
         weeks: { type: array, items: { $ref: "#/components/schemas/AttendanceWeek" } }
+        charts: { type: array, items: { $ref: "#/components/schemas/AttendanceChartPoint" } }
         asOf: { type: string }
         timezone: { type: string }
         metricSlug: { type: string }
@@ -1115,6 +1186,19 @@ components:
         start: { type: string }
         end: { type: string }
         historyTruncated: { type: boolean }
+    AttendanceChartPoint:
+      type: object
+      required: [week, value, quality, priorWeek, priorValue, average8, average8RecordedWeeks, sourceAsOf, priorSourceAsOf]
+      properties:
+        week: { type: string }
+        value: { type: [integer, "null"] }
+        quality: { type: string, enum: [complete, partial, missing, unrecorded, invalidated, future] }
+        priorWeek: { type: [string, "null"] }
+        priorValue: { type: [integer, "null"] }
+        average8: { type: [number, "null"] }
+        average8RecordedWeeks: { type: integer }
+        sourceAsOf: { type: [string, "null"] }
+        priorSourceAsOf: { type: [string, "null"] }
     AttendanceRollingAverage:
       type: object
       required: [windowWeeks, start, end, value, recordedWeeks, excludedWeeks]
@@ -1144,7 +1228,7 @@ components:
         baselineValue: { type: [integer, "null"] }
         change: { type: [integer, "null"] }
         percentChange: { type: [number, "null"] }
-        source: { type: string, enum: [recorded, workbook, none] }
+        source: { type: [string, "null"] }
         sourceCell: { type: [string, "null"] }
         sourceBatchId: { type: [string, "null"], format: uuid }
         alignment: { type: string }

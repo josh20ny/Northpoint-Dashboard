@@ -46,6 +46,7 @@ export function createMinistryDataRouter(auth: AuthProvider = sessionAuthProvide
             path.data.ministry,
             query.data.start,
             query.data.end,
+              query.data.averageWeeks,
           ),
         ),
       );

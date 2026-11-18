@@ -20,6 +20,7 @@ export const MINISTRY_SLUGS = [
   // Reporting bucket, not an additional ministry or a component attendance total.
   "shared-teams",
 ] as const;
+const CHILDREN_MINISTRIES = new Set(["waumba-land", "upstreet", "transit", "insideout"]);
 export const SHARED_SERVING_SCOPES = ["kids-checkin", "guest-services", "safety-team"] as const;
 export const SAFE_SCOPES = [
   "all",
@@ -90,6 +91,12 @@ export const MEASURES: Record<string, { title: string; unit: string; definition:
     unit: "giving_units",
     definition:
       "First recorded lifetime gift from PCO Giving metadata, grouped only by explicit joint-giver relationships. Current giving units; historical family membership is not reconstructed.",
+  },
+  giving_units: {
+    title: "Giving units (all funds)",
+    unit: "giving_units",
+    definition:
+      "Distinct PCO Giving units with a succeeded, non-refunded gift received during the Monday–Sunday week, across all funds. Repeated gifts count once; explicit joint-giver relationships follow the approved Giving policy. If identity linkage is incomplete, the published value is a known lower bound marked partial.",
   },
   lapsed_givers: {
     title: "Known lapsed giving units",
@@ -174,6 +181,12 @@ export const MEASURES: Record<string, { title: string; unit: string; definition:
     unit: "memberships",
     definition:
       "Membership records as observed, not unique church-wide people or meeting attendance. Snapshot only.",
+  },
+  group_participants: {
+    title: "Distinct active group participants",
+    unit: "people",
+    definition:
+      "Distinct people with a PCO Groups membership in a non-archived group that matches the approved eligible Groups mapping. Count each person once across eligible groups; this is a dated roster snapshot, not meeting attendance.",
   },
   group_leaders: {
     title: "Group leaders",
@@ -643,6 +656,14 @@ export function compileMinistryFacts(
         }
         if (group.attributes.archived_at !== null) continue;
         add("connection", "group_memberships", "all", asOf, 1, e.id);
+        const person = ref(e, "person");
+        const eligible = [
+          ...match("Group", ref(e, "group"), asOf, "group_attendance"),
+          ...match("GroupType", ref(group, "group_type"), asOf, "group_attendance"),
+        ];
+        if (eligible.length && person)
+          add("connection", "group_participants", "all", asOf, 1, person);
+        else if (eligible.length && !person) issues.add("group_membership_person_missing");
         if (e.attributes.role === "leader")
           add("connection", "group_leaders", "all", asOf, 1, e.id);
         const ms = match("Group", ref(e, "group"), asOf).filter((m) =>
@@ -758,7 +779,24 @@ export function compileMinistryFacts(
     const people = new Map(entities.filter((e) => e.type === "Person").map((e) => [e.id, e]));
     const gradeFallbackWeeks = new Set<string>();
     const serviceRouteFallbackRows = new Set<string>();
-    const first = new Map<string, string>();
+    const firstVisitByMinistry = new Map<
+      string,
+      { date: Date; week: string; scope: string }
+    >();
+    const rememberFirstVisit = (ministry: string, scope: string, person: string, date: Date) => {
+      const key = `${ministry}|${person}`;
+      const current = firstVisitByMinistry.get(key);
+      if (
+        !current ||
+        date < current.date ||
+        (date.getTime() === current.date.getTime() && scope < current.scope)
+      )
+        firstVisitByMinistry.set(key, {
+          date,
+          week: reportingWeekEnding(date),
+          scope,
+        });
+    };
     const groupSnapshots = new Map(
       groupFacts.filter((e) => e.type === "Group").map((e) => [e.id, e]),
     );
@@ -933,11 +971,8 @@ export function compileMinistryFacts(
         }
         const identity = resolution === "include" && review ? `checkin:${e.id}` : person!;
         candidates.push({ m, d, person, kind, identity });
-        if (kind === "regular" && person) {
-          const k = `${m.ministry}|${m.scope}|${person}`,
-            w = reportingWeekEnding(d);
-          if (!first.has(k) || first.get(k)! > w) first.set(k, w);
-        }
+        if (kind === "regular" && person)
+          rememberFirstVisit(m.ministry, m.scope, person, d);
       }
       const studentSessions = sessions.filter((m) => ["transit", "insideout"].includes(m.ministry));
       const routedStudentMinistries = new Set(studentSessions.map((m) => m.ministry));
@@ -1012,23 +1047,29 @@ export function compileMinistryFacts(
           kind,
           identity: person,
         });
-        if (kind === "regular") {
-          const key = `${ministries[0]}|${session.scope}|${person}`;
-          const week = reportingWeekEnding(d);
-          if (!first.has(key) || first.get(key)! > week) first.set(key, week);
-        }
+        if (kind === "regular")
+          rememberFirstVisit(ministries[0]!, session.scope, person, d);
       }
     }
     for (const { m, d, person, kind, identity } of candidates) {
       if (
         (m.measure === "attendance" && ["regular", "guest"].includes(kind)) ||
-        (m.measure === "volunteers" && kind === "volunteer") ||
-        (m.measure === "first_known" &&
-          !!person &&
-          kind === "regular" &&
-          first.get(`${m.ministry}|${m.scope}|${person}`) === reportingWeekEnding(d))
+        (m.measure === "volunteers" && kind === "volunteer")
       )
         apply([m], d, 1, identity);
+      if (
+        m.measure === "attendance" &&
+        CHILDREN_MINISTRIES.has(m.ministry) &&
+        ["regular", "guest"].includes(kind)
+      )
+        apply([{ ...m, scope: "all" }], d, 1, identity);
+      if (m.measure === "first_known" && person && kind === "regular") {
+        const visit = firstVisitByMinistry.get(`${m.ministry}|${person}`);
+        if (visit && visit.scope === m.scope && visit.date.getTime() === d.getTime()) {
+          apply([m], d, 1, identity);
+          apply([{ ...m, scope: "all" }], d, 1, identity);
+        }
+      }
     }
     for (const row of output.values()) {
       if (row.measure === "first_known") {

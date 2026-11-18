@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -143,9 +143,9 @@
   --chart-5: 209 15% 42%;
 
   color-scheme: light;
-  --app-font-sans: "Open Sans", ui-sans-serif, system-ui, sans-serif;
-  --app-font-serif: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --app-font-mono: "JetBrains Mono", Menlo, monospace;
+  --app-font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --app-font-serif: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --app-font-mono: "IBM Plex Mono", Menlo, monospace;
   --radius: 0.65rem;
   --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0); /*replace with H S L */
   --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0); /*replace with H S L */
@@ -322,7 +322,7 @@
   h4,
   h5,
   h6 {
-    font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+    font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
   }
   button {
     cursor: pointer;
@@ -351,7 +351,7 @@
 }
 
 .font-display {
-  font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
 button,

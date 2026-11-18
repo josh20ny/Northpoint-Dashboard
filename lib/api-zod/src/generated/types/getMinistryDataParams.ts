@@ -9,4 +9,9 @@
 export type GetMinistryDataParams = {
 start?: string;
 end?: string;
+/**
+ * @minimum 1
+ * @maximum 52
+ */
+averageWeeks?: number;
 };

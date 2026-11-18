@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AttendanceChartPoint } from './attendanceChartPoint';
 import type { AttendanceDefinition } from './attendanceDefinition';
 import type { AttendanceMinistry } from './attendanceMinistry';
 import type { AttendanceRevision } from './attendanceRevision';
@@ -21,6 +22,7 @@ export interface AttendanceWorkspace {
   services: AttendanceService[];
   revisions: AttendanceRevision[];
   weeks: AttendanceWeek[];
+  charts: AttendanceChartPoint[];
   asOf: string;
   timezone: string;
   metricSlug: string;

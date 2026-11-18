@@ -33,8 +33,11 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         [account, product, entity.type, entity.id, rawId, sourceRun, JSON.stringify(normalized(entity, collection))],
       );
     }
-    const seedGivingSource = (entity: SourceEntity, collection: string) =>
-      seedSource(entity, collection);
+    const seedGivingSource = (
+      entity: SourceEntity,
+      collection: string,
+      sourceRun = runId,
+    ) => seedSource(entity, collection, "giving", sourceRun);
     const seedGeneralDesignation = (donation: SourceEntity) => seedGivingSource({
       type: "Designation",
       id: `designation-${donation.id}`,
@@ -1076,7 +1079,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       expect(health.units).toEqual([]);
       expect(health.issues.join(" ")).toMatch(/changed/);
     });
-    it("imports accepted cached workbook dollars exactly, deduplicates replay and prefers complete PCO overlap", async () => {
+    it("imports accepted workbook dollars, then keeps partial PCO authoritative over that overlap", async () => {
       const batchId = randomUUID(),
         mappingId = randomUUID(),
         sha = digest(batchId);
@@ -1145,14 +1148,72 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       expect(workspace.metrics.find((m) => m.measure === "giving_total")).toMatchObject({
         value: 12345,
         unit: "USD_minor",
-        source: "workbook",
+        source: null,
+        sourceAsOf: null,
+        definitionVersion: null,
+        flags: [],
         quality: "complete",
       });
+      expect(
+        workspace.comparisons.every(
+          (comparison) => comparison.sourceAsOf === null && comparison.priorSourceAsOf === null,
+        ),
+      ).toBe(true);
+      expect(
+        workspace.charts.every((series) =>
+          series.points.every((point) => point.sourceAsOf === null && point.priorSourceAsOf === null),
+        ),
+      ).toBe(true);
+      expect(JSON.stringify(workspace).toLowerCase()).not.toContain("workbook");
+      expect(
+        (
+          await repo.readMinistryData(admin, "giving", "2026-11-08", "2026-11-08")
+        ).metrics.find((m) => m.measure === "giving_total"),
+      ).toMatchObject({ source: "workbook", sourceAsOf: expect.any(String) });
       await publish();
       workspace = await repo.readMinistryData(staff, "giving", "2026-11-08", "2026-11-08");
       expect(workspace.metrics.find((m) => m.measure === "giving_total")).toMatchObject({
         value: 12500,
-        source: "pco",
+        source: null,
+      });
+      expect(
+        (
+          await repo.readMinistryData(admin, "giving", "2026-11-08", "2026-11-08")
+        ).metrics.find((m) => m.measure === "giving_total"),
+      ).toMatchObject({ source: "pco", sourceAsOf: expect.any(String) });
+
+      const partialRunId = randomUUID();
+      await c.query(
+        `INSERT INTO pco_sync_runs(id,account_ref,product,mode,status,queue,started_by,started_at,finished_at)
+         VALUES($1,$2,'giving','current','complete','[]',$3,now()+interval '2 seconds',now()+interval '3 seconds')`,
+        [partialRunId, account, admin.userId],
+      );
+      await seedGivingSource(
+        {
+          type: "Donation",
+          id: "998877665545",
+          attributes: {
+            amount_cents: 5000,
+            amount_currency: "USD",
+            received_at: "2026-11-08T16:00:00Z",
+            payment_status: "succeeded",
+            refunded: false,
+          },
+          relationships: {
+            person: { data: { type: "Person", id: "887766554434" } },
+            recurring_donation: { data: null },
+          },
+        },
+        "/giving/v2/donations",
+        partialRunId,
+      );
+      await publish();
+      workspace = await repo.readMinistryData(staff, "giving", "2026-11-08", "2026-11-08");
+      expect(workspace.metrics.find((m) => m.measure === "giving_total")).toMatchObject({
+        value: null,
+        source: null,
+        sourceAsOf: null,
+        quality: "partial",
       });
     });
   },

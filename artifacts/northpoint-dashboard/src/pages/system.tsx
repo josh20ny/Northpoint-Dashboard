@@ -1,9 +1,12 @@
 import {
+  getGetPlanningCenterQueryKey,
   getGetReadinessQueryKey,
   useGetFoundation,
+  useGetPlanningCenter,
   useGetReadiness,
   useHealthCheck,
 } from "@workspace/api-client-react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   KV,
@@ -31,11 +34,16 @@ export default function SystemPage() {
   const health = useHealthCheck();
   const ready = useGetReadiness({ query: { queryKey: getGetReadinessQueryKey(), retry: false } });
   const found = useGetFoundation();
-  const busy = health.isFetching || ready.isFetching || found.isFetching;
+  const { user } = useAuth();
+  const pco = useGetPlanningCenter({
+    query: { enabled: user?.role === "admin", queryKey: getGetPlanningCenterQueryKey(), staleTime: 30000 },
+  });
+  const busy = health.isFetching || ready.isFetching || found.isFetching || pco.isFetching;
   const refresh = () => {
     health.refetch();
     ready.refetch();
     found.refetch();
+    if (user?.role === "admin") pco.refetch();
   };
   const readyErr = ready.error as { status?: number; data?: unknown } | null;
   const readyBody =
@@ -53,6 +61,18 @@ export default function SystemPage() {
         actions={<RefreshButton busy={busy} onClick={refresh} />}
       />
       <div className="grid gap-5 md:grid-cols-2">
+        {user?.role === "admin" && (
+          <Panel title="Planning Center sync" delay={30}>
+            {pco.isError && !pco.data ? <div className="p-4"><QueryError title="Sync status unavailable" error={pco.error} onRetry={() => void pco.refetch()} /></div> :
+              !pco.data ? <Rows /> : (() => {
+                const latest = pco.data.syncs.filter((sync) => sync.status === "complete").sort((a, b) => (b.finishedAt ?? "").localeCompare(a.finishedAt ?? ""))[0];
+                return <dl>
+                  <KV label="Last successful sync" value={latest ? formatDate(latest.finishedAt ?? latest.startedAt, true) : "No successful sync reported"} />
+                  <KV label="Product" value={latest ? latest.product.replaceAll("_", " ") : "—"} />
+                </dl>;
+              })()}
+          </Panel>
+        )}
         <Panel
           title="API process"
           meta={<span className="font-mono text-[11px] text-muted-foreground">/api/healthz</span>}

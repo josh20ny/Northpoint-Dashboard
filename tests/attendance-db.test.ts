@@ -123,6 +123,52 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         repo.readAttendance(staff, undefined, undefined, undefined, 53),
       ).rejects.toMatchObject({ status: 400 });
     });
+    it("loads aligned prior-year counts for each row in a selected history range", async () => {
+      const historyDefinition = await repo.saveDefinition(admin, {
+        ministryId,
+        effectiveFrom: "2024-01-01",
+        note: "Synthetic definition for row-level aligned history comparison",
+      });
+      await weekly.saveWeekly(
+        staff,
+        weekInput({
+          definitionId: historyDefinition.id,
+          serviceDate: "2025-01-19",
+          first: { count: 0, status: "recorded", expectedRevision: null },
+          second: { count: 0, status: "recorded", expectedRevision: null },
+        }),
+      );
+      await weekly.saveWeekly(
+        staff,
+        weekInput({
+          definitionId: historyDefinition.id,
+          serviceDate: "2026-01-18",
+          first: { count: 421, status: "recorded", expectedRevision: null },
+          second: { count: 410, status: "recorded", expectedRevision: null },
+        }),
+      );
+      const workspace = await repo.readAttendance(
+        staff,
+        "2026-01-18",
+        "2026-01-18",
+        historyDefinition.id,
+      );
+      expect(workspace.weeks).toHaveLength(1);
+      expect(workspace.weeks[0]).toMatchObject({
+        week: "2026-01-18",
+        value: 831,
+        priorWeek: "2025-01-19",
+        priorValue: 0,
+        yearChange: 831,
+        yearPercentChange: null,
+        yearComparisonStatus: "zero_baseline",
+      });
+      expect(workspace.yearComparison.source).toBeNull();
+      expect(workspace.charts.every((point) => point.sourceAsOf === null && point.priorSourceAsOf === null)).toBe(true);
+      expect(workspace.revisions.every((revision) => revision.serviceDate === "2026-01-18")).toBe(
+        true,
+      );
+    });
     it("exposes only an accepted historical aggregate to Staff and restores raw-source restrictions", async () => {
       const batch = randomUUID(),
         sha = "a".repeat(64);
@@ -163,6 +209,20 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
           (await tx.query("SELECT * FROM import_cells WHERE batch_id=$1", [batch])).rowCount,
         ).toBe(0);
         await tx.query("RESET ROLE");
+      });
+      await weekly.saveWeekly(
+        staff,
+        weekInput({
+          serviceDate: "2026-01-04",
+          first: { count: 446, status: "recorded", expectedRevision: null },
+          second: { count: 464, status: "recorded", expectedRevision: null },
+        }),
+      );
+      const staffWorkspace = await repo.readAttendance(staff, "2026-01-04", "2026-01-04");
+      expect(staffWorkspace.yearComparison).toMatchObject({
+        source: null,
+        sourceCell: null,
+        sourceBatchId: null,
       });
       await repo.attendanceTransaction(admin, true, false, async (tx) => {
         await tx.query("UPDATE import_batches SET state='archived' WHERE id=$1", [batch]);
@@ -562,13 +622,22 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       expect(w.weeks[0].value).toBe(910);
       expect(
         w.revisions.every(
-          (r) => r.reviewMethod === "owner_confirmed" && r.occurrenceId === null && r.valid,
+          (r) => r.source === null && r.reviewMethod === null && r.occurrenceId === null && r.valid,
         ),
       ).toBe(true);
       expect(JSON.stringify(w)).not.toContain("object_path");
       expect((await c.query("SELECT current_setting('np.role') AS role")).rows[0].role).toBe(
         "staff",
       );
+      const adminWorkspace = await repo.readAttendance(admin, "2026-01-04", "2026-01-04");
+      expect(
+        adminWorkspace.revisions.every(
+          (revision) =>
+            revision.source === "workbook" &&
+            revision.reviewMethod === "owner_confirmed" &&
+            revision.valid,
+        ),
+      ).toBe(true);
     });
     const acceptWorkbook = async (batchId: string) => {
       await c.query(
@@ -620,18 +689,23 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       ).toBe(2);
       const w = await repo.readAttendance(staff, "2026-01-04", "2026-01-04");
       expect(w.weeks[0].value).toBe(910);
-      expect(w.revisions.every((r) => r.valid && r.reviewMethod === "workbook_authoritative")).toBe(
-        true,
-      );
+      expect(w.revisions.every((r) => r.valid && r.source === null && r.reviewMethod === null)).toBe(true);
       expect((await c.query("SELECT current_setting('np.role') AS role")).rows[0].role).toBe(
         "staff",
       );
+      const adminWorkspace = await repo.readAttendance(admin, "2026-01-04", "2026-01-04");
+      expect(
+        adminWorkspace.revisions.every(
+          (r) => r.valid && r.source === "workbook" && r.reviewMethod === "workbook_authoritative",
+        ),
+      ).toBe(true);
       const role = `attendance_bulk_test_${randomUUID().replaceAll("-", "")}`;
       await c.query(`CREATE ROLE ${role} NOLOGIN`);
       await c.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
       await c.query(
         `GRANT SELECT ON workbook_source_authorities,attendance_revisions,attendance_lineage,import_batches TO ${role}`,
       );
+      await c.query("SELECT set_config('np.role','staff',true)");
       await c.query(`SET LOCAL ROLE ${role}`);
       expect((await c.query("SELECT * FROM workbook_source_authorities")).rowCount).toBe(0);
       const protectedRows = await c.query(

@@ -13,6 +13,7 @@ import {
   X,
   LogIn,
   LogOut,
+  ChevronDown,
 } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { cn } from "@/lib/utils";
@@ -20,9 +21,6 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/", label: "Dashboard", icon: Compass, exact: true },
   { href: "/ministries", label: "Ministries", icon: LayoutGrid },
-  { href: "/administration", label: "Administration", icon: ShieldCheck, exact: true },
-  { href: "/administration/integrations", label: "Integrations", icon: Plug, indent: true },
-  { href: "/administration/imports", label: "Imports", icon: FileSpreadsheet, indent: true },
   { href: "/system", label: "System", icon: Activity },
   { href: "/documentation", label: "Documentation", icon: BookOpen },
 ];
@@ -43,7 +41,6 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             data-testid={`link-nav-${n.label.toLowerCase()}`}
             className={cn(
               "group relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition-colors",
-              n.indent && "ml-4 h-8 text-[13px]",
               active
                 ? "bg-card font-medium text-foreground ring-1 ring-border"
                 : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
@@ -68,6 +65,46 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         );
       })}
+      <details
+        className="group"
+        open={loc.startsWith("/administration")}
+        data-testid="nav-administration"
+      >
+        <summary className={cn(
+          "flex h-9 cursor-pointer list-none items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&::-webkit-details-marker]:hidden",
+          loc.startsWith("/administration") && "bg-card font-medium text-foreground ring-1 ring-border",
+        )}>
+          <ShieldCheck className="h-4 w-4 shrink-0 text-sidebar-foreground/65" aria-hidden />
+          <span className="flex-1">Administration</span>
+          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2">
+          {[
+            { href: "/administration", label: "Admin overview", icon: ShieldCheck },
+            { href: "/administration/integrations", label: "Integrations", icon: Plug },
+            { href: "/administration/imports", label: "Imports", icon: FileSpreadsheet },
+          ].map((n) => {
+            const active = loc === n.href;
+            const Icon = n.icon;
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                data-testid={`link-nav-${n.label.toLowerCase().replaceAll(" ", "-")}`}
+                className={cn(
+                  "flex h-8 items-center gap-2 rounded-md px-2 text-[12.5px]",
+                  active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden />
+                {n.label}
+              </Link>
+            );
+          })}
+        </div>
+      </details>
     </nav>
   );
 }

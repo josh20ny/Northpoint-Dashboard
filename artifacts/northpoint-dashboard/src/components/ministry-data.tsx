@@ -10,9 +10,10 @@ import {
   type MinistryDataWorkspace,
 } from "@workspace/api-client-react";
 import { RefreshCw } from "lucide-react";
+import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { AverageWeeksControl, DEFAULT_AVERAGE_WEEKS } from "@/components/attendance-comparison";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Panel, QueryError, StatusPill, formatDate } from "@/components/kit";
-import { CollapsibleSection } from "@/components/collapsible-section";
+import { Panel, QueryError, formatDate } from "@/components/kit";
 import { MinistryHealthSection } from "@/components/ministry-health-section";
 import {
   SERVING_MEASURES,
@@ -22,24 +23,44 @@ import {
   formatMonthLabel,
   monthsDesc,
   scopeLabel,
-  seriesScopeLabel,
   formatMinor,
   isGuestServicesSeries,
   ministryPolling,
-  previousSunday,
   sundaysDesc,
   validateRange,
   type Series,
 } from "@/lib/ministry-data";
 
 const slugId = (s: string) => s.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+const reportScope = (scope: string, ministry?: string, measure?: string) => {
+  if (ministry === "connection") {
+    const groupScope: Record<string, string> = {
+      group_participants: "Eligible groups",
+      group_attendance: "Reported group meetings",
+      group_memberships: "Active groups",
+      group_leaders: "Active groups",
+      group_count: "Active groups",
+      coaches: "Active groups",
+    };
+    if (measure && groupScope[measure]) return groupScope[measure];
+  }
+  if (ministry === "insideout" && ["service-1", "service-2", "service-3"].includes(scope)) return "Evening service";
+  return ({
+  all: "Sunday total",
+  "service-1": "First service",
+  "service-2": "Second service",
+  "service-3": "Third service",
+  }[scope] ?? scopeLabel(scope));
+};
+const reportTitle = (series: Series, ministry?: string) =>
+  ministry === "connection" && series.measure === "group_attendance"
+    ? "Reported group meeting attendance"
+    : series.title;
+
 const ATTENDANCE_MEASURES = new Set([
   "attendance",
-  "attendance_headcount",
   "group_attendance",
-  "member_attendance",
-  "workbook_total_group_attendance",
-  "workbook_group_member_attendance",
+  "group_participants",
 ]);
 
 function RangeControl({
@@ -115,52 +136,70 @@ function RangeControl({
   );
 }
 
-function qualityTone(q: string) {
-  if (q === "complete" || q === "verified") return "connected";
-  if (q === "missing" || q === "invalid") return "blocked";
-  return "pending";
-}
-
-function SummaryCards({ series, week }: { series: Series[]; week: string }) {
-  const prev = previousSunday(week);
+function SummaryCards({
+  series,
+  week,
+  workspace,
+  ministry,
+}: {
+  series: Series[];
+  week: string;
+  workspace?: MinistryDataWorkspace;
+  ministry?: string;
+}) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {series.map((s) => {
         const cur = s.byWeek.get(week);
-        const before = s.byWeek.get(prev);
         const cv = cur?.value ?? null;
-        const pv = before?.value ?? null;
-        const change = cv !== null && pv !== null ? cv - pv : null;
+        const cmp = workspace?.comparisons.find((x) =>
+          x.measure === s.measure && x.scope === s.scope && x.period === s.period && x.week === week
+        );
+        const currentComplete = cur?.quality === "complete" && cv !== null;
+        const chart = workspace?.charts.find((x) =>
+          x.measure === s.measure && x.scope === s.scope && x.period === s.period
+        );
         const id = slugId(s.key);
         return (
-          <div key={s.key} className="rounded-lg border bg-background/60 p-4" data-testid={`card-metric-${id}`}>
-            <p className="text-[12.5px] font-medium">{s.title}</p>
-            <p className="font-mono text-[11px] text-muted-foreground">Scope: {scopeLabel(s.scope, cur?.source)}{currencyOf(s.unit) ? ` · ${currencyOf(s.unit)}` : ""}</p>
+          <div key={s.key} className="relative rounded-lg border bg-background/60 p-4" data-testid={`card-metric-${id}`}>
+            {chart && chart.points.length > 0 && (
+              <div className="absolute right-3 top-3 h-12 w-28" role="img" aria-label={`${s.title} year-to-date actuals and eight-week average`}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chart.points}>
+                    <XAxis dataKey="week" hide />
+                    <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, name) => [formatMetricValue(typeof v === "number" ? v : null, s.unit), name === "average8" ? "8-week average" : "Actual"]} />
+                    <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} />
+                    <Line dataKey="average8" stroke="hsl(var(--chart-3))" strokeWidth={1.5} dot={false} connectNulls={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+            <p className="text-[12.5px] font-medium">{reportTitle(s, ministry)}</p>
+            <p className="font-mono text-[11px] text-muted-foreground">{reportScope(s.scope, ministry, s.measure)}{currencyOf(s.unit) ? ` · ${currencyOf(s.unit)}` : ""}</p>
             <p className="mt-2 font-display text-[26px] font-semibold tabular-nums" data-testid={`text-metric-value-${id}`}>
               {formatMetricValue(cv, s.unit)}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
-              {cur ? (
-                <StatusPill status={qualityTone(cur.quality)} label={cur.quality} testId={`status-metric-quality-${id}`} />
-              ) : (
-                <StatusPill status="pending" label="No row" />
-              )}
-              <span data-testid={`text-metric-change-${id}`}>
-                {change === null
-                  ? "No comparison to prior Sunday"
-                  : `${change >= 0 ? "+" : ""}${currencyOf(s.unit) ? formatMinor(change, currencyOf(s.unit)!) : change.toLocaleString("en-US")} vs ${formatDate(prev)}`}
-              </span>
+              {cmp?.averageValue !== null && cmp?.averageValue !== undefined
+                ? <span>{currentComplete
+                  ? `${cv >= cmp.averageValue ? "Above" : "Below"} `
+                  : ""}{cmp.windowWeeks}-week average · {formatMetricValue(cmp.averageValue, s.unit)}</span>
+                : <span>Recent average unavailable</span>}
+              {cmp?.priorValue !== null && cmp?.priorValue !== undefined
+                ? cmp.priorQuality === "complete"
+                  ? <span>{currentComplete ? `${cv >= cmp.priorValue ? "Above" : "Below"} last year · ` : "Last year · "}{formatMetricValue(cmp.priorValue, s.unit)}</span>
+                  : <span>Last year · Partial · {formatMetricValue(cmp.priorValue, s.unit)}</span>
+                : <span>Last year unavailable</span>}
             </div>
-            {cur && cur.flags.length > 0 && (
-              <p className="mt-2 text-[11.5px] text-muted-foreground">Flags: {cur.flags.join(", ")}</p>
+            {cur && cur.quality !== "complete" && (
+              <p className="mt-2 text-[11.5px] text-amber-800">{cur.quality === "partial" ? "Partial count" : "Figure unavailable"}</p>
             )}
-            {cur && cur.denominator !== null && (
+            {cur && cur.denominator !== null && ["giving_units", "group_participants"].includes(cur.measure) && (
               <p className="mt-1 text-[11.5px] text-muted-foreground">
-                {cur.measure === "lapsed_givers" || cur.measure === "first_time_givers"
-                  ? `Classified giving units: ${cur.denominator.toLocaleString("en-US")}`
-                  : `Out of ${cur.denominator.toLocaleString("en-US")}`}
+                {cur.denominator.toLocaleString("en-US")} included in the measure
               </p>
             )}
+            {chart && <p className="mt-2 text-[10px] text-muted-foreground">Year to date · actual and 8-week average</p>}
           </div>
         );
       })}
@@ -168,7 +207,7 @@ function SummaryCards({ series, week }: { series: Series[]; week: string }) {
   );
 }
 
-function HistoryTable({ series, weeks, label }: { series: Series[]; weeks: string[]; label: string }) {
+function HistoryTable({ series, weeks, label, ministry }: { series: Series[]; weeks: string[]; label: string; ministry?: string }) {
   const isMonthly = series[0]?.period === "month";
   const periodName = isMonthly ? "Month" : "Sunday";
   const periodLabel = (date: string) => isMonthly ? formatMonthLabel(date) : date;
@@ -184,14 +223,13 @@ function HistoryTable({ series, weeks, label }: { series: Series[]; weeks: strin
               return (
                 <div key={s.key} className="flex items-start justify-between gap-4">
                   <dt className="min-w-0 text-[12px]">
-                    {s.measure === "member_attendance" ? "Attendance (workbook)" : s.title}
-                    <span className="block text-[11px] text-muted-foreground">{scopeLabel(s.scope, metric?.source)}</span>
-                    {metric && <span className="block text-[11px] text-muted-foreground">{metric.source === "workbook" ? "Accepted workbook" : "Planning Center"}</span>}
+                    {reportTitle(s, ministry)}
+                  <span className="block text-[11px] text-muted-foreground">{reportScope(s.scope, ministry, s.measure)}</span>
                   </dt>
                   <dd className="shrink-0 text-right text-[13px] tabular-nums" data-testid={`history-value-${slugId(s.key)}-${week}`}>
                     {formatMetricValue(metric?.value ?? null, s.unit)}
                     {metric && metric.quality !== "complete" && (
-                      <span className="block text-[10.5px] text-muted-foreground">{metric.quality}</span>
+                      <span className="block text-[10.5px] text-muted-foreground">{metric.quality === "partial" ? "Partial" : "Unavailable"}</span>
                     )}
                   </dd>
                 </div>
@@ -208,8 +246,8 @@ function HistoryTable({ series, weeks, label }: { series: Series[]; weeks: strin
             <th scope="col" className="px-4 py-2 font-medium">{periodName}</th>
             {series.map((s) => (
               <th key={s.key} scope="col" className="px-4 py-2 text-right font-medium">
-                {s.measure === "member_attendance" ? "Attendance (workbook)" : s.title}
-                <span className="block font-mono text-[10.5px] font-normal text-muted-foreground">{seriesScopeLabel(s, weeks)}{currencyOf(s.unit) ? ` · ${currencyOf(s.unit)}` : ""}</span>
+                {reportTitle(s, ministry)}
+                <span className="block font-mono text-[10.5px] font-normal text-muted-foreground">{reportScope(s.scope, ministry, s.measure)}{currencyOf(s.unit) ? ` · ${currencyOf(s.unit)}` : ""}</span>
               </th>
             ))}
           </tr>
@@ -225,11 +263,13 @@ function HistoryTable({ series, weeks, label }: { series: Series[]; weeks: strin
                   <td
                     key={s.key}
                     className={`px-4 py-2 text-right tabular-nums ${v === null ? "text-muted-foreground" : ""}`}
-                    title={m ? `Quality: ${m.quality}. Source: ${m.source}, as of ${m.sourceAsOf}. Definition ${m.definitionVersion}${m.flags.length ? `. Flags: ${m.flags.join(", ")}` : ""}` : "No value published"}
+                    title={m
+                      ? `${m.quality === "partial" ? "Partial value" : m.quality === "complete" ? "Complete value" : "Value unavailable"}${m.sourceAsOf ? ` · reported ${m.sourceAsOf}` : ""}`
+                      : "No value published"}
                   >
                     {formatMetricValue(v, s.unit)}
                     {m && m.quality !== "complete" && v !== null && (
-                      <span className="ml-1 text-[10.5px] text-muted-foreground">({m.quality})</span>
+                      <span className="ml-1 text-[10.5px] text-muted-foreground">({m.quality === "partial" ? "partial" : "review"})</span>
                     )}
                   </td>
                 );
@@ -243,64 +283,111 @@ function HistoryTable({ series, weeks, label }: { series: Series[]; weeks: strin
   );
 }
 
-function KpiInventory({ ws }: { ws: MinistryDataWorkspace }) {
-  if (ws.kpis.length === 0)
-    return <p className="px-5 py-4 text-[13px] text-muted-foreground">No KPIs are listed for this ministry.</p>;
-  return (
-    <ul className="divide-y">
-      {ws.kpis.map((k) => (
-        <li key={k.key} className="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-start sm:gap-4" data-testid={`row-kpi-${k.key}`}>
-          <div className="sm:w-1/3">
-            <p className="text-[13.5px] font-medium">{k.title}</p>
-            <p className="font-mono text-[11px] text-muted-foreground">{k.key}</p>
-          </div>
-          <StatusPill status={k.status} label={k.status.replace(/_/g, " ")} testId={`status-kpi-${k.key}`} />
-          <p className="flex-1 text-[12.5px] text-muted-foreground" data-testid={`text-kpi-reason-${k.key}`}>{k.reason}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** Ministry data view. mode "serving" shows serving facts only (secondary data). */
 export function MinistryDataView({ ministry, mode = "full" }: { ministry: string; mode?: "full" | "serving" }) {
   const { user } = useAuth();
-  const [params, setParams] = useState<GetMinistryDataParams | undefined>(undefined);
-  const q = useGetMinistryData(ministry, params, {
+  const [range, setRange] = useState<GetMinistryDataParams | undefined>(undefined);
+  const q = useGetMinistryData(ministry, undefined, {
     query: {
       enabled: !!user,
-      queryKey: getGetMinistryDataQueryKey(ministry, params),
+      queryKey: getGetMinistryDataQueryKey(ministry),
       placeholderData: keepPreviousData,
       ...ministryPolling,
     },
   });
-  const shared = useGetMinistryData("shared-teams", params, {
+  const historyQuery = useGetMinistryData(ministry, range, {
+    query: {
+      enabled: !!user && !!range,
+      queryKey: getGetMinistryDataQueryKey(ministry, range),
+      placeholderData: keepPreviousData,
+      ...ministryPolling,
+    },
+  });
+  const shared = useGetMinistryData("shared-teams", undefined, {
     query: {
       enabled: !!user && ministry === "connection",
-      queryKey: getGetMinistryDataQueryKey("shared-teams", params),
+      queryKey: getGetMinistryDataQueryKey("shared-teams"),
       placeholderData: keepPreviousData,
       ...ministryPolling,
     },
   });
+  const sharedHistoryQuery = useGetMinistryData("shared-teams", range, {
+    query: {
+      enabled: !!user && ministry === "connection" && !!range,
+      queryKey: getGetMinistryDataQueryKey("shared-teams", range),
+      placeholderData: keepPreviousData,
+      ...ministryPolling,
+    },
+  });
+  const staffMetrics = (metrics: MinistryDataWorkspace["metrics"]) =>
+    metrics.filter((m) =>
+      !/workbook|legacy|\bwb\b/i.test(`${m.title} ${m.measure}`) &&
+      m.measure !== "attendance_headcount" &&
+      m.measure !== "member_attendance" &&
+      m.measure !== "volunteer_headcount"
+    );
   const guestServing = useMemo(
-    () => buildSeries(shared.data?.metrics ?? []).filter(isGuestServicesSeries),
+    () => buildSeries(staffMetrics(shared.data?.metrics ?? [])).filter(isGuestServicesSeries),
     [shared.data],
   );
   const ws = q.data;
-  const all = useMemo(() => buildSeries(ws?.metrics ?? []), [ws]);
+  const historyWs = range ? historyQuery.data : ws;
+  const guestHistoryWs = range ? sharedHistoryQuery.data : shared.data;
+  const historyAll = useMemo(() => buildSeries(staffMetrics(historyWs?.metrics ?? [])), [historyWs]);
+  const historyWeeks = useMemo(
+    () => historyWs ? sundaysDesc(historyWs.start, historyWs.end) : [],
+    [historyWs],
+  );
+  const guestHistorySeries = useMemo(
+    () => buildSeries(staffMetrics(guestHistoryWs?.metrics ?? [])).filter(isGuestServicesSeries),
+    [guestHistoryWs],
+  );
+  const all = useMemo(() => buildSeries(staffMetrics(ws?.metrics ?? [])), [ws]);
   const primary = all.filter((s) => !SERVING_MEASURES.has(s.measure));
-  const serving = all.filter((s) => SERVING_MEASURES.has(s.measure));
-  const monthly = all.filter((s) => s.period === "month");
-  const monthlyPeriods = useMemo(() => monthsDesc(monthly), [monthly]);
-  const weeklyPrimary = primary.filter((s) => s.period === "week");
+  const serving = ministry === "connection" ? [] : all.filter((s) => SERVING_MEASURES.has(s.measure));
+  const allowedMeasures: Record<string, string[]> = {
+    giving: ["giving_total", "giving_units", "giving_unit_count"],
+    connection: ["group_participants", "group_count", "group_leaders", "group_memberships", "group_attendance", "coaches"],
+    "waumba-land": ["attendance", "first_known", "first_time_checkins"],
+    upstreet: ["attendance", "first_known", "first_time_checkins"],
+    transit: ["attendance", "first_known", "first_time_checkins"],
+    insideout: ["attendance", "first_known", "first_time_checkins"],
+    "service-programming": ["attendance"],
+  };
+  const approvedPrimary = primary.filter((s) => (allowedMeasures[ministry] ?? []).includes(s.measure));
+  const historyPrimary = historyAll.filter((s) => !SERVING_MEASURES.has(s.measure));
+  const historyApprovedPrimary = historyPrimary.filter((s) => (allowedMeasures[ministry] ?? []).includes(s.measure));
+  const historyServing = ministry === "connection" ? [] : historyAll.filter((s) => SERVING_MEASURES.has(s.measure));
+  const monthly = historyApprovedPrimary.filter((s) => s.period === "month");
+  const monthlyPeriods = useMemo(() => monthsDesc(monthly), [historyWs]);
+  const weeklyPrimary = approvedPrimary.filter((s) => s.period === "week");
+  const historyWeeklyPrimary = historyApprovedPrimary.filter((s) => s.period === "week");
   const isGiving = ministry === "giving";
+  const firstTime = weeklyPrimary.filter((s) => ["first_known", "first_time_checkins"].includes(s.measure));
   const lead = weeklyPrimary.filter((s) =>
-    isGiving ? s.measure === "giving_total" : ATTENDANCE_MEASURES.has(s.measure),
+    isGiving ? s.measure === "giving_total" : ministry === "connection"
+      ? s.measure === "group_participants"
+      : ATTENDANCE_MEASURES.has(s.measure),
   );
   const other = weeklyPrimary.filter((s) =>
-    isGiving ? s.measure !== "giving_total" : !ATTENDANCE_MEASURES.has(s.measure),
+    isGiving ? s.measure !== "giving_total" : ministry === "connection"
+      ? s.measure !== "group_participants"
+      : ministry.startsWith("waumba") || ["upstreet", "transit", "insideout"].includes(ministry)
+        ? false
+        : !ATTENDANCE_MEASURES.has(s.measure),
   );
-  const weeks = useMemo(() => (ws ? sundaysDesc(ws.start, ws.end) : []), [ws]);
+  const historyLead = historyWeeklyPrimary.filter((s) =>
+    isGiving ? s.measure === "giving_total" : ministry === "connection"
+      ? s.measure === "group_participants"
+      : ATTENDANCE_MEASURES.has(s.measure),
+  );
+  const historyOther = historyWeeklyPrimary.filter((s) =>
+    isGiving ? s.measure !== "giving_total" : ministry === "connection"
+      ? s.measure !== "group_participants"
+      : ministry.startsWith("waumba") || ["upstreet", "transit", "insideout"].includes(ministry)
+        ? false
+        : !ATTENDANCE_MEASURES.has(s.measure),
+  );
   const id = slugId(ministry);
 
   if (!user) return <p className="text-[13px] text-muted-foreground">Sign in to view ministry data.</p>;
@@ -333,11 +420,6 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
       </button>
     </div>
   );
-  const issues = ws.issues.length > 0 && (
-    <ul className="mb-4 space-y-1 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-950" data-testid={`list-issues-${id}`}>
-      {ws.issues.map((i) => <li key={i}>{i}</li>)}
-    </ul>
-  );
   const servingDefinition = (
     <p className="text-[12px] text-muted-foreground" data-testid={`text-serving-definition-${id}`}>
       Each figure counts distinct Planning Center Services people within that team or ministry and reporting week.
@@ -345,13 +427,24 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
       Neither figure proves actual participation. Team figures may overlap and must not be added to calculate a church-wide total.
     </p>
   );
+  const rangeControl = (
+    <div className="rounded-lg border bg-card px-4 py-3">
+      <p className="mb-2 text-[12px] font-medium">History date range</p>
+      <RangeControl ministry={ministry} onApply={setRange} active={!!range} busy={historyQuery.isFetching || sharedHistoryQuery.isFetching} />
+    </div>
+  );
+  const historyFailure = range && historyQuery.isError && !historyWs
+    ? <QueryError title="Ministry history unavailable" error={historyQuery.error} onRetry={() => void historyQuery.refetch()} />
+    : null;
+  const historyLoading = range && !historyWs && !historyQuery.isError
+    ? <div className="space-y-2"><Skeleton className="h-8 w-full" /><Skeleton className="h-40 w-full" /></div>
+    : null;
 
   if (mode === "serving")
     return (
       <div className={`space-y-5 ${stale ? "opacity-60" : ""}`}>
         {refetchBanner}
         {header}
-        {issues}
         <Panel title="Serving" meta={<span className="font-mono text-[11px] text-muted-foreground">Planning Center Services</span>}>
           <div className="space-y-4 p-5">
             {servingDefinition}
@@ -360,22 +453,22 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
                 No serving facts are published for this ministry yet. An administrator maps service types or teams, then publishes a completed scan.
               </p>
             ) : (
-              <SummaryCards series={serving} week={ws.latestCompletedWeek} />
+              <SummaryCards series={serving} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />
             )}
           </div>
         </Panel>
-        {serving.length > 0 && (
+        <div className="space-y-4">
+          {rangeControl}
+          {historyQuery.isRefetchError && historyWs && <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-950">History refresh failed. Showing the last loaded range.</p>}
+          {historyFailure}
+          {historyLoading}
+        {historyWs && historyServing.length > 0 && (
           <Panel title="Serving history" meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
-            <HistoryTable series={serving} weeks={weeks} label="Weekly serving history" />
+            <HistoryTable series={historyServing} weeks={historyWeeks} label="Weekly serving history" ministry={ministry} />
           </Panel>
         )}
-        <CollapsibleSection
-          title="Serving reporting controls"
-          description="Change the reporting dates for this ministry."
-          testId={`section-reporting-controls-${id}`}
-        >
-          <RangeControl ministry={ministry} onApply={setParams} active={!!params} busy={q.isFetching} />
-        </CollapsibleSection>
+        {historyWs && historyServing.length === 0 && <p className="rounded-lg border border-dashed p-5 text-center text-[13px] text-muted-foreground">No serving history is published for this range.</p>}
+        </div>
       </div>
     );
 
@@ -383,7 +476,6 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
     <div className={`space-y-5 ${stale ? "opacity-60" : ""}`}>
       {refetchBanner}
       {header}
-      {issues}
       <Panel
         title={isGiving ? "General Giving" : "Attendance"}
         meta={<span className="font-mono text-[11px] text-muted-foreground">Week of {formatDate(ws.latestCompletedWeek)}</span>}
@@ -396,14 +488,28 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
                 : "No attendance figures are published in this range. Missing weeks are shown as missing, not zero."}
             </p>
           ) : (
-            <SummaryCards series={lead} week={ws.latestCompletedWeek} />
+            <SummaryCards series={lead} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />
+          )}
+          {ministry === "connection" && other.length > 0 && (
+            <div className="mt-4 border-t pt-4">
+              <h3 className="mb-3 text-[12.5px] font-semibold">Group activity</h3>
+              <SummaryCards series={other} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />
+              <p className="mt-3 text-[12px] text-muted-foreground">Participation is distinct people in eligible active groups. Reported meeting attendance counts checked-attended people at a meeting; rosters and RSVPs are not attendance.</p>
+            </div>
           )}
         </div>
       </Panel>
-      <MinistryHealthSection ministry={ministry} />
-      <Panel title="Other KPIs" meta={<span className="text-[11px] text-muted-foreground">Published and planned measures</span>}>
+      {firstTime.length > 0 && (
+        <Panel title="First-time check-ins" meta={<span className="font-mono text-[11px] text-muted-foreground">Same reporting Sunday</span>}>
+          <div className="p-5"><SummaryCards series={firstTime} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} /></div>
+          <p className="border-t px-5 py-3 text-[11.5px] text-muted-foreground">
+            First-time status is established from eligible ministry history before the displayed date range. Earlier history may limit this measure.
+          </p>
+        </Panel>
+      )}
+      {ministry !== "connection" && <Panel title="Other KPIs" meta={<span className="text-[11px] text-muted-foreground">Published and planned measures</span>}>
         <div className="space-y-5 p-5">
-          {other.length > 0 && <SummaryCards series={other} week={ws.latestCompletedWeek} />}
+          {other.length > 0 && <SummaryCards series={other} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />}
           {serving.length > 0 && (
             <div className={other.length > 0 ? "border-t pt-4" : undefined}>
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -411,24 +517,20 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
                 <span className="font-mono text-[10.5px] text-muted-foreground">Planning Center Services</span>
               </div>
               <div className="mb-3">{servingDefinition}</div>
-              <SummaryCards series={serving} week={ws.latestCompletedWeek} />
+              <SummaryCards series={serving} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />
             </div>
           )}
           {other.length === 0 && serving.length === 0 && monthly.length === 0 && (
             <p className="text-[13px] text-muted-foreground">No other KPI figures are published yet.</p>
           )}
         </div>
-        <div className="border-t">
-          <KpiInventory ws={ws} />
-        </div>
-      </Panel>
+      </Panel>}
       {ministry === "connection" && (
         <Panel title="Guest Services teams" meta={<span className="font-mono text-[11px] text-muted-foreground">Planning Center Services</span>}>
           <div className="space-y-4 p-5" data-testid="section-connection-guest-services">
             {servingDefinition}
             <p className="text-[12px] text-muted-foreground">
-              LU weekly and Safety remain separate teams. Shared Kids’ Check-In is reported in the Ministries directory, not in these figures.
-              These scheduling responses are distinct from the workbook’s historical volunteer counts above.
+              LU weekly and Safety are separate teams. Kids’ Check-In is shown once as a shared team; scheduled and accepted assignments are not proof of attendance.
             </p>
             {shared.isError && (
               <QueryError
@@ -444,7 +546,7 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
                   {shared.isPlaceholderData ? " · Updating selected dates" : ""}
                 </p>
                 {guestServing.length ? (
-                  <SummaryCards series={guestServing} week={ws.latestCompletedWeek} />
+                  <SummaryCards series={guestServing} week={ws.latestCompletedWeek} workspace={shared.data} ministry="shared-teams" />
                 ) : (
                   <p className="text-[13px] text-muted-foreground">No Guest Services scheduling figures are published for this range.</p>
                 )}
@@ -453,69 +555,61 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
           </div>
         </Panel>
       )}
-      {lead.length > 0 && (
-        <Panel title={isGiving ? "General Giving history" : "Attendance history"} meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
-          {isGiving && (
-            <p className="border-b px-4 py-3 text-[12px] text-muted-foreground" data-testid="text-giving-history-sources">
-              General Giving only: mapped Planning Center fund designations and accepted workbook General Giving.
-              Complete PCO values take precedence on overlapping weeks; sources are never added.
-              All-fund receipts, refunds and other giving KPIs are shown separately below.
-            </p>
-          )}
-          {ministry === "connection" && (
-            <p className="border-b px-4 py-3 text-[12px] text-muted-foreground" data-testid="text-connection-history-sources">
-              Planning Center meeting attendance and accepted workbook attendance are separate series, not added together.
-              The default view shows 13 weeks; use Reporting controls below to view earlier years.
-              Workbook history is limited to its accepted snapshot date; later weeks remain missing.
-            </p>
-          )}
-          <HistoryTable series={lead} weeks={weeks} label={isGiving ? "General Giving history" : "Attendance history"} />
-        </Panel>
-      )}
-      {other.length > 0 && (
-        <Panel title="Other KPI history" meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
-          {ministry === "connection" && (
-            <p className="border-b px-4 py-3 text-[12px] text-muted-foreground" data-testid="text-connection-snapshot-history">
-              Active groups, memberships and leaders describe the source observation week, not historical weekly totals.
-              Missing means no eligible value was published for that week; current counts are not copied into past weeks.
-            </p>
-          )}
-          <HistoryTable series={other} weeks={weeks} label="Other KPI history" />
-        </Panel>
-      )}
-      {monthly.length > 0 && (
-        <Panel title={isGiving ? "Monthly Giving history" : "Monthly KPI history"} meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
-          {isGiving && (
-            <p className="border-b px-4 py-3 text-[12px] text-muted-foreground" data-testid="text-monthly-giving-history-sources">
-              Monthly recurring gifts are a separate dollar subtotal, not an addition to General Giving. Giving people are workbook counts and remain separate from current PCO giving units. Blank source cells remain missing. Monthly rows are included when a month intersects the selected date range.
-            </p>
-          )}
-          <HistoryTable series={monthly} weeks={monthlyPeriods} label={isGiving ? "Monthly Giving history" : "Monthly KPI history"} />
-        </Panel>
-      )}
-      {serving.length > 0 && (
-        <Panel title="Serving history" meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
-          <HistoryTable series={serving} weeks={weeks} label="Serving history" />
-        </Panel>
-      )}
-      {ministry === "connection" && guestServing.length > 0 && (
-        <Panel title="Guest Services scheduling history" meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
-          <div className={shared.isPlaceholderData ? "opacity-60" : undefined}>
-            <HistoryTable
-              series={guestServing}
-              weeks={shared.data ? sundaysDesc(shared.data.start, shared.data.end) : []}
-              label="Weekly Guest Services scheduling history"
-            />
-          </div>
-        </Panel>
-      )}
-      <CollapsibleSection
-        title="Reporting controls"
-        description="Change the reporting dates for this ministry."
-        testId={`section-reporting-controls-${id}`}
-      >
-        <RangeControl ministry={ministry} onApply={setParams} active={!!params} busy={q.isFetching} />
-      </CollapsibleSection>
+      {ministry === "connection" && <MinistryHealthSection ministry={ministry} />}
+      <section className="space-y-4" aria-label="Ministry history">
+        {rangeControl}
+        {historyQuery.isRefetchError && historyWs && (
+          <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-950">History refresh failed. Showing the last loaded range.</p>
+        )}
+        {historyFailure}
+        {historyLoading}
+        {historyWs && (
+          <>
+            {historyLead.length > 0 || (ministry === "connection" && historyOther.length > 0) ? (
+              <Panel title={isGiving ? "General Giving history" : ministry === "connection" ? "Connection history" : "Attendance history"} meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
+                {isGiving && <p className="border-b px-4 py-3 text-[12px] text-muted-foreground">General Giving follows the approved fund definition for each reporting week. Comparable source values are selected, not added.</p>}
+                {ministry === "connection" && <p className="border-b px-4 py-3 text-[12px] text-muted-foreground">Group snapshots are shown only for the date they were observed. A roster count is not copied into earlier Sundays; reported meeting attendance remains separate.</p>}
+                <HistoryTable
+                  series={ministry === "connection" ? [...historyLead, ...historyOther] : historyLead}
+                  weeks={historyWeeks}
+                  label={ministry === "connection" ? "Connection history" : isGiving ? "General Giving history" : "Attendance history"}
+                  ministry={ministry}
+                />
+              </Panel>
+            ) : null}
+            {historyOther.length > 0 && ministry !== "connection" && (
+              <Panel title="Other KPI history" meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
+                <HistoryTable series={historyOther} weeks={historyWeeks} label="Other KPI history" ministry={ministry} />
+              </Panel>
+            )}
+            {monthly.length > 0 && (
+              <Panel title={isGiving ? "Monthly Giving history" : "Monthly KPI history"} meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
+                {isGiving && <p className="border-b px-4 py-3 text-[12px] text-muted-foreground">Monthly figures use the same approved measure and source-selection rules as weekly reporting.</p>}
+                <HistoryTable series={monthly} weeks={monthlyPeriods} label={isGiving ? "Monthly Giving history" : "Monthly KPI history"} ministry={ministry} />
+              </Panel>
+            )}
+            {historyServing.length > 0 && (
+              <Panel title="Serving history" meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
+                <HistoryTable series={historyServing} weeks={historyWeeks} label="Serving history" ministry={ministry} />
+              </Panel>
+            )}
+          </>
+        )}
+        {ministry === "connection" && (
+          <>
+            {range && sharedHistoryQuery.isRefetchError && guestHistoryWs && <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-950">Guest Services history refresh failed. Showing the last loaded range.</p>}
+            {range && sharedHistoryQuery.isError && !guestHistoryWs && <QueryError title="Guest Services history unavailable" error={sharedHistoryQuery.error} onRetry={() => void sharedHistoryQuery.refetch()} />}
+            {range && !guestHistoryWs && !sharedHistoryQuery.isError && <div className="space-y-2"><Skeleton className="h-8 w-full" /><Skeleton className="h-32 w-full" /></div>}
+            {guestHistoryWs && guestHistorySeries.length > 0 && (
+              <Panel title="Guest Services scheduling history" meta={<span className="text-[11px] text-muted-foreground">Newest first</span>}>
+                <div className={sharedHistoryQuery.isPlaceholderData ? "opacity-60" : undefined}>
+                  <HistoryTable series={guestHistorySeries} weeks={sundaysDesc(guestHistoryWs.start, guestHistoryWs.end)} label="Weekly Guest Services scheduling history" ministry="shared-teams" />
+                </div>
+              </Panel>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }
@@ -589,25 +683,50 @@ export function GivingTransactions() {
 }
 
 /** Dashboard card: values for the query's own latestCompletedWeek. */
-export function MinistrySummaryCard({ slug, name }: { slug: string; name: string }) {
+export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: string; name: string; reportingWeek?: string }) {
   const { user } = useAuth();
-  const q = useGetMinistryData(slug, undefined, {
-    query: { enabled: !!user, queryKey: getGetMinistryDataQueryKey(slug), ...ministryPolling },
+  const [averageWeeks, setAverageWeeks] = useState(DEFAULT_AVERAGE_WEEKS);
+  const params = { ...(reportingWeek ? { start: reportingWeek, end: reportingWeek } : {}), averageWeeks };
+  const q = useGetMinistryData(slug, params, {
+    query: { enabled: !!user, queryKey: getGetMinistryDataQueryKey(slug, params), ...ministryPolling },
   });
   const ws = q.data;
-  const rows = useMemo(
-    () =>
-      ws
-        ? buildSeries(ws.metrics.filter((m) => m.week === ws.latestCompletedWeek && !SERVING_MEASURES.has(m.measure))).slice(0, 4)
-        : [],
-    [ws],
-  );
+  const measure = slug === "giving"
+    ? "giving_total"
+    : slug === "connection"
+      ? "group_participants"
+      : "attendance";
+  const series = ws?.charts.find((c) => c.measure === measure && c.scope === "all" && c.period === "week")
+    ?? ws?.charts.find((c) => c.measure === measure && c.period === "week");
+  const week = reportingWeek ?? ws?.latestCompletedWeek;
+  const metric = ws?.metrics.find((m) => m.measure === measure && m.week === week && (m.scope === "all" || !ws.metrics.some((x) => x.measure === measure && x.week === week && x.scope === "all")));
+  const compare = ws?.comparisons.find((c) => c.measure === measure && c.week === week && c.scope === (metric?.scope ?? "all"));
+  const currentComplete = metric?.quality === "complete" && metric.value !== null;
+  const auxiliary = slug === "giving"
+    ? ws?.metrics.find((m) => ["giving_units", "giving_unit_count"].includes(m.measure) && m.week === week)
+    : slug === "connection"
+      ? ws?.metrics.find((m) => m.measure === "group_count" && m.week === week)
+      : null;
+  const meetingAttendance = slug === "connection"
+    ? ws?.metrics.find((m) => m.measure === "group_attendance" && m.week === week)
+    : null;
+  const serviceMetrics = ["waumba-land", "upstreet", "transit", "insideout"].includes(slug)
+    ? ws?.metrics.filter((m) => m.measure === "attendance" && m.week === week && ["service-1", "service-2"].includes(m.scope))
+    : [];
   return (
-    <div className="rounded-lg border bg-background/60 p-4" data-testid={`card-ministry-summary-${slug}`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="font-display text-[14px] font-semibold">{name}</p>
-        {ws && <span className="font-mono text-[11px] text-muted-foreground" data-testid={`text-summary-week-${slug}`}>{formatDate(ws.latestCompletedWeek)}</span>}
-      </div>
+    <div className="relative min-h-[188px] rounded-lg border bg-background/60 p-4" data-testid={`card-ministry-summary-${slug}`}>
+      {series && <div className="absolute right-3 top-3 h-12 w-28" role="img" aria-label={`${name} year-to-date actuals and eight-week average`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={series.points}>
+            <XAxis dataKey="week" hide />
+            <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, n) => [formatMetricValue(typeof v === "number" ? v : null, series.unit), n === "average8" ? "8-week average" : "Actual"]} />
+            <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} />
+            <Line dataKey="average8" stroke="hsl(var(--chart-3))" strokeWidth={1.5} dot={false} connectNulls={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>}
+      <p className="font-display text-[14px] font-semibold">{name}</p>
+      {ws && week && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground" data-testid={`text-summary-week-${slug}`}>Sunday · {formatDate(week)}</p>}
       {q.isError && !ws ? (
         <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-destructive">
           <span>Unavailable</span>
@@ -615,20 +734,31 @@ export function MinistrySummaryCard({ slug, name }: { slug: string; name: string
         </div>
       ) : !ws ? (
         <div className="mt-3 space-y-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></div>
-      ) : rows.length === 0 ? (
+      ) : !metric ? (
         <p className="mt-2 text-[12.5px] text-muted-foreground">No figures published for this Sunday.</p>
       ) : (
-        <dl className="mt-2 space-y-1">
-          {rows.map((s) => {
-            const m = s.byWeek.get(ws.latestCompletedWeek)!;
-            return (
-              <div key={s.key} className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                <dt className="text-muted-foreground">{s.title}{s.scope !== "all" ? ` (${scopeLabel(s.scope, m.source)})` : ""}</dt>
-                <dd className="font-medium tabular-nums" data-testid={`text-summary-value-${slug}-${slugId(s.key)}`}>{formatMetricValue(m.value, m.unit)}</dd>
-              </div>
-            );
-          })}
-        </dl>
+        <div className="mt-3">
+          <p className="font-display text-[28px] font-semibold leading-none tabular-nums" data-testid={`text-summary-value-${slug}`}>{formatMetricValue(metric.value, metric.unit)}</p>
+          {auxiliary && <p className="mt-2 text-[12px] text-muted-foreground">
+            {slug === "giving" ? "Distinct giving units" : "Active groups"} · {formatMetricValue(auxiliary.value, auxiliary.unit)}
+          </p>}
+          {meetingAttendance && <p className="mt-1 text-[12px] text-muted-foreground">Reported meeting attendance · {formatMetricValue(meetingAttendance.value, meetingAttendance.unit)}</p>}
+          {!!serviceMetrics?.length && <p className="mt-2 text-[11.5px] text-muted-foreground">
+            {serviceMetrics.map((item) => `${slug === "insideout" ? "Evening service" : item.scope === "service-1" ? "First service" : "Second service"} ${formatMetricValue(item.value, item.unit)}`).join(" · ")}
+          </p>}
+          {compare && <div className="mt-2 space-y-0.5 text-[11.5px] text-muted-foreground">
+            <p>{compare.averageValue === null ? "Recent average unavailable" : `${currentComplete ? `${metric.value! >= compare.averageValue ? "Above" : "Below"} ` : ""}${compare.windowWeeks}-week average · ${formatMetricValue(compare.averageValue, metric.unit)}`}</p>
+            <p>{compare.priorValue === null
+              ? "Last year unavailable"
+              : compare.priorQuality === "complete"
+                ? `${currentComplete ? `${metric.value! >= compare.priorValue ? "Above" : "Below"} last year · ` : "Last year · "}${formatMetricValue(compare.priorValue, metric.unit)}`
+                : `Last year · Partial · ${formatMetricValue(compare.priorValue, metric.unit)}`}</p>
+          </div>}
+          {metric.quality === "partial" && <p className="mt-1 text-[11px] text-amber-800">Partial count</p>}
+          <div className="mt-3 border-t pt-2">
+            <AverageWeeksControl value={averageWeeks} onChange={setAverageWeeks} updating={q.isPlaceholderData} testId={`select-average-${slug}`} />
+          </div>
+        </div>
       )}
     </div>
   );

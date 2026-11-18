@@ -2,9 +2,11 @@ import { describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import type { AttendanceRevision } from "../lib/api-zod/src/index";
 import {
+  attendanceHistoryComparisons,
   attendanceComparisons,
   comparisonDates,
 } from "../artifacts/api-server/src/lib/attendance-comparisons";
+import { calculateWeeks } from "../artifacts/api-server/src/lib/attendance-calculation";
 
 function facts(date: string, total: number): AttendanceRevision[] {
   return ["adult_service_1", "adult_service_2"].map((slot, i) => ({
@@ -72,6 +74,45 @@ describe("rolling adult-attendance comparisons", () => {
   it("returns null for no recorded Sundays instead of zero or NaN", () => {
     expect(calc([]).rollingAverage).toMatchObject({ value: null, recordedWeeks: 0 });
     expect(calc([]).yearComparison.status).toBe("missing_current");
+  });
+  it("does not align a 53rd Sunday to the prior year's 52nd Sunday", () => {
+    expect(comparisonDates("2023-12-31", 4)).toMatchObject({
+      weekNumber: 53,
+      prior: null,
+    });
+  });
+  it("returns row-level aligned prior totals, signed changes and safe percentages", () => {
+    const currentWeeks = calculateWeeks(
+      facts("2026-01-18", 831),
+      "2026-01-18",
+      "2026-01-18",
+      "2026-01-25",
+      "2025-01-01",
+    );
+    const zeroBaseline = calculateWeeks(
+      facts("2025-01-19", 0),
+      "2025-01-19",
+      "2025-01-19",
+      "2026-01-25",
+      "2025-01-01",
+    );
+    const result = attendanceHistoryComparisons(currentWeeks, zeroBaseline)[0]!;
+    expect(result).toMatchObject({
+      priorWeek: "2025-01-19",
+      priorValue: 0,
+      yearChange: 831,
+      yearPercentChange: null,
+      yearComparisonStatus: "zero_baseline",
+    });
+
+    const missing = attendanceHistoryComparisons(currentWeeks, [])[0]!;
+    expect(missing).toMatchObject({
+      priorWeek: "2025-01-19",
+      priorValue: null,
+      yearChange: null,
+      yearPercentChange: null,
+      yearComparisonStatus: "missing_baseline",
+    });
   });
   it("uses the accepted in-person baseline without synthesizing service observations", () => {
     const rows = facts("2026-01-18", 831);

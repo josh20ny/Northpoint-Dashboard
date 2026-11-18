@@ -7,6 +7,7 @@ import {
   type AttendanceWorkspace,
 } from "@workspace/api-client-react";
 import { ListOrdered, RefreshCw, Rows3 } from "lucide-react";
+import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { KV, Panel, QueryError, RefreshButton, StatusPill, formatDate } from "@/components/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CollapsibleSection } from "@/components/collapsible-section";
@@ -23,7 +24,6 @@ import {
   YearComparisonView,
 } from "@/components/attendance-comparison";
 import { keepPreviousData } from "@tanstack/react-query";
-import { DefinitionSetup } from "@/components/attendance-admin";
 import {
   WeeklyAttendanceEntry,
   defaultEntryDate,
@@ -61,13 +61,8 @@ export default function AttendanceDetails({
   const [draftStart, setDraftStart] = useState("");
   const [draftEnd, setDraftEnd] = useState("");
   const [range, setRange] = useState<{ start?: string; end?: string } | undefined>(undefined);
-  const [definitionId, setDefinitionId] = useState("");
   const [averageWeeks, setAverageWeeks] = useState(DEFAULT_AVERAGE_WEEKS);
-  const params = {
-    ...(range ?? {}),
-    ...(definitionId ? { definitionId } : {}),
-    averageWeeks,
-  };
+  const params = { averageWeeks };
   const q = useGetAttendance(params, {
     query: {
       enabled: !!user,
@@ -76,7 +71,17 @@ export default function AttendanceDetails({
       ...attendancePolling,
     },
   });
+  const historyParams = { ...(range ?? {}), averageWeeks };
+  const historyQuery = useGetAttendance(historyParams, {
+    query: {
+      enabled: !!user && !!range,
+      queryKey: getGetAttendanceQueryKey(historyParams),
+      placeholderData: keepPreviousData,
+      ...attendancePolling,
+    },
+  });
   const w = q.data;
+  const historyWorkspace = range ? historyQuery.data : w;
   const stale = q.isPlaceholderData;
   const [editTarget, setEditTarget] = useState<EntryTarget | null>(null);
   const [entryOpen, setEntryOpen] = useState(false);
@@ -96,7 +101,10 @@ export default function AttendanceDetails({
           Seated auditorium counts by service, with every edit kept.
         </p>
       </div>
-      {user && <RefreshButton busy={q.isFetching} onClick={() => void q.refetch()} />}
+      {user && <RefreshButton busy={q.isFetching || historyQuery.isFetching} onClick={() => {
+        void q.refetch();
+        if (range) void historyQuery.refetch();
+      }} />}
     </div>
   );
 
@@ -189,26 +197,6 @@ export default function AttendanceDetails({
           Default range
         </button>
       )}
-      {w && w.definitions.length > 0 && (
-        <label className="block w-56 text-[12px] font-medium">
-          Definition version
-          <select
-            data-testid="select-definition-version"
-            value={definitionId}
-            onChange={(e) => setDefinitionId(e.target.value)}
-            className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-[13px] font-normal"
-          >
-            <option value="">Latest</option>
-            {[...w.definitions]
-              .sort((a, b) => b.version - a.version)
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  v{d.version} · from {d.effectiveFrom}
-                </option>
-              ))}
-          </select>
-        </label>
-      )}
       {filterError && (
         <p role="alert" className="w-full text-[12px] text-destructive">
           {filterError}
@@ -223,7 +211,7 @@ export default function AttendanceDetails({
         {header}
         {w && (
           <p className="mb-4 text-[12px] text-muted-foreground" data-testid="text-range">
-            Showing {w.start} to {w.end} · {w.timezone}
+            Summary through {formatDate(w.latestCompletedWeek)} · {w.timezone}
           </p>
         )}
 
@@ -256,26 +244,7 @@ export default function AttendanceDetails({
           </div>
         ) : (
           <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
-            {!w.isCurrentDefinition && w.definition && (
-              <div
-                role="status"
-                data-testid="status-prior-definition"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-950"
-              >
-                <span>
-                  Viewing prior version{w.definition ? ` v${w.definition.version}` : ""}. Read only.
-                </span>
-                <button
-                  type="button"
-                  data-testid="button-latest-definition"
-                  onClick={() => setDefinitionId("")}
-                  className="h-8 rounded-md border border-amber-400 px-2.5 text-[12px] font-medium hover:bg-amber-100"
-                >
-                  View latest
-                </button>
-              </div>
-            )}
-            <Summary w={w} stale={stale} showCell={user.role !== "staff"} />
+            <Summary w={w} stale={stale} showCell={user.role === "admin"} averageWeeks={averageWeeks} onAverageChange={setAverageWeeks} />
           </div>
         )}
       </section>
@@ -290,30 +259,32 @@ export default function AttendanceDetails({
           aria-label="Attendance history"
           data-testid="section-attendance-history"
         >
-          <WeeklyTable w={w} onEdit={openEntry} />
-          <RevisionLog revisions={w.revisions} truncated={w.historyTruncated} />
+          <AttendanceChart workspace={w} />
+          <div>{rangeControls}</div>
+          {range && historyQuery.isRefetchError && historyWorkspace && (
+            <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-950">
+              History refresh failed. Showing the last loaded history range.
+            </p>
+          )}
+          {range && historyQuery.isError && !historyWorkspace ? (
+            <QueryError title="Attendance history unavailable" error={historyQuery.error} onRetry={() => void historyQuery.refetch()} />
+          ) : range && !historyWorkspace ? (
+            <div className="space-y-3"><Skeleton className="h-12 w-full" /><Skeleton className="h-56 w-full" /></div>
+          ) : historyWorkspace ? (
+            <div className={historyQuery.isPlaceholderData ? "opacity-60" : undefined} aria-busy={historyQuery.isFetching}>
+              {range && <p className="mb-2 text-[11.5px] text-muted-foreground">History · {historyWorkspace.start} to {historyWorkspace.end}{historyQuery.isPlaceholderData ? " · Updating range" : ""}</p>}
+              <WeeklyTable w={historyWorkspace} onEdit={openEntry} />
+              <CollapsibleSection title="Edit history" description="Review saved corrections and prior revisions." testId="section-edit-history">
+                <RevisionLog revisions={historyWorkspace.revisions} truncated={historyWorkspace.historyTruncated} />
+              </CollapsibleSection>
+            </div>
+          ) : null}
         </section>
       )}
-      <CollapsibleSection
-        title="Attendance reporting controls"
-        description="Change the date range, definition version or rolling-average window."
-        testId="section-attendance-reporting-controls"
-      >
-        {rangeControls}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3">
-          <div>
-            <p className="text-[12.5px] font-medium">Rolling average window</p>
-            <p className="text-[11.5px] text-muted-foreground">
-              Adjust the number of weeks used for the attendance context.
-            </p>
-          </div>
-          <AverageWeeksControl value={averageWeeks} onChange={setAverageWeeks} updating={stale} />
-        </div>
-      </CollapsibleSection>
       {(seed || (user.role === "admin" && w)) && (
         <CollapsibleSection
           title="Manual entry and settings"
-          description="Record or correct attendance; administrators can also manage definitions."
+          description="Record or correct both auditorium service counts together."
           testId="section-attendance-entry"
           open={entryOpen}
           onOpenChange={(open) => {
@@ -325,28 +296,11 @@ export default function AttendanceDetails({
           <div className="space-y-5">
             {seed && (
               <WeeklyAttendanceEntry
-                key={`${user.id}:${definitionId || "latest"}`}
+                key={`${user.id}:latest`}
                 initialDate={seed}
-                definitionId={definitionId || undefined}
                 csrfToken={csrfToken}
                 target={editTarget}
               />
-            )}
-            {user.role === "admin" && w && (
-              <>
-                <DefinitionSetup
-                  key={w.definition?.id ?? "none"}
-                  workspace={w}
-                  csrfToken={csrfToken}
-                />
-                <Panel className="p-5 sm:p-6">
-                  <h2 className="text-[13px] font-semibold">Workbook history</h2>
-                  <p className="mt-2 text-[12.5px] text-muted-foreground">
-                    Accepted workbook attendance is imported in bulk. You do not need to publish
-                    each week. Source mappings and unreadable records are managed in Imports.
-                  </p>
-                </Panel>
-              </>
             )}
           </div>
         </CollapsibleSection>
@@ -359,38 +313,40 @@ function Summary({
   w,
   stale,
   showCell,
+  averageWeeks,
+  onAverageChange,
 }: {
   w: AttendanceWorkspace;
   stale: boolean;
   showCell: boolean;
+  averageWeeks: number;
+  onAverageChange: (weeks: number) => void;
 }) {
   const latest = [...w.weeks].reverse().find((x) => x.week <= w.latestCompletedWeek);
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>section]:min-w-0">
       <Panel className="np-grid-bg relative overflow-hidden">
         <div className="bg-gradient-to-br from-card via-card/95 to-card/70 p-6">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-            {latest ? `Week of ${formatDate(latest.week)}` : "No completed Sunday in this range"}
-          </p>
-          <p
-            className="mt-3 font-display text-[44px] font-semibold leading-none tracking-tight"
-            data-testid="text-latest-total"
-          >
-            {latest?.value !== null && latest?.value !== undefined
-              ? fmtCount(latest.value)
-              : "No total"}
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                {latest ? `Reporting Sunday · ${formatDate(latest.week)}` : "No completed Sunday in this range"}
+              </p>
+              <p className="mt-3 font-display text-[44px] font-semibold leading-none tracking-tight" data-testid="text-latest-total">
+                {latest?.value !== null && latest?.value !== undefined ? fmtCount(latest.value) : "No total"}
+              </p>
+            </div>
+            <AverageWeeksControl value={averageWeeks} onChange={onAverageChange} updating={stale} />
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
             {latest ? (
               <>
-                <StatusPill
+                {latest.quality !== "complete" && <StatusPill
                   status={QUALITY_TONE[latest.quality]}
-                  label={QUALITY_LABEL[latest.quality]}
+                  label={latest.quality === "partial" ? "Partial count" : QUALITY_LABEL[latest.quality]}
                   testId="status-latest-quality"
-                />
-                <span>
-                  {latest.recordedServices} of {latest.expectedServices} services
-                </span>
+                />}
+                {latest.quality !== "complete" && <span>{latest.recordedServices} of {latest.expectedServices} services recorded</span>}
                 {latest.value === null && latest.knownSubtotal !== null && (
                   <span>Known subtotal {fmtCount(latest.knownSubtotal)}</span>
                 )}
@@ -399,6 +355,17 @@ function Summary({
               <span>No week in range.</span>
             )}
           </div>
+          {latest && (
+            <div className="mt-5 grid max-w-md grid-cols-2 gap-3 border-t pt-3 text-[12px]">
+              {SLOTS.map((slot) => {
+                const revision = currentRevision(w.revisions, latest.week, slot.value, w.definition?.id);
+                return <div key={slot.value}>
+                  <p className="text-muted-foreground">{slot.label}</p>
+                  <p className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums">{revision?.status === "recorded" ? fmtCount(revision.count) : "Not recorded"}</p>
+                </div>;
+              })}
+            </div>
+          )}
           <p className="mt-4 max-w-md text-[12.5px] text-muted-foreground">{w.definitionText}</p>
         </div>
       </Panel>
@@ -428,18 +395,36 @@ function Summary({
   );
 }
 
+function AttendanceChart({ workspace }: { workspace: AttendanceWorkspace }) {
+  const points = workspace.charts.filter((point) => point.week <= workspace.latestCompletedWeek);
+  return (
+    <Panel title="Attendance over time" meta={<span className="text-[11px] text-muted-foreground">Actual · prior year · 8-week average</span>}>
+      <div className="h-64 p-3 sm:h-80 sm:p-5" role="img" aria-label="Weekly auditorium attendance compared with last year and an eight-week average">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={points} margin={{ top: 12, right: 10, left: 4, bottom: 4 }}>
+            <XAxis dataKey="week" tick={{ fontSize: 10 }} minTickGap={28} />
+            <YAxis width={48} tick={{ fontSize: 10 }} />
+            <Tooltip labelFormatter={(v) => `Sunday · ${v}`} formatter={(v, name) => [typeof v === "number" ? fmtCount(v) : "Unavailable", name === "priorValue" ? "Last year" : name === "average8" ? "8-week average" : "Attendance"]} />
+            <Line type="monotone" dataKey="value" name="Attendance" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={false} connectNulls={false} />
+            <Line type="monotone" dataKey="priorValue" name="Last year" stroke="hsl(var(--chart-2))" strokeWidth={1.75} dot={false} connectNulls={false} />
+            <Line type="monotone" dataKey="average8" name="8-week average" stroke="hsl(var(--chart-3))" strokeWidth={2} dot={false} connectNulls={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 border-t px-5 py-3 text-[11.5px] text-muted-foreground" aria-label="Chart legend">
+        <span><i className="mr-1 inline-block h-0.5 w-4 align-middle bg-primary" />Current year actual</span>
+        <span><i className="mr-1 inline-block h-0.5 w-4 align-middle bg-[hsl(var(--chart-2))]" />Aligned prior year</span>
+        <span><i className="mr-1 inline-block h-0.5 w-4 align-middle bg-[hsl(var(--chart-3))]" />Eight-week average</span>
+      </div>
+    </Panel>
+  );
+}
+
 function SlotCell({ rev }: { rev?: AttendanceRevision }) {
   if (!rev) return <span className="text-muted-foreground">Missing</span>;
   if (!rev.valid) return <StatusPill status="error" label="Invalidated" />;
   if (rev.status === "unrecorded") return <span className="text-muted-foreground">Unrecorded</span>;
-  return (
-    <span className="font-mono">
-      {fmtCount(rev.count)}
-      {rev.source === "workbook" && (
-        <span className="ml-1.5 text-[10.5px] text-muted-foreground">WB</span>
-      )}
-    </span>
-  );
+  return <span className="font-mono">{fmtCount(rev.count)}</span>;
 }
 
 function WeeklyTable({
@@ -450,7 +435,22 @@ function WeeklyTable({
   onEdit: (date: string, slot: SlotValue) => void;
 }) {
   const defId = w.definition?.id;
-  const rows = [...w.weeks].reverse();
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const today = `${parts.find((p) => p.type === "year")?.value}-${parts.find((p) => p.type === "month")?.value}-${parts.find((p) => p.type === "day")?.value}`;
+  const rows = [...w.weeks].filter((row) => row.week <= today).reverse();
+  const currentYear = Number((rows[0]?.week ?? w.latestCompletedWeek).slice(0, 4));
+  const latestAlignedWeek = rows.find((row) => row.priorWeek)?.priorWeek;
+  const priorYear = latestAlignedWeek ? Number(latestAlignedWeek.slice(0, 4)) : currentYear - 1;
+  const comparisonStatusText = (status: string | undefined) => ({
+    missing_current: "Current total missing",
+    partial_current: "Current total partial",
+    missing_baseline: "Prior-year total missing",
+    partial_baseline: "Prior-year total partial",
+    zero_baseline: "Prior-year total was zero",
+    alignment_unavailable: "No aligned prior-year week",
+  }[status ?? ""] ?? "Comparison unavailable");
+  const signedCount = (value: number) => value > 0 ? `+${fmtCount(value)}` : value < 0 ? fmtCount(value) : "+0";
+  const signedPercent = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
   return (
     <Panel className="p-5 sm:p-6">
       <SectionHeading
@@ -467,7 +467,10 @@ function WeeklyTable({
             <thead className="bg-muted/50 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2">
-                  Week
+                  Sunday
+                </th>
+                <th scope="col" className="px-3 py-2 text-right">
+                  {priorYear} total
                 </th>
                 {SLOTS.map((s) => (
                   <th key={s.value} scope="col" className="px-3 py-2 text-right">
@@ -475,10 +478,10 @@ function WeeklyTable({
                   </th>
                 ))}
                 <th scope="col" className="px-3 py-2 text-right">
-                  Total
+                  {currentYear} total
                 </th>
-                <th scope="col" className="px-3 py-2">
-                  Quality
+                <th scope="col" className="px-3 py-2 text-right">
+                  YoY change
                 </th>
                 <th scope="col" className="px-3 py-2">
                   <span className="sr-only">Actions</span>
@@ -489,6 +492,11 @@ function WeeklyTable({
               {rows.map((row) => (
                 <tr key={row.week} data-testid={`row-week-${row.week}`}>
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-[12px]">{row.week}</td>
+                  <td className="px-3 py-2 text-right font-mono">
+                    {row.priorValue !== null && row.priorValue !== undefined
+                      ? <span title={row.priorWeek ? `Aligned Sunday: ${row.priorWeek}` : undefined}>{fmtCount(row.priorValue)}</span>
+                      : <span className="font-sans text-[11px] text-muted-foreground">{comparisonStatusText(row.yearComparisonStatus)}</span>}
+                  </td>
                   {SLOTS.map((s) => (
                     <td key={s.value} className="px-3 py-2 text-right">
                       <SlotCell rev={currentRevision(w.revisions, row.week, s.value, defId)} />
@@ -508,11 +516,17 @@ function WeeklyTable({
                       "—"
                     )}
                   </td>
-                  <td className="px-3 py-2">
-                    <StatusPill
-                      status={QUALITY_TONE[row.quality]}
-                      label={QUALITY_LABEL[row.quality]}
-                    />
+                  <td className="px-3 py-2 text-right font-mono">
+                    {row.yearComparisonStatus === "available" && row.yearChange !== null && row.yearChange !== undefined ? (
+                      <span className={row.yearChange > 0 ? "font-semibold text-emerald-800 dark:text-emerald-300" : "font-semibold text-destructive"}>
+                        <span>{signedCount(row.yearChange)}</span>
+                        {row.yearPercentChange !== null && row.yearPercentChange !== undefined && (
+                          <span className="ml-1.5 text-[11px] font-medium">({signedPercent(row.yearPercentChange)})</span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="font-sans text-[11px] text-muted-foreground">{comparisonStatusText(row.yearComparisonStatus)}</span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">
                     {row.quality !== "future" &&
@@ -583,9 +597,7 @@ function RevisionLog({
                 <th scope="col" className="px-3 py-2 text-right">
                   Count
                 </th>
-                <th scope="col" className="px-3 py-2">
-                  Source
-                </th>
+                <th scope="col" className="px-3 py-2">Review</th>
                 <th scope="col" className="px-3 py-2">
                   Note
                 </th>
@@ -601,15 +613,13 @@ function RevisionLog({
                     {r.status === "recorded" ? fmtCount(r.count) : "Unrecorded"}
                   </td>
                   <td className="px-3 py-2">
-                    {r.source === "workbook"
-                      ? `Workbook${r.reviewMethod ? ` · ${r.reviewMethod}` : ""}`
-                      : "Manual"}
+                    {r.valid ? "Saved" : "Invalidated"}
                     {!r.valid && (
                       <span className="ml-1.5">
                         <StatusPill status="error" label="Invalid" />
                       </span>
                     )}
-                    {r.previousId && <span className="ml-1.5 text-[10.5px]">correction</span>}
+                    {r.previousId && <span className="ml-1.5 text-[10.5px]">Corrected</span>}
                   </td>
                   <td className="max-w-[280px] px-3 py-2">{r.note}</td>
                 </tr>

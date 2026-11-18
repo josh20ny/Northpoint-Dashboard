@@ -75,18 +75,6 @@ export function RollingAverageView({
           Based on {avg.recordedWeeks} recorded week{avg.recordedWeeks === 1 ? "" : "s"}.
         </p>
       )}
-      {!compact && avg.excludedWeeks.length > 0 && (
-        <ul
-          className="mt-2 space-y-0.5 text-[11.5px] text-muted-foreground"
-          data-testid="list-excluded-weeks"
-        >
-          {avg.excludedWeeks.map((x) => (
-            <li key={x.week}>
-              <span className="font-mono">{x.week}</span> excluded: {x.reason}
-            </li>
-          ))}
-        </ul>
-      )}
       {stale && <p className="mt-1 text-[11.5px] font-medium">Recalculating for the new window.</p>}
     </div>
   );
@@ -95,7 +83,7 @@ export function RollingAverageView({
 const STATUS_TEXT: Record<string, string> = {
   missing_current: "No complete total for this week, so no comparison.",
   missing_baseline: "No total recorded for the same week last year.",
-  conflicting_baselines: "Last year's sources disagree. Not compared.",
+  conflicting_baselines: "Last year is not comparable.",
   zero_baseline: "Last year's total was 0, so a percent change cannot be calculated.",
 };
 
@@ -142,9 +130,9 @@ export function YearComparisonView({
           {yc.currentValue !== null ? fmtCount(yc.currentValue) : "no total"}) vs {yc.baselineYear}
           {yc.baselineWeek ? ` week of ${yc.baselineWeek}` : ""} (
           {yc.baselineValue !== null ? fmtCount(yc.baselineValue) : "no total"}).
-          {sourceLabel && ` Baseline from ${sourceLabel}`}
+          {sourceLabel && showCell && ` Baseline from ${sourceLabel}`}
           {sourceLabel && showCell && yc.sourceCell ? `, cell ${yc.sourceCell}` : ""}
-          {sourceLabel && "."} Aligned by {yc.alignment}.
+          {sourceLabel && showCell && "."} Aligned by {yc.alignment}.
         </p>
       )}
     </div>

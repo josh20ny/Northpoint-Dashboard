@@ -22,10 +22,12 @@ import {
 } from "./attendance-calculation";
 import { reportingWeekEnding } from "./reporting-calendar";
 import {
+  attendanceHistoryComparisons,
   attendanceComparisons,
   comparisonDates,
   type YearReference,
 } from "./attendance-comparisons";
+import { attendanceChartReadStart, calculateAttendanceChart } from "./attendance-chart";
 
 export async function attendanceTransaction<T>(
   p: Principal,
@@ -116,7 +118,13 @@ export async function readAttendance(
     throw new AccessError(400, "Choose an averaging window between 1 and 52 weeks");
   const anchor = to < latest ? to : latest;
   const comparison = comparisonDates(anchor, averageWeeks);
-  const readFrom = [from, comparison.start, comparison.prior ?? comparison.start].sort()[0];
+  const readFrom = [
+    from,
+    shiftDate(from, -364),
+    comparison.start,
+    comparison.prior ?? comparison.start,
+    attendanceChartReadStart(latest),
+  ].sort()[0];
   return attendanceTransaction(p, false, false, async (c) => {
     const definitions: AttendanceDefinition[] = JSON.parse(
       JSON.stringify((await c.query(definitionSelect.replace(" LIMIT 1", ""))).rows),
@@ -178,27 +186,68 @@ export async function readAttendance(
       definition?.effectiveFrom ?? "9999-12-31",
       references,
     );
+    const charts = calculateAttendanceChart(
+      current,
+      latest,
+      chicagoDate(now),
+      definition?.effectiveFrom ?? "9999-12-31",
+    );
+    const effectiveFrom = definition?.effectiveFrom ?? "9999-12-31";
+    const historyBaselineWeeks = calculateWeeks(
+      current,
+      readFrom,
+      anchor,
+      chicagoDate(now),
+      effectiveFrom,
+    );
+    const historyWeeks = attendanceHistoryComparisons(
+      calculateWeeks(current, from, to, chicagoDate(now), effectiveFrom),
+      historyBaselineWeeks,
+    );
+    const includeLineage = p.role === "admin";
+    const visibleDefinition = (item: AttendanceDefinition | null) =>
+      item && !includeLineage ? { ...item, note: "" } : item;
+    const visibleRevisions = includeLineage
+      ? revisions
+      : revisions.map((revision) => ({
+          ...revision,
+          source: null,
+          reviewMethod: null,
+          ...(revision.source === "workbook" ? { note: "Historical attendance entry" } : {}),
+        }));
+    const visibleCharts = includeLineage
+      ? charts
+      : charts.map((point) => ({ ...point, sourceAsOf: null, priorSourceAsOf: null }));
+    const yearComparison = includeLineage
+      ? comparisons.yearComparison
+      : {
+          ...comparisons.yearComparison,
+          source: null,
+          sourceCell: null,
+          sourceBatchId: null,
+          alignment: "Same numbered Sunday in the previous calendar year; not the same calendar date.",
+        };
+    const yoy = includeLineage || comparisons.yearComparison.status === "available"
+      ? comparisons.yoy
+      : "Year-over-year comparison is unavailable.";
     await recordAudit(p.userId!, "attendance.read", "attendance", null, "success", c);
     return JSON.parse(
       JSON.stringify({
-        definition,
-        definitions,
+        definition: visibleDefinition(definition),
+        definitions: definitions.map((item) => visibleDefinition(item)),
         isCurrentDefinition: !!definition && definition.id === definitions[0]?.id,
         ministries,
         services,
-        revisions,
-        weeks: calculateWeeks(
-          current,
-          from,
-          to,
-          chicagoDate(now),
-          definition?.effectiveFrom ?? "9999-12-31",
-        ),
+        revisions: visibleRevisions,
+        weeks: historyWeeks,
+        charts: visibleCharts,
         asOf: now.toISOString(),
         timezone: "America/Chicago",
         metricSlug: "adult_in_person_attendance",
         definitionText: DEFINITION_TEXT,
         ...comparisons,
+        yearComparison,
+        yoy,
         latestCompletedWeek: latest,
         start: from,
         end: to,

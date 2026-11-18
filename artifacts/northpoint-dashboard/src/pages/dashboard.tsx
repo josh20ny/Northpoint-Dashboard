@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { keepPreviousData } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AverageWeeksControl,
   DEFAULT_AVERAGE_WEEKS,
@@ -28,10 +29,12 @@ import {
 import { useAuth } from "@workspace/replit-auth-web";
 import { MinistrySummaryCard } from "@/components/ministry-data";
 import { DATA_MINISTRIES } from "@/lib/ministry-data";
+import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 
 export default function Dashboard() {
   usePageTitle("Dashboard");
   const { enabled, user } = useAuth();
+  const queryClient = useQueryClient();
   const [averageWeeks, setAverageWeeks] = useState(DEFAULT_AVERAGE_WEEKS);
   const attParams = { averageWeeks };
   const att = useGetAttendance(attParams, {
@@ -47,14 +50,22 @@ export default function Dashboard() {
   const latest = aw?.weeks.find((x) => x.week === aw.latestCompletedWeek);
   const q = useGetFoundation();
   const f = q.data;
-  const loading = q.isLoading || q.isFetching;
+  const loading = q.isLoading;
+  const refreshOverview = () => {
+    void q.refetch();
+    void att.refetch();
+    void queryClient.invalidateQueries({
+      predicate: (query) => typeof query.queryKey[0] === "string" && query.queryKey[0].startsWith("/api/v1/ministry-data/"),
+    });
+  };
 
   return (
     <>
       <PageHeader
         eyebrow="Northpoint Church"
         title="Weekly overview"
-        actions={<RefreshButton busy={q.isFetching} onClick={() => q.refetch()} />}
+        description={aw ? `Reporting Sunday · ${formatDate(aw.latestCompletedWeek)}` : "Previous completed Sunday"}
+        actions={<RefreshButton busy={q.isFetching || att.isFetching} onClick={refreshOverview} />}
       />
 
       {q.isError ? (
@@ -116,9 +127,21 @@ export default function Dashboard() {
                         </button>
                       </div>
                     )}
-                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                      Adult attendance · week of {formatDate(aw.latestCompletedWeek)}
-                    </p>
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                        Adult attendance · {formatDate(aw.latestCompletedWeek)}
+                      </p>
+                      <div className="h-14 w-32 shrink-0" role="img" aria-label="Year-to-date adult attendance actuals and eight-week average">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={aw.charts}>
+                            <XAxis dataKey="week" hide />
+                            <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, n) => [typeof v === "number" ? fmtCount(v) : "Unavailable", n === "average8" ? "8-week average" : "Actual"]} />
+                            <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} />
+                            <Line dataKey="average8" stroke="hsl(var(--chart-3))" strokeWidth={1.5} dot={false} connectNulls={false} />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
                     <p
                       className="mt-4 font-display text-[48px] font-semibold leading-none tracking-tight tabular-nums"
                       data-testid="text-adult-kpi"
@@ -128,14 +151,12 @@ export default function Dashboard() {
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
                       {latest && (
                         <>
-                          <StatusPill
+                          {latest.quality !== "complete" && <StatusPill
                             status={QUALITY_TONE[latest.quality]}
-                            label={QUALITY_LABEL[latest.quality]}
+                            label={latest.quality === "partial" ? "Partial count" : QUALITY_LABEL[latest.quality]}
                             testId="status-dashboard-data"
-                          />
-                          <span>
-                            {latest.recordedServices} of {latest.expectedServices} services
-                          </span>
+                          />}
+                          {latest.quality !== "complete" && <span>{latest.recordedServices} of {latest.expectedServices} services recorded</span>}
                           {latest.value === null && latest.knownSubtotal !== null && (
                             <span>Known subtotal {fmtCount(latest.knownSubtotal)}</span>
                           )}
@@ -160,7 +181,7 @@ export default function Dashboard() {
                         </p>
                         <YearComparisonView
                           yc={aw.yearComparison}
-                          showCell={user.role !== "staff"}
+                          showCell={user.role === "admin"}
                           compact
                         />
                       </div>
@@ -210,9 +231,12 @@ export default function Dashboard() {
             <Panel className="lg:col-span-2" title="Ministries · previous completed Sunday" delay={150}>
               <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3" data-testid="section-ministry-summaries">
                 {DATA_MINISTRIES.map((m) => (
-                  <Link key={m.slug} href={`/ministries/${m.slug}`} className="block rounded-lg hover:bg-secondary/40" data-testid={`link-summary-${m.slug}`}>
-                    <MinistrySummaryCard slug={m.slug} name={m.name} />
-                  </Link>
+                  <div key={m.slug} className="space-y-2 rounded-xl border bg-card p-2.5" data-testid={`card-overview-${m.slug}`}>
+                    <Link href={`/ministries/${m.slug}`} className="flex items-center justify-between rounded-md px-2 py-1.5 text-[13px] font-semibold hover:bg-secondary/50" data-testid={`link-summary-${m.slug}`}>
+                      {m.name}<span aria-hidden className="text-primary">Open report →</span>
+                    </Link>
+                    <MinistrySummaryCard slug={m.slug} name={m.name} reportingWeek={aw?.latestCompletedWeek} />
+                  </div>
                 ))}
               </div>
               <p className="border-t px-5 py-2.5 text-[11.5px] text-muted-foreground">

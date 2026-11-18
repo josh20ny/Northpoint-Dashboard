@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MinistryChartSeries } from './ministryChartSeries';
+import type { MinistryComparison } from './ministryComparison';
 import type { MinistryKpi } from './ministryKpi';
 import type { MinistryMetric } from './ministryMetric';
 
@@ -18,4 +20,6 @@ export interface MinistryDataWorkspace {
   metrics: MinistryMetric[];
   kpis: MinistryKpi[];
   issues: string[];
+  comparisons: MinistryComparison[];
+  charts: MinistryChartSeries[];
 }
