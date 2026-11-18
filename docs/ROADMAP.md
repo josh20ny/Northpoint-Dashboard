@@ -2,7 +2,7 @@
 
 ## Current implementation status
 
-Phase 5 closed for development on November 18. **Phase 5B is in progress.** Its server-side source selection, new aggregates and shared chart/comparison contracts are implemented; the screen refresh, operational cleanup and acceptance walkthrough remain. Do not start Phase 6 until the Phase 5B acceptance checks pass. The paragraphs below record earlier milestone outcomes.
+Phase 5 closed for development on November 18. **Phase 5B implementation is ready for signed-in owner review.** PCO-first selection, required aggregates, comparisons/charts, history-only date ranges, and the screen/operations refresh are implemented. Typecheck, the standard test suite and both Phase 5 database suites pass. No live Planning Center reconciliation or signed-in owner walkthrough has been performed; keep Phase 6 blocked until the [Phase 5B acceptance checks](PHASE_5B.md#acceptance-walkthrough) pass. The paragraphs below record earlier milestone outcomes.
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and
 append-only audit history. See `PHASE_1_IMPLEMENTATION.md` for scope, verification

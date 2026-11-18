@@ -38,6 +38,12 @@ Programming; do not reintroduce a standalone Attendance navigation item.
 
 Phase 5B supersedes the original generic hierarchy. Service Programming promotes attendance history and moves serving history down. Kids/students put first-time check-ins directly below attendance. Connection displays Group attendance, Guest Services teams, then Health metrics. Put working controls alongside the number or table they affect. Keep genuine source issues and evidence available to the right role.
 
+Connection participant totals use the owner-approved eligible Groups mapping. Count each person once across active, non-archived mapped groups. Do not substitute RSVPs, meeting attendance or an unfiltered roster count.
+
+**Why:** The owner selected the mapped eligible-group population for this measure.
+
+**How to apply:** Use the effective Groups mapping and the observed roster snapshot date; keep participants distinct from membership records and attended meetings.
+
 For child/student attendance, use Sunday PCO Check-Ins as the source of truth.
 Waumba Land and UpStreet use mapped Check-Ins locations per service; Transit
 and InsideOut use service check-ins matched to students' Groups records.

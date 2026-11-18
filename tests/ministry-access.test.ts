@@ -60,6 +60,8 @@ beforeEach(() => {
     metrics: [],
     kpis: [],
     issues: [],
+    comparisons: [],
+    charts: [],
   });
   repo.getCheckInReview.mockResolvedValue({
     items: [

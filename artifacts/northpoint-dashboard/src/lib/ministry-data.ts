@@ -174,6 +174,7 @@ export const SCOPES = [
 
 export const scopeLabel = (scope: string, source?: string) => {
   if (scope === "service-1" && source === "workbook") return "9:30 AM (workbook)";
+  if (/^fuel-\d{4}$/.test(scope)) return `Fuel ${scope.slice("fuel-".length)}`;
   return (
     {
       all: "All services",
@@ -208,7 +209,7 @@ export type Series = {
   byWeek: Map<string, MinistryMetric>;
 };
 
-/** Connection's Guest Services figures exclude the shared children's team. */
+/** Connection's shared-team view includes Guest Services, Safety and Kids' Check-In. */
 export const isGuestServicesSeries = (series: Pick<Series, "measure" | "scope">) =>
   SERVING_MEASURES.has(series.measure) &&
   ["guest-services", "safety-team", "kids-checkin"].includes(series.scope);

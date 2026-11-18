@@ -6,7 +6,7 @@
 - [Planning Center fieldsets](pco-fieldsets.md) — sparse fieldsets filter linkage too; included records and complete syncs do not establish relationship coverage.
 - [Historical event context](historical-event-context.md) — owner-confirmed context for interpreting exceptional historical check-ins.
 - [Adult attendance policy](adult-attendance-policy.md) — auditorium attendees only; breaks stay unrecorded; manual counts need corrections, not approval.
-- [Dashboard and ministry scope](dashboard-ministry-scope.md) — previous-Sunday headline cards and the [Phase 5B](../../docs/PHASE_5B.md) ministry-specific layout.
+- [Dashboard and ministry scope](dashboard-ministry-scope.md) — previous-Sunday cards, Phase 5B ministry layout and the approved eligible Groups population for Connection.
 - [Giving policy and source approvals](giving-policy.md) — Giving visibility and giver definitions; recorded Giving, Groups and Services development-import approvals.
 - [PCO runtime contracts](pco-runtime-contracts.md) — pg DATE decoding needs civil serialization; resolve joint-giver linkage through collection reads.
 - [Services ministry routing](services-ministry-routing.md) — Kids' Check-In shared, Safety separate under Guest Services, Sunday Morning → Service Programming.

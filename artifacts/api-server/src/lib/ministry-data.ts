@@ -88,6 +88,9 @@ const CHART_MEASURES: Record<string, string[]> = {
   transit: ["attendance", "first_known"],
   insideout: ["attendance", "first_known"],
 };
+const isStaffVisibleMeasure = (measure: string, title = MEASURES[measure]?.title ?? "") =>
+  !/workbook|legacy|\bwb\b/i.test(`${measure} ${title}`) &&
+  !["attendance_headcount", "member_attendance", "volunteer_headcount"].includes(measure);
 const isCompleteMetric = (row: { quality: string; value: number | null } | undefined) =>
   !!row && row.value !== null && ["complete", "verified"].includes(row.quality);
 const seriesKey = (row: { measure: string; scope: string; period: string; unit: string }) =>
@@ -442,14 +445,16 @@ export async function readMinistryData(
       c.query(metricReadSql, [ministry, rangeStart, rangeEnd, accountRef, measures]);
     const result = await readRows(from, to, null);
     const includeLineage = p.role === "admin";
-    const metrics = result.rows.map((r) => ({
+    const metrics = result.rows
+      .filter((r) => includeLineage || isStaffVisibleMeasure(r.measure))
+      .map((r) => ({
       ...r,
       title: MEASURES[r.measure]?.title ?? "Unrecognized measure",
       flags: includeLineage ? r.flags : [],
       source: includeLineage ? r.source : null,
       sourceAsOf: includeLineage ? new Date(r.sourceAsOf).toISOString() : null,
       definitionVersion: includeLineage ? r.definitionVersion : null,
-    }));
+      }));
     const comparisonMeasures = COMPARISON_MEASURES[ministry] ?? [];
     const summaryRows = comparisonMeasures.length
       ? await readRows(
@@ -568,7 +573,10 @@ export async function readMinistryData(
           )
         : { rows: [] as { measure: string }[] };
     const historicallyAvailable = new Set(historicalGivingMeasures.rows.map((row) => row.measure));
-    const kpis = expected.map((key) => ({
+    const visibleExpected = includeLineage
+      ? expected
+      : expected.filter((key) => isStaffVisibleMeasure(key));
+    const kpis = visibleExpected.map((key) => ({
       key,
       title: MEASURES[key].title,
       status: metrics.some((m) => m.measure === key && m.value !== null)

@@ -76,6 +76,10 @@ describe("public infrastructure only", () => {
   it("uses a document allowlist, never raw source datasets", async () => {
     expect((await request(app).get("/api/v1/documents/docs--prd")).status).toBe(200);
     const documents = await request(app).get("/api/v1/documents");
+    expect(documents.body.some((item: { path: string }) => item.path === "docs/PHASE_5B.md")).toBe(
+      true,
+    );
+    expect((await request(app).get("/api/v1/documents/docs--phase_5b")).status).toBe(200);
     expect(documents.body.some((item: { path: string }) => item.path.startsWith("data/"))).toBe(
       false,
     );

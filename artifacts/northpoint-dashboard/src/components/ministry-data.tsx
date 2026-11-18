@@ -33,14 +33,25 @@ import {
 
 const slugId = (s: string) => s.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
 const reportScope = (scope: string, ministry?: string, measure?: string) => {
+  if (ministry === "giving") {
+    const key = scope.toLowerCase().replace(/_/g, "-");
+    if (["general", "general-fund", "generalfund"].includes(key)) return "General fund";
+    if (["all", "all-funds", "all-fund", "allfunds"].includes(key)) {
+      if (measure === "giving_total") return "General fund";
+      if (measure === "recurring_schedules") return "Active schedules";
+      if (["first_time_givers", "lapsed_givers", "giving_units", "giving_unit_count"].includes(measure ?? "")) return "Giving units";
+      return "All funds";
+    }
+    return scopeLabel(scope);
+  }
   if (ministry === "connection") {
     const groupScope: Record<string, string> = {
-      group_participants: "Eligible groups",
-      group_attendance: "Reported group meetings",
+      group_participants: "Eligible Groups mapping",
+      group_attendance: "Mapped group meetings",
       group_memberships: "Active groups",
       group_leaders: "Active groups",
       group_count: "Active groups",
-      coaches: "Active groups",
+      coaches: "Group coaching roles",
     };
     if (measure && groupScope[measure]) return groupScope[measure];
   }
@@ -52,10 +63,24 @@ const reportScope = (scope: string, ministry?: string, measure?: string) => {
   "service-3": "Third service",
   }[scope] ?? scopeLabel(scope));
 };
-const reportTitle = (series: Series, ministry?: string) =>
-  ministry === "connection" && series.measure === "group_attendance"
-    ? "Reported group meeting attendance"
-    : series.title;
+const reportTitle = (series: Series, ministry?: string) => {
+  if (ministry === "connection") {
+    return ({
+      group_participants: "Distinct group participants",
+      group_attendance: "Reported meeting attendance",
+      group_memberships: "Membership records",
+      group_leaders: "Group leaders",
+      group_count: "Group count",
+      coaches: "Group coaches",
+    }[series.measure] ?? series.title);
+  }
+  if (ministry === "giving") {
+    if (series.measure === "recurring_schedules") return "Active recurring schedules";
+    if (series.measure === "first_time_givers") return "First-time giving units";
+    if (series.measure === "lapsed_givers") return "Known lapsed giving units";
+  }
+  return series.title;
+};
 
 const ATTENDANCE_MEASURES = new Set([
   "attendance",
@@ -346,7 +371,17 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
   const primary = all.filter((s) => !SERVING_MEASURES.has(s.measure));
   const serving = ministry === "connection" ? [] : all.filter((s) => SERVING_MEASURES.has(s.measure));
   const allowedMeasures: Record<string, string[]> = {
-    giving: ["giving_total", "giving_units", "giving_unit_count"],
+    giving: [
+      "giving_total",
+      "all_fund_giving",
+      "refund_total",
+      "fund_giving",
+      "recurring_schedules",
+      "first_time_givers",
+      "lapsed_givers",
+      "giving_units",
+      "giving_unit_count",
+    ],
     connection: ["group_participants", "group_count", "group_leaders", "group_memberships", "group_attendance", "coaches"],
     "waumba-land": ["attendance", "first_known", "first_time_checkins"],
     upstreet: ["attendance", "first_known", "first_time_checkins"],
@@ -507,9 +542,10 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
           </p>
         </Panel>
       )}
-      {ministry !== "connection" && <Panel title="Other KPIs" meta={<span className="text-[11px] text-muted-foreground">Published and planned measures</span>}>
+      {ministry !== "connection" && <Panel title={isGiving ? "Fund and unit detail" : "Other KPIs"} meta={<span className="text-[11px] text-muted-foreground">{isGiving ? "Published measures · shown separately" : "Published and planned measures"}</span>}>
         <div className="space-y-5 p-5">
           {other.length > 0 && <SummaryCards series={other} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />}
+          {isGiving && <p className="text-[11.5px] text-muted-foreground">Fund totals, refunds, all-fund receipts and giving-unit measures are separate reports; they are not added together.</p>}
           {serving.length > 0 && (
             <div className={other.length > 0 ? "border-t pt-4" : undefined}>
               <div className="mb-3 flex items-center justify-between gap-3">

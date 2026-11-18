@@ -1,6 +1,6 @@
 # Phase 5B · Dashboard feedback and Planning Center reporting
 
-**Implementation in progress.** Phase 5 closed for development on November 18, 2026. Complete this phase before starting Phase 6. A staff member should be able to open the dashboard, see how last Sunday compared with recent weeks and last year, and follow a number into the ministry that owns it. Server-side PCO-first selection, required new aggregates, and reusable comparison/chart data are implemented and tested; the screen refresh and acceptance walkthrough remain.
+**Implementation is ready for signed-in owner review.** Phase 5 closed for development on November 18, 2026. Complete the acceptance walkthrough before starting Phase 6. A staff member should be able to open the dashboard, see how last Sunday compared with recent weeks and last year, and follow a number into the ministry that owns it. PCO-first selection, required aggregates, comparisons/charts, history-only date ranges, and the UI/operations refresh are implemented. Automated checks pass; live-account reconciliation and the signed-in acceptance walkthrough remain.
 
 The requirements below come from Josh’s 19:38 post–Phase 5 walkthrough and his written source clarification. Timestamps refer to the recording. The [audit](PHASE_5B_AUDIT.md) identifies where the current code differs. The [agent prompt](AGENT_TASK_PROMPTS.md#phase-5b) is ready to use.
 

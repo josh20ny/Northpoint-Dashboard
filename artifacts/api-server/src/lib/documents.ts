@@ -14,6 +14,7 @@ const documentFiles = [
   "docs/METRICS.md",
   "docs/DECISIONS.md",
   "docs/PHASE5_STATUS.md",
+  "docs/PHASE_5B.md",
   "docs/ROADMAP.md",
   "docs/PERMISSIONS.md",
   "docs/SECURITY.md",

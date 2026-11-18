@@ -25,11 +25,11 @@ function metric(week: string, source: string): MinistryMetric {
 }
 
 describe("ministry service scope labels", () => {
-  it("shows only LU weekly and Safety scheduling on Connection, never shared Kids’ Check-In or workbook totals", () => {
+  it("shows LU weekly, Safety and shared Kids’ Check-In scheduling without workbook totals", () => {
     for (const measure of ["scheduled", "accepted"]) {
       expect(isGuestServicesSeries({ measure, scope: "guest-services" })).toBe(true);
       expect(isGuestServicesSeries({ measure, scope: "safety-team" })).toBe(true);
-      expect(isGuestServicesSeries({ measure, scope: "kids-checkin" })).toBe(false);
+      expect(isGuestServicesSeries({ measure, scope: "kids-checkin" })).toBe(true);
       expect(isGuestServicesSeries({ measure, scope: "all" })).toBe(false);
     }
     expect(isGuestServicesSeries({ measure: "guest_services_volunteers", scope: "guest-services" })).toBe(false);
@@ -48,7 +48,7 @@ describe("ministry service scope labels", () => {
         expect(scopeLabel(scope, source)).toBe(label);
   });
   it("labels Fuel campaigns individually without assigning an unspecified workbook category", () => {
-    for (const year of [2023, 2024, 2026, 2027])
+    for (const year of [2023, 2024, 2025, 2026, 2027])
       expect(scopeLabel(`fuel-${year}`, "pco")).toBe(`Fuel ${year}`);
     expect(scopeLabel("fuel", "workbook")).toBe("Fuel (campaign unspecified)");
   });
