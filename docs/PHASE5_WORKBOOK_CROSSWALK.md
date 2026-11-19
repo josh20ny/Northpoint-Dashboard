@@ -131,7 +131,7 @@ They remain independent of PCO values and of similarly named workbook series:
 - `Connection!B`: 2025 group-count series, aligned to the corresponding
   ordinal Sundays in 2025.
 - `Connection!C`: 2026 group-count series.
-- `Connection!D`: imported under “Total groups attendance.” In the walkthrough the owner identified the displayed series as people active in groups. Use it only for compatible dated participation gaps or checks after tracing the mapping.
+- `Connection!D`: imported under “Total groups attendance.” In the walkthrough the owner identified the displayed series as people active in groups. The 2026 `Historical - Connection!K` series matches it on all 33 comparable dates with no differences; use the historical series for compatible participant gaps only, with PCO remaining authoritative where a dated snapshot exists.
 - `Connection!V`: Group member attendance.
 
 The two Connection attendance columns stay separate rather than being treated

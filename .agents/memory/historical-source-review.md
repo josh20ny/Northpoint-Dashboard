@@ -5,6 +5,21 @@ description: Why matching workbook inventory counts cannot establish source equi
 
 Current policy (November 18, 2026): PCO is primary across recorded history. Use the accepted workbook for confirmed gaps or like-for-like checks. A partial or failed PCO sync cannot silently turn into a workbook number. Earlier bulk-import decisions below concern storage and do not require staff-facing workbook cards. See [Phase 5B](../../docs/PHASE_5B.md).
 
+The accepted Connection workbook's historical participant series was validated
+against the owner-identified 2026 operating series: 33 of 33 overlapping values
+matched. Its dated values may fill gaps in `group_participants`, but they remain
+workbook-sourced; never describe them as observed PCO snapshots. Stored Groups
+Membership records have `joined_at` but no `ended_at`, so do not infer a weekly
+historical roster from the current membership set.
+
+**Why:** PCO provides dated roster snapshots, not a complete weekly time series,
+and cannot recover members who left from `joined_at` alone.
+
+**How to apply:** Prefer an actual valid PCO snapshot for its reporting date.
+Use only the validated workbook participant series for compatible uncovered
+dates, preserve its source lineage, and keep unreadable or blank snapshot values
+missing rather than converting them to zero.
+
 Accept accurately pulled PCO data without granular checking of every source
 value; prioritize accurate ingestion, storage and display using the existing
 PCO interaction structure.

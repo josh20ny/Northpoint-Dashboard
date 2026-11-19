@@ -790,6 +790,7 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
       </div>}
       <p className="font-display text-[14px] font-semibold">{name}</p>
       {ws && week && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground" data-testid={`text-summary-week-${slug}`}>Sunday · {formatDate(week)}</p>}
+      {slug === "connection" && <p className="mt-1 max-w-[190px] text-[10.5px] leading-tight text-muted-foreground" data-testid="text-summary-source-policy-connection">PCO snapshots first; workbook fills dates without a snapshot.</p>}
       {q.isError && !ws ? (
         <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-destructive">
           <span>Unavailable</span>

@@ -1002,5 +1002,23 @@ reviewed the home overview and confirmed it looks correct. The focused
 authenticated review covered the Phase 5 source and ministry displays; the
 development privacy gate and overall Phase 5 signoff were subsequently approved in [DECISIONS.md](DECISIONS.md).
 
+### Connection participant history gap-fill — 2026-11-19
+
+The retained Groups history supports exact November 15 and November 22 roster
+snapshots, but it is not a weekly historical snapshot series: Membership
+records contain `joined_at` and no `ended_at`, so old roster membership cannot
+be reconstructed reliably for every Sunday. The accepted `Historical -
+Connection` 2026 participant series was compared with the owner-identified
+`Connection!D` operating series; all 33 dates with values in both sources
+matched exactly.
+
+Using that verified mapping, nine annual workbook publications now fill the
+`group_participants` history from 2018 through the workbook's November 7, 2026
+cutoff. PCO stays authoritative on observed dates; workbook values fill dates
+without a comparable PCO snapshot. Missing or unreadable workbook cells remain
+missing, not zero. The resolved 2026 YTD series through November 15 now has 39
+workbook points and the PCO snapshot of 811 participants. This changed
+development data only; no PCO scan or production write occurred.
+
 Do not deploy these worker changes or enable unattended scheduling as part of
 the development-only Phase 5 work without separate authorization.

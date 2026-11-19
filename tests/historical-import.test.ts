@@ -103,6 +103,7 @@ describe("historical workbook discovery and raw-only staging", () => {
     expect(acceptedBlankAttendanceIsZero("member_attendance", blank)).toBe(true);
     expect(acceptedBlankAttendanceIsZero("attendance_headcount", blank)).toBe(true);
     expect(acceptedBlankAttendanceIsZero("group_count", blank)).toBe(false);
+    expect(acceptedBlankAttendanceIsZero("group_participants", blank)).toBe(false);
     expect(
       acceptedBlankAttendanceIsZero("member_attendance", {
         ...blank,
