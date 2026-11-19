@@ -2,7 +2,7 @@
 
 ## Current implementation status
 
-Phase 5 closed for development on November 18. **Phase 5B implementation is ready for signed-in owner review.** PCO-first selection, required aggregates, comparisons/charts, history-only date ranges, and the screen/operations refresh are implemented. Typecheck, the standard test suite and both Phase 5 database suites pass. No live Planning Center reconciliation or signed-in owner walkthrough has been performed; keep Phase 6 blocked until the [Phase 5B acceptance checks](PHASE_5B.md#acceptance-walkthrough) pass. The paragraphs below record earlier milestone outcomes.
+Phase 5 closed for development on November 18. **Phase 5B code is ready for signed-in owner review after stored PCO aggregates are republished.** The saved Check-Ins publications lack Sunday-wide child/student totals, and the Groups publications lack the mapped Connection participant value for the displayed Sunday; Home now reports those gaps without substituting service subtotals or hiding available Connection figures. PCO-first selection, comparisons/charts, history-only date ranges, and the screen/operations refresh are implemented. Typecheck, the standard test suite and both Phase 5 database suites pass. No re-publication, live Planning Center reconciliation or signed-in owner walkthrough has been performed; keep Phase 6 blocked until the [Phase 5B acceptance checks](PHASE_5B.md#acceptance-walkthrough) pass. The paragraphs below record earlier milestone outcomes.
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and
 append-only audit history. See `PHASE_1_IMPLEMENTATION.md` for scope, verification

@@ -5,6 +5,7 @@ import {
   scopeLabel,
   seriesScopeLabel,
   isGuestServicesSeries,
+  selectSundayTotal,
 } from "../artifacts/northpoint-dashboard/src/lib/ministry-data";
 
 function metric(week: string, source: string): MinistryMetric {
@@ -25,6 +26,19 @@ function metric(week: string, source: string): MinistryMetric {
 }
 
 describe("ministry service scope labels", () => {
+  it("never promotes a service-only row to the Sunday-wide headline", () => {
+    const serviceRows = [
+      { measure: "attendance", scope: "service-1", week: "2026-11-15", value: 29 },
+      { measure: "attendance", scope: "service-2", week: "2026-11-15", value: 43 },
+    ];
+    expect(selectSundayTotal(serviceRows, "attendance", "2026-11-15")).toBeUndefined();
+    expect(selectSundayTotal(
+      [...serviceRows, { measure: "attendance", scope: "all", week: "2026-11-15", value: 68 }],
+      "attendance",
+      "2026-11-15",
+    )).toMatchObject({ scope: "all", value: 68 });
+  });
+
   it("shows LU weekly, Safety and shared Kids’ Check-In scheduling without workbook totals", () => {
     for (const measure of ["scheduled", "accepted"]) {
       expect(isGuestServicesSeries({ measure, scope: "guest-services" })).toBe(true);

@@ -26,6 +26,7 @@ import {
   formatMinor,
   isGuestServicesSeries,
   ministryPolling,
+  selectSundayTotal,
   sundaysDesc,
   validateRange,
   type Series,
@@ -732,10 +733,9 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
     : slug === "connection"
       ? "group_participants"
       : "attendance";
-  const series = ws?.charts.find((c) => c.measure === measure && c.scope === "all" && c.period === "week")
-    ?? ws?.charts.find((c) => c.measure === measure && c.period === "week");
   const week = reportingWeek ?? ws?.latestCompletedWeek;
-  const metric = ws?.metrics.find((m) => m.measure === measure && m.week === week && (m.scope === "all" || !ws.metrics.some((x) => x.measure === measure && x.week === week && x.scope === "all")));
+  const series = ws?.charts.find((c) => c.measure === measure && c.scope === "all" && c.period === "week");
+  const metric = ws && week ? selectSundayTotal(ws.metrics, measure, week) : undefined;
   const compare = ws?.comparisons.find((c) => c.measure === measure && c.week === week && c.scope === (metric?.scope ?? "all"));
   const currentComplete = metric?.quality === "complete" && metric.value !== null;
   const auxiliary = slug === "giving"
@@ -747,8 +747,18 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
     ? ws?.metrics.find((m) => m.measure === "group_attendance" && m.week === week)
     : null;
   const serviceMetrics = ["waumba-land", "upstreet", "transit", "insideout"].includes(slug)
-    ? ws?.metrics.filter((m) => m.measure === "attendance" && m.week === week && ["service-1", "service-2"].includes(m.scope))
+    ? ws?.metrics.filter((m) => m.measure === "attendance" && m.week === week && ["service-1", "service-2", "service-3"].includes(m.scope))
     : [];
+  const isChildMinistry = ["waumba-land", "upstreet", "transit", "insideout"].includes(slug);
+  const unavailableMessage = slug === "connection"
+    ? auxiliary || meetingAttendance
+      ? "Distinct group participants are unavailable for this Sunday."
+      : "No Connection figures are published for this Sunday."
+    : isChildMinistry
+      ? serviceMetrics?.length
+        ? "Sunday-wide total unavailable; service counts are shown separately."
+        : "No attendance figures are published for this Sunday."
+      : "No figures published for this Sunday.";
   return (
     <div className="relative min-h-[188px] rounded-lg border bg-background/60 p-4" data-testid={`card-ministry-summary-${slug}`}>
       {series && <div className="absolute right-3 top-3 h-12 w-28" role="img" aria-label={`${name} year-to-date actuals and eight-week average`}>
@@ -770,8 +780,26 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
         </div>
       ) : !ws ? (
         <div className="mt-3 space-y-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></div>
-      ) : !metric ? (
-        <p className="mt-2 text-[12.5px] text-muted-foreground">No figures published for this Sunday.</p>
+      ) : !metric || metric.value === null ? (
+        <div className="mt-3 space-y-2">
+          <p className="text-[12.5px] text-muted-foreground">
+            {unavailableMessage}
+          </p>
+          {auxiliary && <p className="text-[12px] text-muted-foreground">
+            Active groups · {formatMetricValue(auxiliary.value, auxiliary.unit)}
+          </p>}
+          {meetingAttendance && <p className="text-[12px] text-muted-foreground">Reported meeting attendance · {formatMetricValue(meetingAttendance.value, meetingAttendance.unit)}</p>}
+          {!!serviceMetrics?.length && <p className="text-[11.5px] text-muted-foreground">
+            {serviceMetrics.map((item) => {
+              const label = slug === "insideout"
+                ? "Evening service"
+                : item.scope === "service-1"
+                  ? "First service"
+                  : "Second service";
+              return `${label} ${formatMetricValue(item.value, item.unit)}${item.quality === "partial" ? " (partial)" : ""}`;
+            }).join(" · ")}
+          </p>}
+        </div>
       ) : (
         <div className="mt-3">
           <p className="font-display text-[28px] font-semibold leading-none tabular-nums" data-testid={`text-summary-value-${slug}`}>{formatMetricValue(metric.value, metric.unit)}</p>
@@ -780,7 +808,14 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
           </p>}
           {meetingAttendance && <p className="mt-1 text-[12px] text-muted-foreground">Reported meeting attendance · {formatMetricValue(meetingAttendance.value, meetingAttendance.unit)}</p>}
           {!!serviceMetrics?.length && <p className="mt-2 text-[11.5px] text-muted-foreground">
-            {serviceMetrics.map((item) => `${slug === "insideout" ? "Evening service" : item.scope === "service-1" ? "First service" : "Second service"} ${formatMetricValue(item.value, item.unit)}`).join(" · ")}
+            {serviceMetrics.map((item) => {
+              const label = slug === "insideout"
+                ? "Evening service"
+                : item.scope === "service-1"
+                  ? "First service"
+                  : "Second service";
+              return `${label} ${formatMetricValue(item.value, item.unit)}${item.quality === "partial" ? " (partial)" : ""}`;
+            }).join(" · ")}
           </p>}
           {compare && <div className="mt-2 space-y-0.5 text-[11.5px] text-muted-foreground">
             <p>{compare.averageValue === null ? "Recent average unavailable" : `${currentComplete ? `${metric.value! >= compare.averageValue ? "Above" : "Below"} ` : ""}${compare.windowWeeks}-week average · ${formatMetricValue(compare.averageValue, metric.unit)}`}</p>

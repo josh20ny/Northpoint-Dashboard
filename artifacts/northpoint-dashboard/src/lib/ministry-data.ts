@@ -20,6 +20,16 @@ export const isDataMinistry = (slug: string) => DATA_MINISTRIES.some((m) => m.sl
 export const ministryName = (slug: string) =>
   MAPPABLE_MINISTRIES.find((m) => m.slug === slug)?.name ?? slug;
 
+export function selectSundayTotal<T extends { measure: string; scope: string; week: string }>(
+  metrics: readonly T[],
+  measure: string,
+  week: string,
+): T | undefined {
+  return metrics.find((metric) =>
+    metric.measure === measure && metric.scope === "all" && metric.week === week,
+  );
+}
+
 export const SERVING_MEASURES = new Set(["scheduled", "accepted"]);
 
 /** Measure keys accepted by the backend registry. Titles are plain labels only. */
