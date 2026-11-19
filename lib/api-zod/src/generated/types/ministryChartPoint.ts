@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MinistryChartPointAverage8Quality } from './ministryChartPointAverage8Quality';
 
 export interface MinistryChartPoint {
   week: string;
@@ -19,6 +20,7 @@ export interface MinistryChartPoint {
   /** @nullable */
   average8: number | null;
   average8RecordedWeeks: number;
+  average8Quality: MinistryChartPointAverage8Quality;
   /** @nullable */
   sourceAsOf: string | null;
   /** @nullable */

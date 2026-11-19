@@ -185,6 +185,11 @@ function SummaryCards({
         const chart = workspace?.charts.find((x) =>
           x.measure === s.measure && x.scope === s.scope && x.period === s.period
         );
+        const averageIsPartial = chart?.points.some((point) => point.average8Quality === "partial") ?? false;
+        const averageLabel = averageIsPartial ? "8-week average · partial values" : "8-week average";
+        const actualLabel = chart?.points.some((point) => point.quality === "partial")
+          ? "Actual · partial counts"
+          : "Actual";
         const id = slugId(s.key);
         return (
           <div key={s.key} className="relative rounded-lg border bg-background/60 p-4" data-testid={`card-metric-${id}`}>
@@ -193,9 +198,9 @@ function SummaryCards({
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chart.points}>
                     <XAxis dataKey="week" hide />
-                    <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, name) => [formatMetricValue(typeof v === "number" ? v : null, s.unit), name === "average8" ? "8-week average" : "Actual"]} />
-                    <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} />
-                    <Line dataKey="average8" stroke="hsl(var(--chart-3))" strokeWidth={1.5} dot={false} connectNulls={false} />
+                    <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, name) => [formatMetricValue(typeof v === "number" ? v : null, s.unit), name === averageLabel ? averageLabel : actualLabel]} />
+                    <Line dataKey="value" name={actualLabel} stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} />
+                    <Line dataKey="average8" name={averageLabel} stroke="hsl(var(--chart-3))" strokeWidth={1.5} strokeDasharray={averageIsPartial ? "4 3" : undefined} dot={false} connectNulls={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -737,10 +742,15 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
   const series = ws?.charts.find((c) => c.measure === measure && c.scope === "all" && c.period === "week");
   const actualWeeks = series?.points.filter((point) => point.value !== null).length ?? 0;
   const hasAverage = series?.points.some((point) => point.average8 !== null) ?? false;
+  const averageIsPartial = series?.points.some((point) => point.average8Quality === "partial") ?? false;
+  const averageLabel = averageIsPartial ? "8-week average · partial values" : "8-week average";
+  const actualLabel = series?.points.some((point) => point.quality === "partial")
+    ? "Actual · partial counts"
+    : "Actual";
   const chartLabel = actualWeeks === 1
     ? `${name} has one recorded Sunday total; a trend is not yet available.`
     : hasAverage
-      ? `${name} year-to-date actuals and rolling eight-week average.`
+      ? `${name} year-to-date actuals and ${averageIsPartial ? "partial " : ""}rolling eight-week average.`
       : `${name} year-to-date actuals; rolling average unavailable because values are incomplete.`;
   const metric = ws && week ? selectSundayTotal(ws.metrics, measure, week) : undefined;
   const compare = ws?.comparisons.find((c) => c.measure === measure && c.week === week && c.scope === (metric?.scope ?? "all"));
@@ -767,14 +777,14 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
         : "No attendance figures are published for this Sunday."
       : "No figures published for this Sunday.";
   return (
-    <div className="relative min-h-[188px] rounded-lg border bg-background/60 p-4" data-testid={`card-ministry-summary-${slug}`}>
+    <div className="relative flex h-full min-h-[270px] flex-col rounded-lg border bg-background/60 p-4" data-testid={`card-ministry-summary-${slug}`}>
       {series && <div className="absolute right-3 top-3 h-12 w-28" role="img" aria-label={chartLabel} data-testid={`chart-summary-${slug}`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={series.points}>
             <XAxis dataKey="week" hide />
-            <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, n) => [formatMetricValue(typeof v === "number" ? v : null, series.unit), n === "average8" ? "8-week average" : "Actual"]} />
+            <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, n) => [formatMetricValue(typeof v === "number" ? v : null, series.unit), n === averageLabel ? averageLabel : actualLabel]} />
             <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={actualWeeks === 1 ? { r: 2.5 } : false} connectNulls={false} />
-            <Line dataKey="average8" stroke="hsl(var(--chart-3))" strokeWidth={1.5} dot={false} connectNulls={false} />
+            <Line dataKey="average8" name={averageLabel} stroke="hsl(var(--chart-3))" strokeWidth={1.5} strokeDasharray={averageIsPartial ? "4 3" : undefined} dot={false} connectNulls={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>}
@@ -808,7 +818,7 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
           </p>}
         </div>
       ) : (
-        <div className="mt-3">
+        <div className="mt-3 flex flex-1 flex-col">
           <p className="font-display text-[28px] font-semibold leading-none tabular-nums" data-testid={`text-summary-value-${slug}`}>{formatMetricValue(metric.value, metric.unit)}</p>
           {auxiliary && <p className="mt-2 text-[12px] text-muted-foreground">
             {slug === "giving" ? "Distinct giving units" : "Active groups"} · {formatMetricValue(auxiliary.value, auxiliary.unit)}
@@ -833,7 +843,7 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
                 : `Last year · Partial · ${formatMetricValue(compare.priorValue, metric.unit)}`}</p>
           </div>}
           {metric.quality === "partial" && <p className="mt-1 text-[11px] text-amber-800">Partial count</p>}
-          <div className="mt-3 border-t pt-2">
+          <div className="mt-auto border-t pt-2">
             <AverageWeeksControl value={averageWeeks} onChange={setAverageWeeks} updating={q.isPlaceholderData} testId={`select-average-${slug}`} />
           </div>
         </div>

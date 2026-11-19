@@ -902,7 +902,7 @@ components:
     MinistryChartPoint:
       type: object
       required:
-        [week, value, quality, priorWeek, priorValue, priorQuality, average8, average8RecordedWeeks, sourceAsOf, priorSourceAsOf]
+        [week, value, quality, priorWeek, priorValue, priorQuality, average8, average8RecordedWeeks, average8Quality, sourceAsOf, priorSourceAsOf]
       properties:
         week: { type: string }
         value: { type: [number, "null"] }
@@ -912,6 +912,7 @@ components:
         priorQuality: { type: string }
         average8: { type: [number, "null"] }
         average8RecordedWeeks: { type: integer }
+        average8Quality: { type: string, enum: [complete, partial, missing] }
         sourceAsOf: { type: [string, "null"] }
         priorSourceAsOf: { type: [string, "null"] }
     MinistryChartSeries:

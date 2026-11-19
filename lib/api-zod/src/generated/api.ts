@@ -203,6 +203,7 @@ export const GetMinistryDataResponse = zod.object({
   "priorQuality": zod.string(),
   "average8": zod.number().nullable(),
   "average8RecordedWeeks": zod.number().int(),
+  "average8Quality": zod.enum(['complete', 'partial', 'missing']),
   "sourceAsOf": zod.string().nullable(),
   "priorSourceAsOf": zod.string().nullable()
 }))

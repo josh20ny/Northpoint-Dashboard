@@ -92,7 +92,7 @@ describe("server-side ministry comparisons and charts", () => {
     });
   });
 
-  it("computes eight-week lines independently from the selected numeric window", () => {
+  it("computes eight-week lines from recorded partial counts without treating gaps as zero", () => {
     const rows = [
       row("2026-01-04", 8),
       row("2026-01-11", 0),
@@ -103,8 +103,9 @@ describe("server-side ministry comparisons and charts", () => {
     expect(points.at(-1)).toMatchObject({
       week: "2026-01-25",
       value: 99,
-      average8: 28 / 3,
-      average8RecordedWeeks: 3,
+      average8: 127 / 4,
+      average8RecordedWeeks: 4,
+      average8Quality: "partial",
     });
     expect(ministryAnalytics(rows, "upstreet", "2026-01-25", 1).comparisons[0]).toMatchObject({
       windowWeeks: 1,

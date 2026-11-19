@@ -229,10 +229,10 @@ export default function Dashboard() {
 
           {user && (
             <Panel className="lg:col-span-2" title="Ministries · previous completed Sunday" delay={150}>
-              <div className="grid gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3" data-testid="section-ministry-summaries">
+              <div className="grid auto-rows-fr gap-3 p-5 sm:grid-cols-2 xl:grid-cols-3" data-testid="section-ministry-summaries">
                 {DATA_MINISTRIES.map((m) => (
-                  <div key={m.slug} className="space-y-2 rounded-xl border bg-card p-2.5" data-testid={`card-overview-${m.slug}`}>
-                    <Link href={`/ministries/${m.slug}`} className="flex items-center justify-between rounded-md px-2 py-1.5 text-[13px] font-semibold hover:bg-secondary/50" data-testid={`link-summary-${m.slug}`}>
+                  <div key={m.slug} className="flex h-full flex-col gap-2 rounded-xl border bg-card p-2.5" data-testid={`card-overview-${m.slug}`}>
+                    <Link href={`/ministries/${m.slug}`} className="flex shrink-0 items-center justify-between rounded-md px-2 py-1.5 text-[13px] font-semibold hover:bg-secondary/50" data-testid={`link-summary-${m.slug}`}>
                       {m.name}<span aria-hidden className="text-primary">Open report →</span>
                     </Link>
                     <MinistrySummaryCard slug={m.slug} name={m.name} reportingWeek={aw?.latestCompletedWeek} />

@@ -107,6 +107,7 @@ export * from './listImportUploadsParams';
 export * from './mappingReviewInput';
 export * from './mappingReviewInputDecision';
 export * from './ministryChartPoint';
+export * from './ministryChartPointAverage8Quality';
 export * from './ministryChartSeries';
 export * from './ministryChartSeriesPeriod';
 export * from './ministryComparison';

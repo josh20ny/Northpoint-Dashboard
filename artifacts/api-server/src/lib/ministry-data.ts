@@ -201,7 +201,12 @@ export function ministryAnalytics(
       const alignedWeek = comparisonDates(week, 1).prior;
       const baseline = alignedWeek ? weeks.get(alignedWeek) : undefined;
       const recent = Array.from({ length: 8 }, (_, i) => weeks.get(shiftDate(week, -i * 7)))
-        .filter((row): row is ResolvedMetric => !!row && isCompleteMetric(row));
+          .filter(
+            (row): row is ResolvedMetric =>
+              !!row &&
+              row.value !== null &&
+              ["complete", "verified", "partial"].includes(row.quality),
+          );
       points.push({
         week,
         value: actual?.value ?? null,
@@ -213,6 +218,11 @@ export function ministryAnalytics(
           ? recent.reduce((sum, row) => sum + row.value!, 0) / recent.length
           : null,
         average8RecordedWeeks: recent.length,
+          average8Quality: recent.length
+            ? recent.every(isCompleteMetric)
+              ? "complete"
+              : "partial"
+            : "missing",
         sourceAsOf: actual?.sourceAsOf ?? null,
         priorSourceAsOf: baseline?.sourceAsOf ?? null,
       });

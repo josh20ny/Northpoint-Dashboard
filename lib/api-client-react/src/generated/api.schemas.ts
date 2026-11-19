@@ -208,6 +208,15 @@ export const MinistryChartSeriesPeriod = {
   month: 'month',
 } as const;
 
+export type MinistryChartPointAverage8Quality = typeof MinistryChartPointAverage8Quality[keyof typeof MinistryChartPointAverage8Quality];
+
+
+export const MinistryChartPointAverage8Quality = {
+  complete: 'complete',
+  partial: 'partial',
+  missing: 'missing',
+} as const;
+
 export interface MinistryChartPoint {
   week: string;
   /** @nullable */
@@ -221,6 +230,7 @@ export interface MinistryChartPoint {
   /** @nullable */
   average8: number | null;
   average8RecordedWeeks: number;
+  average8Quality: MinistryChartPointAverage8Quality;
   /** @nullable */
   sourceAsOf: string | null;
   /** @nullable */
