@@ -114,3 +114,21 @@ complete scan took 3 hours 52 minutes.
 **How to apply:** Keep rate-limit-aware bounded batching and resumable progress,
 report actual freshness, and do not claim a short delta scan catches older
 corrections.
+
+An older Groups run may have no current normalized rows while its append-only
+observation ledger and raw PCO revisions still support exact reconstruction.
+Require a matching raw revision for every observation at or before the run’s
+finish time, preserve timestamp microseconds when comparing ingestion times, and
+rank published revisions by source as-of before publication time. Never backdate
+a later roster snapshot.
+
+**Why:** Replaying an older Groups run after a newer scan once produced an empty
+publication that masked a valid snapshot. Later inspection found all historical
+observations recoverable from raw records, but a JavaScript `Date` comparison
+lost sub-millisecond precision at the run boundary and incorrectly rejected
+some records.
+
+**How to apply:** Check observation/raw completeness before deciding history is
+unavailable; reject empty or incomplete replays; keep the reporting Sunday tied
+to the selected run; and ensure a delayed replay cannot replace a newer source
+observation.

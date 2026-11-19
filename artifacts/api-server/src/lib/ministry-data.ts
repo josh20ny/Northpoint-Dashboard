@@ -363,6 +363,92 @@ async function loadGivingSourceFacts(
   }
   return facts;
 }
+async function loadHistoricalGroupsFacts(
+  c: PoolClient,
+  account: string,
+  runId: string,
+  asOf: Date | string,
+): Promise<SourceFact[]> {
+  const availability = await c.query<{ observed: number; recoverable: number }>(
+    `SELECT count(*)::int AS observed,
+       count(*) FILTER (WHERE EXISTS(
+         SELECT 1 FROM raw_source_records r
+         WHERE r.provider='planning_center' AND r.account_ref=e.account_ref
+           AND r.object_type='groups:'||e.object_type AND r.external_id=e.external_id
+           AND r.ingested_at<=$3
+       ))::int AS recoverable
+     FROM pco_source_observations o
+     JOIN pco_source_entities e ON e.id=o.entity_id
+     WHERE o.run_id=$1 AND e.account_ref=$2 AND e.product='groups'`,
+    [runId, account, asOf],
+  );
+  const observed = availability.rows[0]?.observed ?? 0;
+  if (!observed)
+    throw new AccessError(409, "The selected Groups scan has no retained source observations");
+  if (observed > SOURCE_FACT_LIMIT)
+    throw new AccessError(409, "Historical Groups snapshot exceeds the safe publication limit");
+  if (availability.rows[0]?.recoverable !== observed)
+    throw new AccessError(409, "Historical Groups source revisions are incomplete");
+
+  const facts: SourceFact[] = [];
+  type HistoricalGroupSourceRow = {
+    object_type: string;
+    external_id: string;
+    payload_json: {
+      type: string;
+      id: string;
+      attributes?: SourceFact["attributes"];
+      relationships?: SourceFact["relationships"];
+    };
+  };
+  let cursor: { objectType: string; externalId: string } | null = null;
+  while (true) {
+    const pageResult: { rows: HistoricalGroupSourceRow[] } =
+      await c.query<HistoricalGroupSourceRow>(
+      `SELECT e.object_type,e.external_id,source.payload_json
+       FROM pco_source_observations o
+       JOIN pco_source_entities e ON e.id=o.entity_id
+       JOIN LATERAL (
+         SELECT r.payload_json FROM raw_source_records r
+         WHERE r.provider='planning_center' AND r.account_ref=e.account_ref
+           AND r.object_type='groups:'||e.object_type AND r.external_id=e.external_id
+           AND r.ingested_at<=$3
+         ORDER BY r.ingested_at DESC,r.id DESC LIMIT 1
+       ) source ON true
+       WHERE o.run_id=$1 AND e.account_ref=$2 AND e.product='groups'
+         AND (e.object_type,e.external_id)>($4::text,$5::text)
+       ORDER BY e.object_type,e.external_id LIMIT $6`,
+      [
+        runId,
+        account,
+        asOf,
+        cursor?.objectType ?? "",
+        cursor?.externalId ?? "",
+        SOURCE_FACT_BATCH_SIZE,
+      ],
+      );
+    if (!pageResult.rows.length) break;
+    facts.push(
+      ...pageResult.rows.map(({ object_type, external_id, payload_json: payload }) => {
+        if (payload.type !== object_type || payload.id !== external_id)
+          throw new AccessError(409, "Historical Groups source identity did not match its observation");
+        return {
+          type: payload.type,
+          id: payload.id,
+          attributes: payload.attributes ?? {},
+          relationships: payload.relationships ?? {},
+          sourceCollection: null,
+        };
+      }),
+    );
+    if (pageResult.rows.length < SOURCE_FACT_BATCH_SIZE) break;
+    const last: HistoricalGroupSourceRow = pageResult.rows[pageResult.rows.length - 1]!;
+    cursor = { objectType: last.object_type, externalId: last.external_id };
+  }
+  if (facts.length !== observed)
+    throw new AccessError(409, "Historical Groups snapshot could not be fully reconstructed");
+  return facts;
+}
 export async function readMinistryData(
   p: Principal,
   ministry: string,
@@ -396,8 +482,10 @@ export async function readMinistryData(
     const metricReadSql = `WITH revisions AS (
         SELECT v.*,p.source_kind,p.source_as_of,p.definition_version,p.created_at,
           p.coverage_start,p.coverage_end,
+          -- A replay of an older run must not outrank a newer source observation
+          -- just because the replay was published later.
           row_number() OVER (PARTITION BY v.measure,v.scope,v.period,v.week,v.unit,p.product,p.source_kind
-            ORDER BY p.created_at DESC,p.id DESC) AS revision
+            ORDER BY p.source_as_of DESC,p.created_at DESC,p.id DESC) AS revision
         FROM ministry_metric_values v JOIN ministry_publications p ON p.id=v.publication_id
         WHERE v.ministry=$1
           AND ($5::text[] IS NULL OR v.measure=ANY($5::text[]))
@@ -406,6 +494,13 @@ export async function readMinistryData(
           OR (v.period='month' AND v.week BETWEEN date_trunc('month',$2::date)::date AND date_trunc('month',$3::date)::date)
         )
           AND (p.source_kind<>'pco' OR p.account_ref=$4)
+          AND NOT (
+            p.product='groups'
+            AND EXISTS (
+              SELECT 1 FROM ministry_publication_evidence e
+              WHERE e.publication_id=p.id AND e.evidence->>'sourceRows'='0'
+            )
+          )
           AND (
             p.source_kind<>'pco'
             OR (
@@ -868,8 +963,11 @@ async function publish(
 export async function publishMinistryData(
   p: AdminActor,
   input: MinistryPublicationInput,
+  historicalGroupsRunId?: string,
 ): Promise<MinistryPublicationResult> {
   dates(input.start, input.end);
+  if (historicalGroupsRunId && input.product !== "groups")
+    throw new AccessError(400, "Historical source selection is only supported for Groups snapshots");
   return adminTransaction(p, async (c) => {
     const account = await c.query(
       "SELECT account_ref FROM pco_connections WHERE id='planning_center'",
@@ -883,10 +981,16 @@ export async function publishMinistryData(
           [input.product, accountRef],
         )
       : { rows: [] };
-    const result = await publishMinistryDataInTransaction(c, p, input);
+    const result = await publishMinistryDataInTransaction(
+      c,
+      p,
+      input,
+      historicalGroupsRunId,
+    );
     const prior = previous.rows[0];
     if (
       accountRef &&
+      !historicalGroupsRunId &&
       prior &&
       input.start <= prior.start &&
       input.end >= prior.end &&
@@ -910,6 +1014,7 @@ async function publishMinistryDataInTransaction(
   c: PoolClient,
   p: AdminActor,
   input: MinistryPublicationInput,
+  historicalGroupsRunId?: string,
 ): Promise<MinistryPublicationResult> {
   dates(input.start, input.end);
   const connection = await c.query(
@@ -917,15 +1022,29 @@ async function publishMinistryDataInTransaction(
   );
   const account = connection.rows[0]?.account_ref;
   if (!account) throw new AccessError(409, "No Planning Center organization");
-  const runs = await c.query(
-    `SELECT id,status,finished_at,coverage_start::text AS coverage_start
-     FROM pco_sync_runs WHERE account_ref=$1 AND product=$2
-     ORDER BY started_at DESC,id DESC LIMIT 1`,
-    [account, input.product],
-  );
+  const runs = historicalGroupsRunId
+    ? await c.query(
+        `SELECT id,status,finished_at,finished_at::text AS finished_at_exact,
+                coverage_start::text AS coverage_start
+         FROM pco_sync_runs WHERE account_ref=$1 AND product='groups' AND id=$2`,
+        [account, historicalGroupsRunId],
+      )
+    : await c.query(
+        `SELECT id,status,finished_at,finished_at::text AS finished_at_exact,
+                coverage_start::text AS coverage_start
+         FROM pco_sync_runs WHERE account_ref=$1 AND product=$2
+         ORDER BY started_at DESC,id DESC LIMIT 1`,
+        [account, input.product],
+      );
   const run = runs.rows[0];
   if (!run || run.status !== "complete" || !run.finished_at)
-    throw new AccessError(409, "Finish the latest source scan before publication");
+    throw new AccessError(409, "Finish the selected source scan before publication");
+  if (
+    historicalGroupsRunId &&
+    (input.start !== input.end ||
+      input.start !== reportingWeekEnding(new Date(run.finished_at)))
+  )
+    throw new AccessError(400, "A historical Groups snapshot must use its own reporting Sunday");
   const hasBackfill = !!(
     await c.query(
       `SELECT 1 FROM pco_sync_runs WHERE account_ref=$1 AND product=$2 AND mode='backfill' AND status='complete' LIMIT 1`,
@@ -1005,6 +1124,13 @@ async function publishMinistryDataInTransaction(
         error instanceof Error ? error.message : "Check-In source window could not be loaded",
       );
     }
+  } else if (historicalGroupsRunId) {
+    facts = await loadHistoricalGroupsFacts(
+      c,
+      account,
+      historicalGroupsRunId,
+      run.finished_at_exact,
+    );
   } else {
     if (input.product === "giving") {
       facts = await loadGivingSourceFacts(c, account, run.id, hasBackfill);
@@ -1067,6 +1193,8 @@ async function publishMinistryDataInTransaction(
       }
     }
   }
+  if (input.product === "groups" && facts.length === 0)
+    throw new AccessError(409, "The selected Groups scan has no retained source records");
   const checkInResolutions =
     input.product === "check_ins"
       ? await readCheckInResolutions(c, account)
@@ -1349,6 +1477,7 @@ async function publishMinistryDataInTransaction(
         groupMappings,
         givingPolicy,
         version: MINISTRY_DEFINITION_VERSION,
+        ...(historicalGroupsRunId ? { sourceReplay: "observations_and_raw_revisions" } : {}),
       }),
     ),
     asOf: new Date(run.finished_at),
@@ -1360,6 +1489,9 @@ async function publishMinistryDataInTransaction(
       mappingIds: mappings.map((m) => m.id),
       issues: compiled.issues,
       sourceRows: facts.length + groupFacts.length,
+      ...(historicalGroupsRunId
+        ? { sourceReplay: "observations_and_raw_revisions" }
+        : {}),
       ...(input.product === "check_ins"
         ? {
             checkInResolutions: {

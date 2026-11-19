@@ -6,6 +6,7 @@ import { digest } from "../artifacts/api-server/src/lib/planning-center-client";
 import { normalized } from "../artifacts/api-server/src/lib/planning-center-source";
 import type { SourceEntity } from "../artifacts/api-server/src/lib/planning-center-source";
 import { loadCheckInReviewDates } from "../artifacts/api-server/src/lib/ministry-checkin-review-dates";
+import { reportingWeekEnding } from "../artifacts/api-server/src/lib/reporting-calendar";
 
 describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
   "ministry storage and non-owner isolation (rollback only)",
@@ -20,12 +21,25 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       collection: string,
       product = "giving",
       sourceRun = runId,
+      ingestedAt?: string,
     ) {
       const rawId = randomUUID();
       await c.query(
-        `INSERT INTO raw_source_records(id,provider,account_ref,object_type,external_id,payload_json,payload_hash)
-        VALUES($1,'planning_center',$2,$3,$4,$5,$6)`,
-        [rawId, account, `${product}:${entity.type}`, entity.id, JSON.stringify(entity), digest(JSON.stringify(entity))],
+        ingestedAt
+          ? `INSERT INTO raw_source_records(
+               id,provider,account_ref,object_type,external_id,payload_json,payload_hash,ingested_at
+             ) VALUES($1,'planning_center',$2,$3,$4,$5,$6,$7::timestamptz)`
+          : `INSERT INTO raw_source_records(id,provider,account_ref,object_type,external_id,payload_json,payload_hash)
+             VALUES($1,'planning_center',$2,$3,$4,$5,$6)`,
+        [
+          rawId,
+          account,
+          `${product}:${entity.type}`,
+          entity.id,
+          JSON.stringify(entity),
+          digest(JSON.stringify(entity)),
+          ...(ingestedAt ? [ingestedAt] : []),
+        ],
       );
       await c.query(
         `INSERT INTO pco_source_entities(account_ref,product,object_type,external_id,raw_id,sync_run_id,observed_run_id,normalized)
@@ -242,6 +256,258 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       expect(
         history.metrics.find(
           (metric) => metric.measure === "group_count" && metric.week === "2026-11-22",
+        ),
+      ).toMatchObject({ value: 1, quality: "complete" });
+    });
+    it("does not let an empty Groups replay mask an earlier valid snapshot", async () => {
+      const earlierRun = randomUUID();
+      const emptyRun = randomUUID();
+      const groupId = `snapshot-group-${randomUUID()}`;
+      await c.query(
+        `INSERT INTO pco_sync_runs(id,account_ref,product,mode,status,queue,started_by,started_at,finished_at)
+         VALUES($1,$2,'groups','backfill','complete','[]',$3,'2026-11-13T22:00:00Z','2026-11-13T22:09:00Z')`,
+        [earlierRun, account, admin.userId],
+      );
+      await seedSource(
+        {
+          type: "Group",
+          id: groupId,
+          attributes: { archived_at: null },
+          relationships: {},
+        },
+        "/groups/v2/groups",
+        "groups",
+        earlierRun,
+      );
+      await repo.publishMinistryData(admin, {
+        product: "groups",
+        start: "2026-11-15",
+        end: "2026-11-15",
+      });
+
+      await c.query("SELECT set_config('np.user_id',$1,true)", [admin.userId]);
+      const emptyPublication = await c.query<{ id: string }>(
+        `INSERT INTO ministry_publications(
+           product,account_ref,source_key,source_kind,definition_version,source_as_of,
+           coverage_start,coverage_end,created_at
+         )
+         VALUES('groups',$1,$2,'pco','source-native-v9','2026-11-13T22:09:00Z',
+           '2026-11-15','2026-11-15',clock_timestamp())
+         RETURNING id`,
+        [account, digest(`empty-groups-${randomUUID()}`)],
+      );
+      await c.query(
+        `INSERT INTO ministry_publication_evidence(publication_id,evidence,created_by)
+         VALUES($1,$2,$3)`,
+        [
+          emptyPublication.rows[0]!.id,
+          JSON.stringify({ runId: randomUUID(), sourceRows: 0, issues: [] }),
+          admin.userId,
+        ],
+      );
+      await c.query(
+        `INSERT INTO ministry_metric_values(
+           publication_id,ministry,measure,scope,week,period,value,unit,quality,denominator,flags
+         )
+         VALUES($1,'connection','group_count','all','2026-11-15','week',NULL,'groups',
+           'missing',NULL,'["no_eligible_observations"]'::jsonb)`,
+        [emptyPublication.rows[0]!.id],
+      );
+
+      const history = await repo.readMinistryData(
+        admin,
+        "connection",
+        "2026-11-15",
+        "2026-11-15",
+      );
+      expect(
+        history.metrics.find(
+          (metric) => metric.measure === "group_count" && metric.week === "2026-11-15",
+        ),
+      ).toMatchObject({ value: 1, quality: "complete", source: "pco" });
+
+      await c.query(
+        `INSERT INTO pco_sync_runs(id,account_ref,product,mode,status,queue,started_by,started_at,finished_at)
+         VALUES($1,$2,'groups','current','complete','[]',$3,'2026-11-14T22:00:00Z','2026-11-14T22:09:00Z')`,
+        [emptyRun, account, admin.userId],
+      );
+      await expect(
+        repo.publishMinistryData(admin, {
+          product: "groups",
+          start: "2026-11-15",
+          end: "2026-11-15",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+    });
+    it("reconstructs a dated Groups snapshot from its raw PCO observations", async () => {
+      const historicalRun = randomUUID();
+      const laterRun = randomUUID();
+      const groupTypeId = `eligible-type-${randomUUID()}`;
+      const groupId = `snapshot-group-${randomUUID()}`;
+      const membershipId = `snapshot-membership-${randomUUID()}`;
+      const snapshotSunday = reportingWeekEnding(new Date(Date.now() + 60_000));
+      await c.query(
+        `INSERT INTO pco_sync_runs(id,account_ref,product,mode,status,queue,started_by,started_at,finished_at)
+         VALUES($1,$2,'groups','backfill','complete','[]',$3,now()-interval '2 minutes',
+           date_trunc('second',now())+interval '1 minute 999 microseconds')`,
+        [historicalRun, account, admin.userId],
+      );
+      await seedSource(
+        {
+          type: "GroupType",
+          id: groupTypeId,
+          attributes: { name: "Groups" },
+          relationships: {},
+        },
+        "/groups/v2/group_types",
+        "groups",
+        historicalRun,
+      );
+      const historicalFinishedAt = (
+        await c.query<{ finished_at: string }>(
+          "SELECT finished_at::text AS finished_at FROM pco_sync_runs WHERE id=$1",
+          [historicalRun],
+        )
+      ).rows[0]!.finished_at;
+      await seedSource(
+        {
+          type: "Group",
+          id: groupId,
+          attributes: { archived_at: null },
+          relationships: { group_type: { data: { type: "GroupType", id: groupTypeId } } },
+        },
+        "/groups/v2/groups",
+        "groups",
+        historicalRun,
+      );
+      await seedSource(
+        {
+          type: "Membership",
+          id: membershipId,
+          attributes: { role: "member", joined_at: "2026-11-08T00:00:00Z" },
+          relationships: {
+            group: { data: { type: "Group", id: groupId } },
+            person: { data: { type: "Person", id: "snapshot-person" } },
+          },
+        },
+        `/groups/v2/groups/${groupId}/memberships`,
+        "groups",
+        historicalRun,
+        historicalFinishedAt,
+      );
+      await c.query(
+        `INSERT INTO pco_source_observations(run_id,entity_id)
+         SELECT $1,id FROM pco_source_entities
+         WHERE account_ref=$2 AND product='groups' AND sync_run_id=$1`,
+        [historicalRun, account],
+      );
+      await repo.createMinistryMapping(admin, {
+        product: "groups",
+        objectType: "GroupType",
+        externalId: groupTypeId,
+        ministry: "connection",
+        measure: "group_attendance",
+        scope: "all",
+        effectiveFrom: "2026-11-01",
+        effectiveTo: null,
+        enabled: true,
+        note: "Synthetic approved Groups category",
+      });
+
+      await c.query(
+        `INSERT INTO pco_sync_runs(id,account_ref,product,mode,status,queue,started_by,started_at,finished_at)
+         VALUES($1,$2,'groups','current','complete','[]',$3,now()+interval '2 minutes',now()+interval '3 minutes')`,
+        [laterRun, account, admin.userId],
+      );
+      await c.query(
+        `INSERT INTO pco_source_observations(run_id,entity_id)
+         SELECT $1,id FROM pco_source_entities
+         WHERE account_ref=$2 AND product='groups' AND sync_run_id=$3`,
+        [laterRun, account, historicalRun],
+      );
+      await c.query(
+        `UPDATE pco_source_entities
+         SET observed_run_id=$1,
+             normalized=CASE WHEN object_type='Group'
+               THEN jsonb_set(normalized,'{attributes,archived_at}',to_jsonb('2026-11-16'::text),true)
+               ELSE normalized END
+         WHERE account_ref=$2 AND product='groups' AND sync_run_id=$3`,
+        [laterRun, account, historicalRun],
+      );
+      const later = (
+        await c.query<{ finished_at: Date }>(
+          "SELECT finished_at FROM pco_sync_runs WHERE id=$1",
+          [laterRun],
+        )
+      ).rows[0]!;
+      const mappingId = (
+        await c.query<{ id: string }>(
+          `SELECT id FROM ministry_source_mappings
+           WHERE account_ref=$1 AND product='groups' AND object_type='GroupType'
+             AND external_id=$2 AND measure='group_attendance' AND enabled
+           ORDER BY created_at DESC LIMIT 1`,
+          [account, groupTypeId],
+        )
+      ).rows[0]!.id;
+      await c.query("SELECT set_config('np.user_id',$1,true)", [admin.userId]);
+      const newerPublication = await c.query<{ id: string }>(
+        `INSERT INTO ministry_publications(
+           product,account_ref,source_key,source_kind,definition_version,source_as_of,
+           coverage_start,coverage_end,created_at
+         )
+         VALUES('groups',$1,$2,'pco','source-native-v9',$3,$4,$4,clock_timestamp())
+         RETURNING id`,
+        [account, digest(`newer-groups-${randomUUID()}`), later.finished_at, snapshotSunday],
+      );
+      await c.query(
+        `INSERT INTO ministry_publication_evidence(publication_id,evidence,created_by)
+         VALUES($1,$2,$3)`,
+        [
+          newerPublication.rows[0]!.id,
+          JSON.stringify({
+            runId: laterRun,
+            mappingIds: [mappingId],
+            issues: [],
+            sourceRows: 1,
+          }),
+          admin.userId,
+        ],
+      );
+      await c.query(
+        `INSERT INTO ministry_metric_values(
+           publication_id,ministry,measure,scope,week,period,value,unit,quality,denominator,flags
+         )
+         VALUES($1,'connection','group_attendance','all',$2,'week',212,'attendances',
+           'complete',NULL,'[]'::jsonb)`,
+        [newerPublication.rows[0]!.id, snapshotSunday],
+      );
+
+      const published = await repo.publishMinistryData(
+        admin,
+        { product: "groups", start: snapshotSunday, end: snapshotSunday },
+        historicalRun,
+      );
+      expect(published.reused).toBe(false);
+      const participant = await c.query(
+        `SELECT value::text,quality FROM ministry_metric_values
+         WHERE publication_id=$1 AND measure='group_participants' AND week=$2::date`,
+        [published.publicationId, snapshotSunday],
+      );
+      expect(participant.rows[0]).toMatchObject({ value: "1", quality: "complete" });
+      const history = await repo.readMinistryData(
+        admin,
+        "connection",
+        snapshotSunday,
+        snapshotSunday,
+      );
+      expect(
+        history.metrics.find(
+          (metric) => metric.measure === "group_attendance" && metric.week === snapshotSunday,
+        ),
+      ).toMatchObject({ value: 212, quality: "complete" });
+      expect(
+        history.metrics.find(
+          (metric) => metric.measure === "group_participants" && metric.week === snapshotSunday,
         ),
       ).toMatchObject({ value: 1, quality: "complete" });
     });
