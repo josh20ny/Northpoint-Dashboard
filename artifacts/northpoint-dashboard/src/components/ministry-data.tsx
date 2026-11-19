@@ -735,6 +735,13 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
       : "attendance";
   const week = reportingWeek ?? ws?.latestCompletedWeek;
   const series = ws?.charts.find((c) => c.measure === measure && c.scope === "all" && c.period === "week");
+  const actualWeeks = series?.points.filter((point) => point.value !== null).length ?? 0;
+  const hasAverage = series?.points.some((point) => point.average8 !== null) ?? false;
+  const chartLabel = actualWeeks === 1
+    ? `${name} has one recorded Sunday total; a trend is not yet available.`
+    : hasAverage
+      ? `${name} year-to-date actuals and rolling eight-week average.`
+      : `${name} year-to-date actuals; rolling average unavailable because values are incomplete.`;
   const metric = ws && week ? selectSundayTotal(ws.metrics, measure, week) : undefined;
   const compare = ws?.comparisons.find((c) => c.measure === measure && c.week === week && c.scope === (metric?.scope ?? "all"));
   const currentComplete = metric?.quality === "complete" && metric.value !== null;
@@ -761,12 +768,12 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
       : "No figures published for this Sunday.";
   return (
     <div className="relative min-h-[188px] rounded-lg border bg-background/60 p-4" data-testid={`card-ministry-summary-${slug}`}>
-      {series && <div className="absolute right-3 top-3 h-12 w-28" role="img" aria-label={`${name} year-to-date actuals and eight-week average`}>
+      {series && <div className="absolute right-3 top-3 h-12 w-28" role="img" aria-label={chartLabel} data-testid={`chart-summary-${slug}`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={series.points}>
             <XAxis dataKey="week" hide />
             <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, n) => [formatMetricValue(typeof v === "number" ? v : null, series.unit), n === "average8" ? "8-week average" : "Actual"]} />
-            <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} />
+            <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={actualWeeks === 1 ? { r: 2.5 } : false} connectNulls={false} />
             <Line dataKey="average8" stroke="hsl(var(--chart-3))" strokeWidth={1.5} dot={false} connectNulls={false} />
           </LineChart>
         </ResponsiveContainer>
