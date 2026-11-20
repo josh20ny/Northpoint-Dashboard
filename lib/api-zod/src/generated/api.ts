@@ -1398,6 +1398,790 @@ export const GetMeResponse = zod.object({
 })
 
 
+export const getScorecardsPathMinistryMax = 64;
+
+
+
+export const GetScorecardsParams = zod.object({
+  "ministry": zod.coerce.string().min(1).max(getScorecardsPathMinistryMax)
+})
+
+export const getScorecardsResponseOccurrencesItemServiceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getScorecardsResponseOccurrencesItemTemplatesItemEffectiveFromRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemTitleMax = 160;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsMax = 50;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsMax = 20;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemResponseCountMin = 0;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemQuestionsItemResponsesMin = 0;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemQuestionsItemDistributionItemCountMin = 0;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemQuestionsItemTextResponseCountMin = 0;
+
+export const getScorecardsResponseOccurrencesItemTemplatesItemMyResponseAnswersItemQuestionIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const getScorecardsResponseOccurrencesItemTemplatesItemMyResponseAnswersItemValueOneMax = 2000;
+
+export const getScorecardsResponseTrendsItemPointsItemServiceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getScorecardsResponseTrendsItemPointsItemResponseCountMin = 0;
+
+
+
+export const GetScorecardsResponse = zod.object({
+  "ministry": zod.string(),
+  "ministryName": zod.string(),
+  "occurrences": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "serviceDate": zod.string().regex(getScorecardsResponseOccurrencesItemServiceDateRegExp),
+  "startAt": zod.coerce.date(),
+  "timezone": zod.string(),
+  "planExternalId": zod.string().nullable(),
+  "planTitle": zod.string().nullable(),
+  "templates": zod.array(zod.object({
+  "templateId": zod.string().uuid(),
+  "name": zod.string(),
+  "versionId": zod.string().uuid(),
+  "version": zod.number().int(),
+  "effectiveFrom": zod.string().regex(getScorecardsResponseOccurrencesItemTemplatesItemEffectiveFromRegExp),
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemWeightMin).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemMinimumMin).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemMaximumMin).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsItemQuestionsMax)
+})).min(1).max(getScorecardsResponseOccurrencesItemTemplatesItemDefinitionSectionsMax)
+}),
+  "responseCount": zod.number().int().min(getScorecardsResponseOccurrencesItemTemplatesItemResponseCountMin),
+  "score": zod.number().nullable(),
+  "quality": zod.enum(['complete', 'partial', 'insufficient', 'missing']),
+  "questions": zod.array(zod.object({
+  "questionId": zod.string(),
+  "prompt": zod.string(),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "responses": zod.number().int().min(getScorecardsResponseOccurrencesItemTemplatesItemQuestionsItemResponsesMin),
+  "average": zod.number().nullable(),
+  "distribution": zod.array(zod.object({
+  "value": zod.union([zod.string(),zod.number(),zod.boolean()]),
+  "label": zod.string(),
+  "count": zod.number().int().min(getScorecardsResponseOccurrencesItemTemplatesItemQuestionsItemDistributionItemCountMin)
+})),
+  "textResponseCount": zod.number().int().min(getScorecardsResponseOccurrencesItemTemplatesItemQuestionsItemTextResponseCountMin),
+  "missingPolicy": zod.enum(['exclude', 'require_complete'])
+})),
+  "myResponse": zod.object({
+  "id": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string().regex(getScorecardsResponseOccurrencesItemTemplatesItemMyResponseAnswersItemQuestionIdRegExp),
+  "value": zod.union([zod.string().max(getScorecardsResponseOccurrencesItemTemplatesItemMyResponseAnswersItemValueOneMax),zod.number(),zod.boolean()])
+}))
+}).nullable()
+}))
+})),
+  "trends": zod.array(zod.object({
+  "templateId": zod.string().uuid(),
+  "templateName": zod.string(),
+  "versionId": zod.string().uuid(),
+  "version": zod.number().int(),
+  "questionId": zod.string(),
+  "prompt": zod.string(),
+  "points": zod.array(zod.object({
+  "occurrenceId": zod.string().uuid(),
+  "serviceDate": zod.string().regex(getScorecardsResponseTrendsItemPointsItemServiceDateRegExp),
+  "responseCount": zod.number().int().min(getScorecardsResponseTrendsItemPointsItemResponseCountMin),
+  "average": zod.number().nullable(),
+  "quality": zod.enum(['complete', 'partial', 'insufficient', 'missing'])
+}))
+})),
+  "asOf": zod.coerce.date()
+})
+
+
+export const createScorecardResponseBodyAnswersItemQuestionIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardResponseBodyAnswersItemValueOneMax = 2000;
+
+export const createScorecardResponseBodyAnswersMax = 100;
+
+
+
+export const CreateScorecardResponseBody = zod.object({
+  "templateVersionId": zod.string().uuid(),
+  "occurrenceId": zod.string().uuid(),
+  "supersedesId": zod.string().uuid().nullish(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string().regex(createScorecardResponseBodyAnswersItemQuestionIdRegExp),
+  "value": zod.union([zod.string().max(createScorecardResponseBodyAnswersItemValueOneMax),zod.number(),zod.boolean()])
+})).max(createScorecardResponseBodyAnswersMax)
+})
+
+export const CreateScorecardResponseResponse = zod.object({
+  "id": zod.string().uuid(),
+  "templateVersionId": zod.string().uuid(),
+  "occurrenceId": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "supersedesId": zod.string().uuid().nullable()
+})
+
+
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemEffectiveFromRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemTitleMax = 160;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsMax = 50;
+
+export const getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsMax = 20;
+
+
+
+
+export const GetAdminScorecardsResponse = zod.object({
+  "templates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "ministry": zod.string(),
+  "ministryName": zod.string(),
+  "name": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "versions": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(getAdminScorecardsResponseTemplatesItemVersionsItemEffectiveFromRegExp).nullable(),
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemWeightMin).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemMinimumMin).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemMaximumMin).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsItemQuestionsMax)
+})).min(1).max(getAdminScorecardsResponseTemplatesItemVersionsItemDefinitionSectionsMax)
+}),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+}))
+})),
+  "legacyCandidates": zod.array(zod.object({
+  "source": zod.string(),
+  "sheet": zod.string(),
+  "fields": zod.array(zod.string()),
+  "status": zod.enum(['needs_owner_review']),
+  "note": zod.string()
+})),
+  "auditEvents": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "actor": zod.string(),
+  "action": zod.string(),
+  "targetId": zod.string().nullable(),
+  "outcome": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "recentSources": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "templateVersionId": zod.string().uuid(),
+  "occurrenceId": zod.string().uuid(),
+  "sourceKind": zod.enum(['manual', 'sheet']),
+  "sourceName": zod.string().nullable(),
+  "sourceHash": zod.string().nullable(),
+  "responseCount": zod.number().int().min(1),
+  "sourceRefs": zod.array(zod.string()),
+  "submittedBy": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "asOf": zod.coerce.date()
+})
+
+
+export const createScorecardTemplateBodyMinistryMax = 64;
+
+export const createScorecardTemplateBodyNameMin = 2;
+export const createScorecardTemplateBodyNameMax = 120;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardTemplateBodyDefinitionSectionsItemTitleMax = 160;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const createScorecardTemplateBodyDefinitionSectionsItemQuestionsMax = 50;
+
+export const createScorecardTemplateBodyDefinitionSectionsMax = 20;
+
+
+
+export const CreateScorecardTemplateBody = zod.object({
+  "ministry": zod.string().min(1).max(createScorecardTemplateBodyMinistryMax),
+  "name": zod.string().min(createScorecardTemplateBodyNameMin).max(createScorecardTemplateBodyNameMax),
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(createScorecardTemplateBodyDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(createScorecardTemplateBodyDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemWeightMin).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemMinimumMin).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemMaximumMin).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(createScorecardTemplateBodyDefinitionSectionsItemQuestionsMax)
+})).min(1).max(createScorecardTemplateBodyDefinitionSectionsMax)
+})
+})
+
+
+export const createScorecardTemplateResponseVersionsItemEffectiveFromRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemTitleMax = 160;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsMax = 50;
+
+export const createScorecardTemplateResponseVersionsItemDefinitionSectionsMax = 20;
+
+
+
+export const CreateScorecardTemplateResponse = zod.object({
+  "id": zod.string().uuid(),
+  "ministry": zod.string(),
+  "ministryName": zod.string(),
+  "name": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "archivedAt": zod.coerce.date().nullable(),
+  "versions": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(createScorecardTemplateResponseVersionsItemEffectiveFromRegExp).nullable(),
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemWeightMin).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemMinimumMin).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemMaximumMin).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsItemQuestionsMax)
+})).min(1).max(createScorecardTemplateResponseVersionsItemDefinitionSectionsMax)
+}),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+}))
+})
+
+
+export const CreateScorecardDraftParams = zod.object({
+  "templateId": zod.coerce.string().uuid()
+})
+
+export const createScorecardDraftBodyDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardDraftBodyDefinitionSectionsItemTitleMax = 160;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const createScorecardDraftBodyDefinitionSectionsItemQuestionsMax = 50;
+
+export const createScorecardDraftBodyDefinitionSectionsMax = 20;
+
+
+
+export const CreateScorecardDraftBody = zod.object({
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(createScorecardDraftBodyDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(createScorecardDraftBodyDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemWeightMin).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemMinimumMin).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemMaximumMin).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(createScorecardDraftBodyDefinitionSectionsItemQuestionsMax)
+})).min(1).max(createScorecardDraftBodyDefinitionSectionsMax)
+})
+})
+
+
+export const createScorecardDraftResponseEffectiveFromRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const createScorecardDraftResponseDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardDraftResponseDefinitionSectionsItemTitleMax = 160;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const createScorecardDraftResponseDefinitionSectionsItemQuestionsMax = 50;
+
+export const createScorecardDraftResponseDefinitionSectionsMax = 20;
+
+
+
+export const CreateScorecardDraftResponse = zod.object({
+  "id": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(createScorecardDraftResponseEffectiveFromRegExp).nullable(),
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(createScorecardDraftResponseDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(createScorecardDraftResponseDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemWeightMin).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemMinimumMin).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemMaximumMin).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(createScorecardDraftResponseDefinitionSectionsItemQuestionsMax)
+})).min(1).max(createScorecardDraftResponseDefinitionSectionsMax)
+}),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+})
+
+
+export const UpdateScorecardVersionParams = zod.object({
+  "versionId": zod.coerce.string().uuid()
+})
+
+export const updateScorecardVersionBodyDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const updateScorecardVersionBodyDefinitionSectionsItemTitleMax = 160;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const updateScorecardVersionBodyDefinitionSectionsItemQuestionsMax = 50;
+
+export const updateScorecardVersionBodyDefinitionSectionsMax = 20;
+
+
+
+export const UpdateScorecardVersionBody = zod.object({
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(updateScorecardVersionBodyDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(updateScorecardVersionBodyDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemWeightMin).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemMinimumMin).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemMaximumMin).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(updateScorecardVersionBodyDefinitionSectionsItemQuestionsMax)
+})).min(1).max(updateScorecardVersionBodyDefinitionSectionsMax)
+})
+})
+
+
+export const updateScorecardVersionResponseEffectiveFromRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateScorecardVersionResponseDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const updateScorecardVersionResponseDefinitionSectionsItemTitleMax = 160;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const updateScorecardVersionResponseDefinitionSectionsItemQuestionsMax = 50;
+
+export const updateScorecardVersionResponseDefinitionSectionsMax = 20;
+
+
+
+export const UpdateScorecardVersionResponse = zod.object({
+  "id": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(updateScorecardVersionResponseEffectiveFromRegExp).nullable(),
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(updateScorecardVersionResponseDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(updateScorecardVersionResponseDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemWeightMin).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemMinimumMin).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemMaximumMin).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(updateScorecardVersionResponseDefinitionSectionsItemQuestionsMax)
+})).min(1).max(updateScorecardVersionResponseDefinitionSectionsMax)
+}),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+})
+
+
+export const PublishScorecardVersionParams = zod.object({
+  "versionId": zod.coerce.string().uuid()
+})
+
+export const publishScorecardVersionBodyEffectiveFromRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const publishScorecardVersionBodyPublishNoteMin = 3;
+export const publishScorecardVersionBodyPublishNoteMax = 1000;
+
+
+
+export const PublishScorecardVersionBody = zod.object({
+  "effectiveFrom": zod.string().regex(publishScorecardVersionBodyEffectiveFromRegExp),
+  "publishNote": zod.string().min(publishScorecardVersionBodyPublishNoteMin).max(publishScorecardVersionBodyPublishNoteMax)
+})
+
+
+export const publishScorecardVersionResponseEffectiveFromRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const publishScorecardVersionResponseDefinitionSectionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const publishScorecardVersionResponseDefinitionSectionsItemTitleMax = 160;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemPromptMax = 300;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemWeightMin = 0;
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemWeightMax = 100;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemMinimumMin = 0;
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemMinimumMax = 100;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemMaximumMin = 0;
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemMaximumMax = 100;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemValueMax = 80;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemLabelMax = 120;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin = 0;
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax = 100;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesMax = 20;
+
+export const publishScorecardVersionResponseDefinitionSectionsItemQuestionsMax = 50;
+
+export const publishScorecardVersionResponseDefinitionSectionsMax = 20;
+
+
+
+export const PublishScorecardVersionResponse = zod.object({
+  "id": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(publishScorecardVersionResponseEffectiveFromRegExp).nullable(),
+  "definition": zod.object({
+  "evidenceMode": zod.enum(['manual', 'sheet']),
+  "sections": zod.array(zod.object({
+  "id": zod.string().regex(publishScorecardVersionResponseDefinitionSectionsItemIdRegExp),
+  "title": zod.string().min(1).max(publishScorecardVersionResponseDefinitionSectionsItemTitleMax),
+  "questions": zod.array(zod.object({
+  "id": zod.string().regex(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemIdRegExp),
+  "prompt": zod.string().min(1).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemPromptMax),
+  "responseType": zod.enum(['scale', 'choice', 'text', 'boolean']),
+  "required": zod.boolean(),
+  "missingPolicy": zod.enum(['exclude', 'require_complete']),
+  "weight": zod.number().min(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemWeightMin).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemWeightMax).nullable(),
+  "minimum": zod.number().min(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemMinimumMin).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemMinimumMax).nullable(),
+  "maximum": zod.number().min(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemMaximumMin).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemMaximumMax).nullable(),
+  "choices": zod.array(zod.object({
+  "value": zod.string().min(1).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemValueMax),
+  "label": zod.string().min(1).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemLabelMax),
+  "scoreValue": zod.number().min(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMin).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesItemScoreValueMax).nullable()
+})).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsItemChoicesMax)
+})).min(1).max(publishScorecardVersionResponseDefinitionSectionsItemQuestionsMax)
+})).min(1).max(publishScorecardVersionResponseDefinitionSectionsMax)
+}),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+})
+
+
+export const importScorecardSheetBodySourceNameMax = 160;
+
+export const importScorecardSheetBodySourceHashRegExp = new RegExp('^[a-f0-9]{64}$');
+export const importScorecardSheetBodyResponseCountMax = 100000;
+
+export const importScorecardSheetBodyAnswersItemQuestionIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const importScorecardSheetBodyAnswersItemDistributionItemValueOneMax = 2000;
+
+export const importScorecardSheetBodyAnswersItemDistributionItemCountMax = 100000;
+
+export const importScorecardSheetBodyAnswersItemDistributionItemSourceRefRegExp = new RegExp('^row:[1-9][0-9]{0,5}$');
+export const importScorecardSheetBodyAnswersItemDistributionMax = 10000;
+
+export const importScorecardSheetBodyAnswersMax = 100;
+
+
+
+export const ImportScorecardSheetBody = zod.object({
+  "templateVersionId": zod.string().uuid(),
+  "occurrenceId": zod.string().uuid(),
+  "supersedesId": zod.string().uuid().nullish(),
+  "sourceName": zod.string().min(1).max(importScorecardSheetBodySourceNameMax),
+  "sourceHash": zod.string().regex(importScorecardSheetBodySourceHashRegExp),
+  "responseCount": zod.number().int().min(1).max(importScorecardSheetBodyResponseCountMax),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string().regex(importScorecardSheetBodyAnswersItemQuestionIdRegExp),
+  "distribution": zod.array(zod.object({
+  "value": zod.union([zod.string().max(importScorecardSheetBodyAnswersItemDistributionItemValueOneMax),zod.number(),zod.boolean()]),
+  "count": zod.number().int().min(1).max(importScorecardSheetBodyAnswersItemDistributionItemCountMax),
+  "sourceRef": zod.string().regex(importScorecardSheetBodyAnswersItemDistributionItemSourceRefRegExp)
+})).min(1).max(importScorecardSheetBodyAnswersItemDistributionMax)
+})).min(1).max(importScorecardSheetBodyAnswersMax)
+})
+
+export const ImportScorecardSheetResponse = zod.object({
+  "id": zod.string().uuid(),
+  "templateVersionId": zod.string().uuid(),
+  "occurrenceId": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "supersedesId": zod.string().uuid().nullable()
+})
+
+
 export const getAdminWorkspaceQueryPageDefault = 1;
 export const getAdminWorkspaceQueryPageMax = 10000;
 

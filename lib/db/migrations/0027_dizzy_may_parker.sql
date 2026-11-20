@@ -1,0 +1,1 @@
+ALTER TABLE "scorecard_template_versions" ADD CONSTRAINT "scorecard_template_evidence_mode" CHECK ("scorecard_template_versions"."definition"->>'evidenceMode' IN ('manual','sheet'));

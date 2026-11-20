@@ -30,3 +30,4 @@ export * from "./attendance";
 export * from "./workbook-authority";
 export * from "./ministry-data";
 export * from "./giving-policy";
+export * from "./scorecards";

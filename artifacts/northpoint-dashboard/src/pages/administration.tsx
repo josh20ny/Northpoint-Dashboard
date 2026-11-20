@@ -75,6 +75,7 @@ export default function Administration() {
         title="Administration"
         description="Access, Sunday Check-In review and the administrative activity log."
         actions={<>
+          <Link href="/administration/scorecards" className="inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-[13px] font-medium hover:bg-secondary" data-testid="link-admin-scorecards"><ClipboardList className="h-3.5 w-3.5" aria-hidden /> Scorecards</Link>
           <Link href="/administration/integrations" className="inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-[13px] font-medium hover:bg-secondary" data-testid="link-admin-integrations"><Plug className="h-3.5 w-3.5" aria-hidden /> Integrations</Link>
           <Link href="/administration/imports" className="inline-flex h-9 items-center rounded-lg border bg-card px-3 text-[13px] font-medium hover:bg-secondary" data-testid="link-admin-imports">Legacy imports</Link>
           <RefreshButton busy={q.isFetching} onClick={() => void q.refetch()} />

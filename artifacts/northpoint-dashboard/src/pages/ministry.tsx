@@ -10,6 +10,7 @@ import { MinistryHealthSection } from "@/components/ministry-health-section";
 import { GivingHealth, GivingPolicyForm } from "@/components/giving-admin";
 import { isDataMinistry } from "@/lib/ministry-data";
 import { useAuth } from "@workspace/replit-auth-web";
+import ScorecardHistory from "@/components/scorecard-history";
 
 const FUTURE = [
   [
@@ -26,8 +27,14 @@ const SPD_PENDING = [
     "Capacity and attendance distribution by service, using the relevant dated capacity.",
   ],
   ["Volunteers and service plans", "Serving and programming data associated with each service."],
-  ["Service scorecards", "Welcome, Music, Vision, Message, Production and Walk Away scores."],
 ];
+const SCORECARD_MINISTRIES = new Set([
+  "service-programming",
+  "waumba-land",
+  "upstreet",
+  "transit",
+  "insideout",
+]);
 
 export default function Ministry() {
   const { slug } = useParams<{ slug: string }>();
@@ -147,6 +154,7 @@ export default function Ministry() {
           )}
         </>
       )}
+      {slug && SCORECARD_MINISTRIES.has(slug) && <ScorecardHistory ministry={slug} />}
       {!isDataMinistry(slug) && slug !== "service-programming" && (
         <>
           <Panel

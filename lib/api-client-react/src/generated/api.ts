@@ -88,6 +88,16 @@ import type {
   PlanningCenterWorkspace,
   PlanningDocument,
   Readiness,
+  ScorecardAdminWorkspace,
+  ScorecardDraftInput,
+  ScorecardPublishInput,
+  ScorecardResponseCreated,
+  ScorecardResponseInput,
+  ScorecardSheetImportInput,
+  ScorecardTemplate,
+  ScorecardTemplateInput,
+  ScorecardTemplateVersion,
+  ScorecardWorkspace,
   ServiceInput,
   UploadWorkbookParams,
   WeekReviewInput,
@@ -4305,6 +4315,691 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Err
 
 
 
+
+export const getGetScorecardsUrl = (ministry: string,) => {
+
+
+
+
+  return `/api/v1/scorecards/${ministry}`
+}
+
+export const getScorecards = async (ministry: string, options?: Parameters<typeof customFetch>[1]): Promise<ScorecardWorkspace> => {
+
+  return customFetch<ScorecardWorkspace>(getGetScorecardsUrl(ministry),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetScorecardsQueryKey = (ministry: string,) => {
+    return [
+    `/api/v1/scorecards/${ministry}`
+    ] as const;
+    }
+
+
+export const getGetScorecardsQueryOptions = <TData = Awaited<ReturnType<typeof getScorecards>>, TError = ErrorType<void>>(ministry: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScorecards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetScorecardsQueryKey(ministry);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getScorecards>>> = ({ signal }) => getScorecards(ministry, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ministry !== null && ministry !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getScorecards>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetScorecardsQueryResult = NonNullable<Awaited<ReturnType<typeof getScorecards>>>
+export type GetScorecardsQueryError = ErrorType<void>
+
+
+export function useGetScorecards<TData = Awaited<ReturnType<typeof getScorecards>>, TError = ErrorType<void>>(
+ ministry: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScorecards>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getScorecards>>,
+          TError,
+          Awaited<ReturnType<typeof getScorecards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetScorecards<TData = Awaited<ReturnType<typeof getScorecards>>, TError = ErrorType<void>>(
+ ministry: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScorecards>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getScorecards>>,
+          TError,
+          Awaited<ReturnType<typeof getScorecards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetScorecards<TData = Awaited<ReturnType<typeof getScorecards>>, TError = ErrorType<void>>(
+ ministry: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScorecards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetScorecards<TData = Awaited<ReturnType<typeof getScorecards>>, TError = ErrorType<void>>(
+ ministry: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScorecards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetScorecardsQueryOptions(ministry,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateScorecardResponseUrl = () => {
+
+
+
+
+  return `/api/v1/scorecard-responses`
+}
+
+export const createScorecardResponse = async (scorecardResponseInput: ScorecardResponseInput, options?: Parameters<typeof customFetch>[1]): Promise<ScorecardResponseCreated> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ScorecardResponseCreated>(getCreateScorecardResponseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(scorecardResponseInput)
+  }
+);}
+
+
+
+
+
+export const getCreateScorecardResponseMutationKey = () => ['createScorecardResponse'] as const;
+
+export const getCreateScorecardResponseMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createScorecardResponse>>, TError,CreateScorecardResponseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createScorecardResponse>>, TError,CreateScorecardResponseMutationVariables, TContext> => {
+
+const mutationKey = getCreateScorecardResponseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createScorecardResponse>>, CreateScorecardResponseMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createScorecardResponse(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateScorecardResponseMutationResult = NonNullable<Awaited<ReturnType<typeof createScorecardResponse>>>
+    export type CreateScorecardResponseMutationBody = BodyType<ScorecardResponseInput>
+    export type CreateScorecardResponseMutationError = ErrorType<void>
+    export type CreateScorecardResponseMutationVariables = {data: BodyType<ScorecardResponseInput>}
+
+    export const useCreateScorecardResponse = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createScorecardResponse>>, TError,CreateScorecardResponseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createScorecardResponse>>,
+        TError,
+        CreateScorecardResponseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateScorecardResponseMutationOptions(options), queryClient);
+    }
+
+export const getGetAdminScorecardsUrl = () => {
+
+
+
+
+  return `/api/v1/admin/scorecards`
+}
+
+export const getAdminScorecards = async ( options?: Parameters<typeof customFetch>[1]): Promise<ScorecardAdminWorkspace> => {
+
+  return customFetch<ScorecardAdminWorkspace>(getGetAdminScorecardsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminScorecardsQueryKey = () => {
+    return [
+    `/api/v1/admin/scorecards`
+    ] as const;
+    }
+
+
+export const getGetAdminScorecardsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminScorecards>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminScorecardsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminScorecards>>> = ({ signal }) => getAdminScorecards({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecards>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminScorecardsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminScorecards>>>
+export type GetAdminScorecardsQueryError = ErrorType<void>
+
+
+export function useGetAdminScorecards<TData = Awaited<ReturnType<typeof getAdminScorecards>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecards>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminScorecards>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminScorecards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminScorecards<TData = Awaited<ReturnType<typeof getAdminScorecards>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecards>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminScorecards>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminScorecards>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminScorecards<TData = Awaited<ReturnType<typeof getAdminScorecards>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminScorecards<TData = Awaited<ReturnType<typeof getAdminScorecards>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecards>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminScorecardsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateScorecardTemplateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/scorecards`
+}
+
+export const createScorecardTemplate = async (scorecardTemplateInput: ScorecardTemplateInput, options?: Parameters<typeof customFetch>[1]): Promise<ScorecardTemplate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ScorecardTemplate>(getCreateScorecardTemplateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(scorecardTemplateInput)
+  }
+);}
+
+
+
+
+
+export const getCreateScorecardTemplateMutationKey = () => ['createScorecardTemplate'] as const;
+
+export const getCreateScorecardTemplateMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createScorecardTemplate>>, TError,CreateScorecardTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createScorecardTemplate>>, TError,CreateScorecardTemplateMutationVariables, TContext> => {
+
+const mutationKey = getCreateScorecardTemplateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createScorecardTemplate>>, CreateScorecardTemplateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createScorecardTemplate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateScorecardTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof createScorecardTemplate>>>
+    export type CreateScorecardTemplateMutationBody = BodyType<ScorecardTemplateInput>
+    export type CreateScorecardTemplateMutationError = ErrorType<void>
+    export type CreateScorecardTemplateMutationVariables = {data: BodyType<ScorecardTemplateInput>}
+
+    export const useCreateScorecardTemplate = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createScorecardTemplate>>, TError,CreateScorecardTemplateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createScorecardTemplate>>,
+        TError,
+        CreateScorecardTemplateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateScorecardTemplateMutationOptions(options), queryClient);
+    }
+
+export const getCreateScorecardDraftUrl = (templateId: string,) => {
+
+
+
+
+  return `/api/v1/admin/scorecards/${templateId}/drafts`
+}
+
+export const createScorecardDraft = async (templateId: string,
+    scorecardDraftInput: ScorecardDraftInput, options?: Parameters<typeof customFetch>[1]): Promise<ScorecardTemplateVersion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ScorecardTemplateVersion>(getCreateScorecardDraftUrl(templateId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(scorecardDraftInput)
+  }
+);}
+
+
+
+
+
+export const getCreateScorecardDraftMutationKey = () => ['createScorecardDraft'] as const;
+
+export const getCreateScorecardDraftMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createScorecardDraft>>, TError,CreateScorecardDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createScorecardDraft>>, TError,CreateScorecardDraftMutationVariables, TContext> => {
+
+const mutationKey = getCreateScorecardDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createScorecardDraft>>, CreateScorecardDraftMutationVariables> = (props) => {
+          const {templateId,data} = props ?? {};
+
+          return  createScorecardDraft(templateId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateScorecardDraftMutationResult = NonNullable<Awaited<ReturnType<typeof createScorecardDraft>>>
+    export type CreateScorecardDraftMutationBody = BodyType<ScorecardDraftInput>
+    export type CreateScorecardDraftMutationError = ErrorType<void>
+    export type CreateScorecardDraftMutationVariables = {templateId: string;data: BodyType<ScorecardDraftInput>}
+
+    export const useCreateScorecardDraft = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createScorecardDraft>>, TError,CreateScorecardDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createScorecardDraft>>,
+        TError,
+        CreateScorecardDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateScorecardDraftMutationOptions(options), queryClient);
+    }
+
+export const getUpdateScorecardVersionUrl = (versionId: string,) => {
+
+
+
+
+  return `/api/v1/admin/scorecard-versions/${versionId}`
+}
+
+export const updateScorecardVersion = async (versionId: string,
+    scorecardDraftInput: ScorecardDraftInput, options?: Parameters<typeof customFetch>[1]): Promise<ScorecardTemplateVersion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ScorecardTemplateVersion>(getUpdateScorecardVersionUrl(versionId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(scorecardDraftInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateScorecardVersionMutationKey = () => ['updateScorecardVersion'] as const;
+
+export const getUpdateScorecardVersionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateScorecardVersion>>, TError,UpdateScorecardVersionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateScorecardVersion>>, TError,UpdateScorecardVersionMutationVariables, TContext> => {
+
+const mutationKey = getUpdateScorecardVersionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateScorecardVersion>>, UpdateScorecardVersionMutationVariables> = (props) => {
+          const {versionId,data} = props ?? {};
+
+          return  updateScorecardVersion(versionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateScorecardVersionMutationResult = NonNullable<Awaited<ReturnType<typeof updateScorecardVersion>>>
+    export type UpdateScorecardVersionMutationBody = BodyType<ScorecardDraftInput>
+    export type UpdateScorecardVersionMutationError = ErrorType<void>
+    export type UpdateScorecardVersionMutationVariables = {versionId: string;data: BodyType<ScorecardDraftInput>}
+
+    export const useUpdateScorecardVersion = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateScorecardVersion>>, TError,UpdateScorecardVersionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateScorecardVersion>>,
+        TError,
+        UpdateScorecardVersionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateScorecardVersionMutationOptions(options), queryClient);
+    }
+
+export const getPublishScorecardVersionUrl = (versionId: string,) => {
+
+
+
+
+  return `/api/v1/admin/scorecard-versions/${versionId}/publish`
+}
+
+export const publishScorecardVersion = async (versionId: string,
+    scorecardPublishInput: ScorecardPublishInput, options?: Parameters<typeof customFetch>[1]): Promise<ScorecardTemplateVersion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ScorecardTemplateVersion>(getPublishScorecardVersionUrl(versionId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(scorecardPublishInput)
+  }
+);}
+
+
+
+
+
+export const getPublishScorecardVersionMutationKey = () => ['publishScorecardVersion'] as const;
+
+export const getPublishScorecardVersionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishScorecardVersion>>, TError,PublishScorecardVersionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishScorecardVersion>>, TError,PublishScorecardVersionMutationVariables, TContext> => {
+
+const mutationKey = getPublishScorecardVersionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishScorecardVersion>>, PublishScorecardVersionMutationVariables> = (props) => {
+          const {versionId,data} = props ?? {};
+
+          return  publishScorecardVersion(versionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishScorecardVersionMutationResult = NonNullable<Awaited<ReturnType<typeof publishScorecardVersion>>>
+    export type PublishScorecardVersionMutationBody = BodyType<ScorecardPublishInput>
+    export type PublishScorecardVersionMutationError = ErrorType<void>
+    export type PublishScorecardVersionMutationVariables = {versionId: string;data: BodyType<ScorecardPublishInput>}
+
+    export const usePublishScorecardVersion = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishScorecardVersion>>, TError,PublishScorecardVersionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishScorecardVersion>>,
+        TError,
+        PublishScorecardVersionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishScorecardVersionMutationOptions(options), queryClient);
+    }
+
+export const getImportScorecardSheetUrl = () => {
+
+
+
+
+  return `/api/v1/admin/scorecard-imports`
+}
+
+export const importScorecardSheet = async (scorecardSheetImportInput: ScorecardSheetImportInput, options?: Parameters<typeof customFetch>[1]): Promise<ScorecardResponseCreated> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ScorecardResponseCreated>(getImportScorecardSheetUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(scorecardSheetImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportScorecardSheetMutationKey = () => ['importScorecardSheet'] as const;
+
+export const getImportScorecardSheetMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importScorecardSheet>>, TError,ImportScorecardSheetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importScorecardSheet>>, TError,ImportScorecardSheetMutationVariables, TContext> => {
+
+const mutationKey = getImportScorecardSheetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importScorecardSheet>>, ImportScorecardSheetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importScorecardSheet(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportScorecardSheetMutationResult = NonNullable<Awaited<ReturnType<typeof importScorecardSheet>>>
+    export type ImportScorecardSheetMutationBody = BodyType<ScorecardSheetImportInput>
+    export type ImportScorecardSheetMutationError = ErrorType<void>
+    export type ImportScorecardSheetMutationVariables = {data: BodyType<ScorecardSheetImportInput>}
+
+    export const useImportScorecardSheet = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importScorecardSheet>>, TError,ImportScorecardSheetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importScorecardSheet>>,
+        TError,
+        ImportScorecardSheetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportScorecardSheetMutationOptions(options), queryClient);
+    }
 
 export const getGetAdminWorkspaceUrl = (params?: GetAdminWorkspaceParams,) => {
   const normalizedParams = new URLSearchParams();

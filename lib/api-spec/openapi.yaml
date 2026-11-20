@@ -570,6 +570,154 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthUser"
         "401": { description: Sign-in required }
+  /v1/scorecards/{ministry}:
+    get:
+      operationId: getScorecards
+      parameters:
+        - in: path
+          name: ministry
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        "200":
+          description: Published scorecard versions, dated service occurrences, safe summaries, and the signed-in user's own response
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardWorkspace" }
+        "401": { description: Sign-in required }
+        "403": { description: Staff access required }
+        "404": { description: Ministry not found }
+  /v1/scorecard-responses:
+    post:
+      operationId: createScorecardResponse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScorecardResponseInput" }
+      responses:
+        "201":
+          description: Manual scorecard response recorded with its published template version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardResponseCreated" }
+        "400": { description: Invalid response or question value }
+        "401": { description: Sign-in required }
+        "403": { description: Staff access and CSRF required }
+        "404": { description: Published version or service occurrence not found }
+        "409": { description: Response version changed or correction is no longer current }
+  /v1/admin/scorecards:
+    get:
+      operationId: getAdminScorecards
+      responses:
+        "200":
+          description: Admin template versions and unreviewed legacy source candidates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardAdminWorkspace" }
+        "401": { description: Sign-in required }
+        "403": { description: Admin required }
+    post:
+      operationId: createScorecardTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScorecardTemplateInput" }
+      responses:
+        "201":
+          description: New scorecard template and first draft version created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardTemplate" }
+        "400": { description: Invalid template definition }
+        "403": { description: Admin and CSRF required }
+  /v1/admin/scorecards/{templateId}/drafts:
+    post:
+      operationId: createScorecardDraft
+      parameters:
+        - in: path
+          name: templateId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScorecardDraftInput" }
+      responses:
+        "201":
+          description: New editable draft created without changing published versions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardTemplateVersion" }
+        "400": { description: Invalid template definition }
+        "403": { description: Admin and CSRF required }
+        "404": { description: Template not found }
+  /v1/admin/scorecard-versions/{versionId}:
+    patch:
+      operationId: updateScorecardVersion
+      parameters:
+        - in: path
+          name: versionId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScorecardDraftInput" }
+      responses:
+        "200":
+          description: Draft updated; published versions cannot be changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardTemplateVersion" }
+        "400": { description: Invalid draft definition }
+        "403": { description: Admin and CSRF required }
+        "404": { description: Draft not found }
+        "409": { description: Published versions are immutable }
+  /v1/admin/scorecard-versions/{versionId}/publish:
+    post:
+      operationId: publishScorecardVersion
+      parameters:
+        - in: path
+          name: versionId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScorecardPublishInput" }
+      responses:
+        "200":
+          description: Draft published as an immutable, effective-dated version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardTemplateVersion" }
+        "400": { description: Invalid effective date or publication note }
+        "403": { description: Admin and CSRF required }
+        "404": { description: Draft not found }
+        "409": { description: Effective date overlaps or precedes a published version }
+  /v1/admin/scorecard-imports:
+    post:
+      operationId: importScorecardSheet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScorecardSheetImportInput" }
+      responses:
+        "201":
+          description: Normalized sheet aggregates stored with source hash and row references
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardResponseCreated" }
+        "400": { description: "Invalid import, question mapping, or response count" }
+        "403": { description: Admin and CSRF required }
+        "404": { description: Published version or service occurrence not found }
+        "409": { description: Import duplicates or conflicts with an existing response }
   /v1/admin/workspace:
     get:
       operationId: getAdminWorkspace
@@ -767,6 +915,300 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    ScorecardChoice:
+      type: object
+      additionalProperties: false
+      required: [value, label, scoreValue]
+      properties:
+        value: { type: string, minLength: 1, maxLength: 80 }
+        label: { type: string, minLength: 1, maxLength: 120 }
+        scoreValue: { type: [number, "null"], minimum: 0, maximum: 100 }
+    ScorecardQuestion:
+      type: object
+      additionalProperties: false
+      required: [id, prompt, responseType, required, missingPolicy, weight, minimum, maximum, choices]
+      properties:
+        id: { type: string, pattern: "^[a-z][a-z0-9_]{0,47}$" }
+        prompt: { type: string, minLength: 1, maxLength: 300 }
+        responseType: { type: string, enum: [scale, choice, text, boolean] }
+        required: { type: boolean }
+        missingPolicy: { type: string, enum: [exclude, require_complete] }
+        weight: { type: [number, "null"], minimum: 0, maximum: 100 }
+        minimum: { type: [number, "null"], minimum: 0, maximum: 100 }
+        maximum: { type: [number, "null"], minimum: 0, maximum: 100 }
+        choices:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ScorecardChoice" }
+    ScorecardSection:
+      type: object
+      additionalProperties: false
+      required: [id, title, questions]
+      properties:
+        id: { type: string, pattern: "^[a-z][a-z0-9_]{0,47}$" }
+        title: { type: string, minLength: 1, maxLength: 160 }
+        questions:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: "#/components/schemas/ScorecardQuestion" }
+    ScorecardDefinition:
+      type: object
+      additionalProperties: false
+      required: [evidenceMode, sections]
+      properties:
+        evidenceMode: { type: string, enum: [manual, sheet] }
+        sections:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ScorecardSection" }
+    ScorecardTemplateInput:
+      type: object
+      additionalProperties: false
+      required: [ministry, name, definition]
+      properties:
+        ministry: { type: string, minLength: 1, maxLength: 64 }
+        name: { type: string, minLength: 2, maxLength: 120 }
+        definition: { $ref: "#/components/schemas/ScorecardDefinition" }
+    ScorecardDraftInput:
+      type: object
+      additionalProperties: false
+      required: [definition]
+      properties:
+        definition: { $ref: "#/components/schemas/ScorecardDefinition" }
+    ScorecardPublishInput:
+      type: object
+      additionalProperties: false
+      required: [effectiveFrom, publishNote]
+      properties:
+        effectiveFrom: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        publishNote: { type: string, minLength: 3, maxLength: 1000 }
+    ScorecardTemplateVersion:
+      type: object
+      required: [id, version, status, effectiveFrom, definition, createdBy, createdAt, publishedBy, publishedAt, publishNote]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        status: { type: string, enum: [draft, published] }
+        effectiveFrom: { type: [string, "null"], pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        definition: { $ref: "#/components/schemas/ScorecardDefinition" }
+        createdBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        publishedBy: { type: [string, "null"], format: uuid }
+        publishedAt: { type: [string, "null"], format: date-time }
+        publishNote: { type: [string, "null"] }
+    ScorecardTemplate:
+      type: object
+      required: [id, ministry, ministryName, name, createdAt, archivedAt, versions]
+      properties:
+        id: { type: string, format: uuid }
+        ministry: { type: string }
+        ministryName: { type: string }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        archivedAt: { type: [string, "null"], format: date-time }
+        versions:
+          type: array
+          items: { $ref: "#/components/schemas/ScorecardTemplateVersion" }
+    ScorecardLegacyCandidate:
+      type: object
+      required: [source, sheet, fields, status, note]
+      properties:
+        source: { type: string }
+        sheet: { type: string }
+        fields: { type: array, items: { type: string } }
+        status: { type: string, enum: [needs_owner_review] }
+        note: { type: string }
+    ScorecardAdminWorkspace:
+      type: object
+      required: [templates, legacyCandidates, auditEvents, recentSources, asOf]
+      properties:
+        templates: { type: array, items: { $ref: "#/components/schemas/ScorecardTemplate" } }
+        legacyCandidates: { type: array, items: { $ref: "#/components/schemas/ScorecardLegacyCandidate" } }
+        auditEvents: { type: array, items: { $ref: "#/components/schemas/ScorecardAuditEvent" } }
+        recentSources: { type: array, items: { $ref: "#/components/schemas/ScorecardSourceRecord" } }
+        asOf: { type: string, format: date-time }
+    ScorecardSourceRecord:
+      type: object
+      required: [id, templateVersionId, occurrenceId, sourceKind, sourceName, sourceHash, responseCount, sourceRefs, submittedBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        templateVersionId: { type: string, format: uuid }
+        occurrenceId: { type: string, format: uuid }
+        sourceKind: { type: string, enum: [manual, sheet] }
+        sourceName: { type: [string, "null"] }
+        sourceHash: { type: [string, "null"] }
+        responseCount: { type: integer, minimum: 1 }
+        sourceRefs: { type: array, items: { type: string } }
+        submittedBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    ScorecardAuditEvent:
+      type: object
+      required: [id, actor, action, targetId, outcome, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        actor: { type: string }
+        action: { type: string }
+        targetId: { type: [string, "null"] }
+        outcome: { type: string }
+        createdAt: { type: string, format: date-time }
+    ScorecardAnswerInput:
+      type: object
+      additionalProperties: false
+      required: [questionId, value]
+      properties:
+        questionId: { type: string, pattern: "^[a-z][a-z0-9_]{0,47}$" }
+        value:
+          oneOf:
+            - { type: string, maxLength: 2000 }
+            - { type: number }
+            - { type: boolean }
+    ScorecardResponseInput:
+      type: object
+      additionalProperties: false
+      required: [templateVersionId, occurrenceId, answers]
+      properties:
+        templateVersionId: { type: string, format: uuid }
+        occurrenceId: { type: string, format: uuid }
+        supersedesId: { type: [string, "null"], format: uuid }
+        answers:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ScorecardAnswerInput" }
+    ScorecardImportValue:
+      type: object
+      additionalProperties: false
+      required: [value, count, sourceRef]
+      properties:
+        value:
+          oneOf:
+            - { type: string, maxLength: 2000 }
+            - { type: number }
+            - { type: boolean }
+        count: { type: integer, minimum: 1, maximum: 100000 }
+        sourceRef: { type: string, pattern: "^row:[1-9][0-9]{0,5}$" }
+    ScorecardImportAnswer:
+      type: object
+      additionalProperties: false
+      required: [questionId, distribution]
+      properties:
+        questionId: { type: string, pattern: "^[a-z][a-z0-9_]{0,47}$" }
+        distribution:
+          type: array
+          minItems: 1
+          maxItems: 10000
+          items: { $ref: "#/components/schemas/ScorecardImportValue" }
+    ScorecardSheetImportInput:
+      type: object
+      additionalProperties: false
+      required: [templateVersionId, occurrenceId, sourceName, sourceHash, responseCount, answers]
+      properties:
+        templateVersionId: { type: string, format: uuid }
+        occurrenceId: { type: string, format: uuid }
+        supersedesId: { type: [string, "null"], format: uuid }
+        sourceName: { type: string, minLength: 1, maxLength: 160 }
+        sourceHash: { type: string, pattern: "^[a-f0-9]{64}$" }
+        responseCount: { type: integer, minimum: 1, maximum: 100000 }
+        answers:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ScorecardImportAnswer" }
+    ScorecardResponseCreated:
+      type: object
+      required: [id, templateVersionId, occurrenceId, createdAt, supersedesId]
+      properties:
+        id: { type: string, format: uuid }
+        templateVersionId: { type: string, format: uuid }
+        occurrenceId: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        supersedesId: { type: [string, "null"], format: uuid }
+    ScorecardDistribution:
+      type: object
+      required: [value, label, count]
+      properties:
+        value:
+          oneOf:
+            - { type: string }
+            - { type: number }
+            - { type: boolean }
+        label: { type: string }
+        count: { type: integer, minimum: 0 }
+    ScorecardQuestionResult:
+      type: object
+      required: [questionId, prompt, responseType, responses, average, distribution, textResponseCount, missingPolicy]
+      properties:
+        questionId: { type: string }
+        prompt: { type: string }
+        responseType: { type: string, enum: [scale, choice, text, boolean] }
+        responses: { type: integer, minimum: 0 }
+        average: { type: [number, "null"] }
+        distribution: { type: array, items: { $ref: "#/components/schemas/ScorecardDistribution" } }
+        textResponseCount: { type: integer, minimum: 0 }
+        missingPolicy: { type: string, enum: [exclude, require_complete] }
+    ScorecardOwnResponse:
+      type: object
+      required: [id, createdAt, answers]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        answers: { type: array, items: { $ref: "#/components/schemas/ScorecardAnswerInput" } }
+    ScorecardOccurrenceTemplate:
+      type: object
+      required: [templateId, name, versionId, version, effectiveFrom, definition, responseCount, score, quality, questions, myResponse]
+      properties:
+        templateId: { type: string, format: uuid }
+        name: { type: string }
+        versionId: { type: string, format: uuid }
+        version: { type: integer }
+        effectiveFrom: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        definition: { $ref: "#/components/schemas/ScorecardDefinition" }
+        responseCount: { type: integer, minimum: 0 }
+        score: { type: [number, "null"] }
+        quality: { type: string, enum: [complete, partial, insufficient, missing] }
+        questions: { type: array, items: { $ref: "#/components/schemas/ScorecardQuestionResult" } }
+        myResponse: { type: ["object", "null"], $ref: "#/components/schemas/ScorecardOwnResponse" }
+    ScorecardOccurrence:
+      type: object
+      required: [id, serviceDate, startAt, timezone, planExternalId, planTitle, templates]
+      properties:
+        id: { type: string, format: uuid }
+        serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        startAt: { type: string, format: date-time }
+        timezone: { type: string }
+        planExternalId: { type: [string, "null"] }
+        planTitle: { type: [string, "null"] }
+        templates: { type: array, items: { $ref: "#/components/schemas/ScorecardOccurrenceTemplate" } }
+    ScorecardWorkspace:
+      type: object
+      required: [ministry, ministryName, occurrences, trends, asOf]
+      properties:
+        ministry: { type: string }
+        ministryName: { type: string }
+        occurrences: { type: array, items: { $ref: "#/components/schemas/ScorecardOccurrence" } }
+        trends: { type: array, items: { $ref: "#/components/schemas/ScorecardTrend" } }
+        asOf: { type: string, format: date-time }
+    ScorecardTrendPoint:
+      type: object
+      required: [occurrenceId, serviceDate, responseCount, average, quality]
+      properties:
+        occurrenceId: { type: string, format: uuid }
+        serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        responseCount: { type: integer, minimum: 0 }
+        average: { type: [number, "null"] }
+        quality: { type: string, enum: [complete, partial, insufficient, missing] }
+    ScorecardTrend:
+      type: object
+      required: [templateId, templateName, versionId, version, questionId, prompt, points]
+      properties:
+        templateId: { type: string, format: uuid }
+        templateName: { type: string }
+        versionId: { type: string, format: uuid }
+        version: { type: integer }
+        questionId: { type: string }
+        prompt: { type: string }
+        points: { type: array, items: { $ref: "#/components/schemas/ScorecardTrendPoint" } }
     GivingPolicyInput:
       type: object
       required: [minimumGifts, toleranceDays, missedExpected, grouping, cadences, note, previousId]

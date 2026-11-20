@@ -14,6 +14,7 @@ import Imports from "@/pages/imports";
 import SystemPage from "@/pages/system";
 import Documentation from "@/pages/documentation";
 import DocumentPage from "@/pages/document";
+import ScorecardsAdmin from "@/pages/scorecards-admin";
 import { AppShell } from "@/components/shell";
 import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from "wouter";
 
@@ -35,6 +36,7 @@ function Router() {
           <Route path="/ministries" component={Ministries} />
           <Route path="/ministries/:slug" component={Ministry} />
           <Route path="/administration" component={Administration} />
+          <Route path="/administration/scorecards" component={ScorecardsAdmin} />
           <Route path="/administration/integrations" component={Integrations} />
           <Route path="/administration/imports" component={Imports} />
           <Route path="/system" component={SystemPage} />
