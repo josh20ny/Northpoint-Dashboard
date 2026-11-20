@@ -349,7 +349,7 @@ async function main() {
            AND NOT (
              p.product='groups'
              AND v.quality='missing'
-             AND v.flags @> '[\"no_eligible_observations\"]'::jsonb
+              AND v.flags @> '["no_eligible_observations"]'::jsonb
              AND v.week <> (
                date_trunc('week',p.source_as_of AT TIME ZONE 'America/Chicago')::date + 6
              )

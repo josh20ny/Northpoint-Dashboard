@@ -510,6 +510,16 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
           (metric) => metric.measure === "group_participants" && metric.week === snapshotSunday,
         ),
       ).toMatchObject({ value: 1, quality: "complete" });
+      const staffHistory = await repo.readMinistryData(
+        staff,
+        "connection",
+        snapshotSunday,
+        snapshotSunday,
+      );
+      expect(staffHistory.metrics.find(
+        (metric) => metric.measure === "group_participants" && metric.week === snapshotSunday,
+      )).toMatchObject({ value: 1, quality: "complete", source: null });
+      expect(JSON.stringify(staffHistory)).not.toContain("snapshot-person");
     });
     it("clears the auto-refresh review marker only after a complete Admin republish", async () => {
       await publish();
@@ -1480,6 +1490,180 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         source: null,
         sourceAsOf: null,
         quality: "partial",
+      });
+    });
+    it("uses compatible workbook gaps but preserves an observed PCO zero and corrected PCO publication", async () => {
+      const date = "2026-11-15";
+      const batchId = randomUUID();
+      const mappingId = randomUUID();
+      const sha = digest(batchId);
+      const otherFundId = randomUUID().replace(/\D/g, "");
+      const otherFundGiftId = randomUUID().replace(/\D/g, "");
+      await c.query("SELECT set_config('np.role','admin',true)");
+      await c.query(
+        `INSERT INTO import_batches(id,sha256,filename,snapshot_date,object_path,catalog,created_by)
+         VALUES($1,$2,'Synthetic rollback-only source matrix.xlsx',$3,'/synthetic/source-matrix','{}',$4)`,
+        [batchId, sha, date, admin.userId],
+      );
+      await c.query(
+        `INSERT INTO workbook_source_authorities(batch_id,sha256,basis,origin)
+         VALUES($1,$2,'Synthetic rollback-only accepted source matrix','owner_instruction')`,
+        [batchId, sha],
+      );
+      await c.query(
+        `INSERT INTO import_mappings(id,batch_id,definition,status,review_note,reviewed_by)
+         VALUES($1,$2,$3,'approved','Synthetic compatible General Giving rows',$4)`,
+        [
+          mappingId,
+          batchId,
+          JSON.stringify({
+            sheet: "Historical - Giving",
+            valueColumn: "B",
+            dateColumn: "A",
+            startRow: 2,
+            endRow: 3,
+            target: "giving_total",
+            ministry: "giving",
+            unit: "USD",
+          }),
+          admin.userId,
+        ],
+      );
+      await c.query(
+        `INSERT INTO import_staged_rows(mapping_id,source_row,data)
+         VALUES($1,'2',$2),($1,'3',$3)`,
+        [
+          mappingId,
+          JSON.stringify({
+            sundayDate: "2026-11-01",
+            value: 50,
+            calculationStatus: "cached_unverified",
+            flags: ["external_reference"],
+            coordinate: "B2",
+            dateCoordinate: "A2",
+          }),
+          JSON.stringify({
+            sundayDate: date,
+            value: 123.45,
+            calculationStatus: "cached_unverified",
+            flags: ["external_reference"],
+            coordinate: "B3",
+            dateCoordinate: "A3",
+          }),
+        ],
+      );
+      const workbook = await repo.importMinistryHistory(admin, {
+        batchId,
+        mappingId,
+        ministry: "giving",
+        measure: "giving_total",
+        scope: "all",
+        year: null,
+      });
+      expect(workbook.values).toBe(2);
+
+      await seedGivingSource({
+        type: "Fund",
+        id: otherFundId,
+        attributes: { name: "Other fund" },
+        relationships: {},
+      }, "/giving/v2/funds");
+      const otherFundGift: SourceEntity = {
+        type: "Donation",
+        id: otherFundGiftId,
+        attributes: {
+          amount_cents: 1000,
+          amount_currency: "USD",
+          received_at: "2026-11-15T16:00:00Z",
+          payment_status: "succeeded",
+          refunded: false,
+        },
+        relationships: { person: { data: null }, recurring_donation: { data: null } },
+      };
+      await seedGivingSource(otherFundGift, "/giving/v2/donations");
+      await seedGivingSource({
+        type: "Designation",
+        id: `designation-${otherFundGiftId}`,
+        attributes: { amount_cents: 1000, amount_currency: "USD" },
+        relationships: { fund: { data: { type: "Fund", id: otherFundId } } },
+      }, `/giving/v2/donations/${otherFundGiftId}/designations`);
+
+      const observedZero = await repo.publishMinistryData(admin, {
+        product: "giving",
+        start: date,
+        end: date,
+      });
+      const gap = await repo.readMinistryData(staff, "giving", "2026-11-01", "2026-11-01");
+      expect(gap.metrics.find((metric) => metric.measure === "giving_total")).toMatchObject({
+        value: 5000,
+        quality: "complete",
+        source: null,
+      });
+      const zero = await repo.readMinistryData(admin, "giving", date, date);
+      expect(zero.metrics.find((metric) => metric.measure === "giving_total")).toMatchObject({
+        value: 0,
+        quality: "complete",
+        source: "pco",
+      });
+      const staffZero = await repo.readMinistryData(staff, "giving", date, date);
+      expect(staffZero.metrics.find((metric) => metric.measure === "giving_total")).toMatchObject({
+        value: 0,
+        quality: "complete",
+        source: null,
+      });
+
+      const storedSources = await c.query(
+        `SELECT p.source_kind,v.value::text AS value,v.quality
+         FROM ministry_metric_values v
+         JOIN ministry_publications p ON p.id=v.publication_id
+         WHERE p.id=ANY($1::uuid[]) AND v.measure='giving_total' AND v.week=$2::date
+         ORDER BY p.source_kind`,
+        [[workbook.publicationId, observedZero.publicationId], date],
+      );
+      expect(storedSources.rows).toEqual([
+        { source_kind: "pco", value: "0", quality: "complete" },
+        { source_kind: "workbook", value: "12345", quality: "complete" },
+      ]);
+
+      const correctedGift: SourceEntity = {
+        type: "Donation",
+        id: randomUUID().replace(/\D/g, ""),
+        attributes: {
+          amount_cents: 2500,
+          amount_currency: "USD",
+          received_at: "2026-11-15T17:00:00Z",
+          payment_status: "succeeded",
+          refunded: false,
+        },
+        relationships: { person: { data: null }, recurring_donation: { data: null } },
+      };
+      const correctedRunId = randomUUID();
+      await c.query(
+        `INSERT INTO pco_sync_runs(
+           id,account_ref,product,mode,status,queue,started_by,started_at,finished_at,coverage_start,coverage_end
+         )
+         VALUES($1,$2,'giving','current','complete','[]',$3,now()+interval '4 seconds',
+           now()+interval '5 seconds',$4,$4)`,
+        [correctedRunId, account, admin.userId, date],
+      );
+      await seedGivingSource(correctedGift, "/giving/v2/donations", correctedRunId);
+      await seedGivingSource({
+        type: "Designation",
+        id: `designation-${correctedGift.id}`,
+        attributes: { amount_cents: 2500, amount_currency: "USD" },
+        relationships: { fund: { data: { type: "Fund", id: "101" } } },
+      }, `/giving/v2/donations/${correctedGift.id}/designations`, correctedRunId);
+      const corrected = await repo.publishMinistryData(admin, {
+        product: "giving",
+        start: date,
+        end: date,
+      });
+      expect(corrected.reused).toBe(false);
+      const correctedWorkspace = await repo.readMinistryData(admin, "giving", date, date);
+      expect(correctedWorkspace.metrics.find((metric) => metric.measure === "giving_total")).toMatchObject({
+        value: 2500,
+        quality: "complete",
+        source: "pco",
       });
     });
   },

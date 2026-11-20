@@ -113,4 +113,39 @@ describe("server-side ministry comparisons and charts", () => {
       recordedWeeks: 0,
     });
   });
+
+  it("keeps the eight-week chart window fixed when the comparison window changes", () => {
+    const weeks = [
+      "2025-12-07",
+      "2025-12-14",
+      "2025-12-21",
+      "2025-12-28",
+      "2026-01-04",
+      "2026-01-11",
+      "2026-01-18",
+      "2026-01-25",
+    ];
+    const rows = weeks.map((week, index) => row(week, index + 1));
+    const fourWeek = ministryAnalytics(rows, "upstreet", "2026-01-25", 4);
+    const sixWeek = ministryAnalytics(rows, "upstreet", "2026-01-25", 6);
+
+    expect(fourWeek.comparisons[0]).toMatchObject({
+      windowWeeks: 4,
+      averageValue: 6.5,
+      recordedWeeks: 4,
+    });
+    expect(sixWeek.comparisons[0]).toMatchObject({
+      windowWeeks: 6,
+      averageValue: 5.5,
+      recordedWeeks: 6,
+    });
+    expect(fourWeek.charts[0]?.points.at(-1)).toMatchObject({
+      average8: 4.5,
+      average8RecordedWeeks: 8,
+    });
+    expect(sixWeek.charts[0]?.points.at(-1)).toMatchObject({
+      average8: 4.5,
+      average8RecordedWeeks: 8,
+    });
+  });
 });

@@ -482,6 +482,61 @@ describe("ministry source-to-metric semantics", () => {
       quality: "complete",
     });
   });
+  it("separates distinct participants from attendance at each checked meeting", () => {
+    const records = [
+      e("GroupType", "eligible-type", { name: "Groups" }),
+      e("Group", "group-1", { archived_at: null }, { group_type: r("GroupType", "eligible-type") }),
+      e("Group", "group-2", { archived_at: null }, { group_type: r("GroupType", "eligible-type") }),
+      e("Membership", "membership-1", { role: "member" }, {
+        group: r("Group", "group-1"),
+        person: r("Person", "person-1"),
+      }),
+      e("Membership", "membership-2", { role: "member" }, {
+        group: r("Group", "group-2"),
+        person: r("Person", "person-1"),
+      }),
+      e("Event", "event-1", {
+        starts_at: "2026-11-08T15:00:00Z",
+        ends_at: "2026-11-08T16:00:00Z",
+        canceled: false,
+      }, { group: r("Group", "group-1") }),
+      e("Event", "event-2", {
+        starts_at: "2026-11-08T17:00:00Z",
+        ends_at: "2026-11-08T18:00:00Z",
+        canceled: false,
+      }, { group: r("Group", "group-2") }),
+      e("Attendance", "attendance-1", { attended: true }, {
+        event: r("Event", "event-1"),
+        person: r("Person", "person-1"),
+      }),
+      e("Attendance", "attendance-duplicate", { attended: true }, {
+        event: r("Event", "event-1"),
+        person: r("Person", "person-1"),
+      }),
+      e("Attendance", "attendance-2", { attended: true }, {
+        event: r("Event", "event-2"),
+        person: r("Person", "person-1"),
+      }),
+      e("Attendance", "rsvp-only", { attended: false }, {
+        event: r("Event", "event-2"),
+        person: r("Person", "person-2"),
+      }),
+    ];
+    const result = compileMinistryFacts(
+      "groups",
+      records,
+      [mapping("groups", "GroupType", "eligible-type", "group_attendance", "connection")],
+      start,
+      end,
+      now,
+    );
+
+    expect(result.values.find((row) => row.measure === "group_participants")?.value).toBe(1);
+    expect(result.values.find((row) => row.measure === "group_memberships")?.value).toBe(2);
+    expect(result.values.find((row) => row.measure === "group_count")?.value).toBe(2);
+    expect(result.values.find((row) => row.measure === "group_attendance")?.value).toBe(2);
+    expect(JSON.stringify(result)).not.toMatch(/person-1|person-2/);
+  });
   it("counts attended events only for the mapped GroupType category", () => {
     const records = [
       e("GroupType", "groups-category", { name: "Groups" }),
@@ -800,6 +855,48 @@ describe("ministry source-to-metric semantics", () => {
     expect(result.values).toContainEqual(expect.objectContaining({
       measure: "attendance", scope: "all", week: "2026-11-08", value: 1,
     }));
+  });
+  it("does not call a returning child first-time when the first visit predates the selected range", () => {
+    const checkIns = [
+      e("EventPeriod", "earlier-period", { starts_at: "2026-10-25T15:00:00Z" }, {
+        event: r("Event", "9"),
+      }),
+      e("EventPeriod", "selected-period", { starts_at: "2026-11-08T15:00:00Z" }, {
+        event: r("Event", "9"),
+      }),
+      e("CheckIn", "earlier-first-visit", { kind: "Regular" }, {
+        event_period: r("EventPeriod", "earlier-period"),
+        person: r("Person", "child"),
+        locations: r("Location", "room"),
+      }),
+      e("CheckIn", "selected-return-visit", { kind: "Regular" }, {
+        event_period: r("EventPeriod", "selected-period"),
+        person: r("Person", "child"),
+        locations: r("Location", "room"),
+      }),
+    ];
+    const result = compileMinistryFacts(
+      "check_ins",
+      checkIns,
+      [
+        mapping("check_ins", "Event", "9", "attendance", "upstreet"),
+        mapping("check_ins", "Event", "9", "first_known", "upstreet"),
+      ],
+      "2026-11-08",
+      "2026-11-08",
+      now,
+    );
+
+    expect(result.values).toContainEqual(expect.objectContaining({
+      ministry: "upstreet",
+      measure: "attendance",
+      scope: "all",
+      week: "2026-11-08",
+      value: 1,
+    }));
+    expect(result.values.some((row) =>
+      row.measure === "first_known" && row.week === "2026-11-08",
+    )).toBe(false);
   });
   it("classifies a student through the mapped GroupType of their Group", () => {
     const checkIns = [

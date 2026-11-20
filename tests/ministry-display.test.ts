@@ -39,6 +39,24 @@ describe("ministry service scope labels", () => {
     )).toMatchObject({ scope: "all", value: 68 });
   });
 
+  it("does not substitute legacy group headcounts for distinct active participants", () => {
+    const legacyRows = [
+      {
+        measure: "workbook_total_group_attendance",
+        scope: "all",
+        week: "2026-11-15",
+        value: 900,
+      },
+      {
+        measure: "group_attendance",
+        scope: "all",
+        week: "2026-11-15",
+        value: 212,
+      },
+    ];
+    expect(selectSundayTotal(legacyRows, "group_participants", "2026-11-15")).toBeUndefined();
+  });
+
   it("shows LU weekly, Safety and shared Kids’ Check-In scheduling without workbook totals", () => {
     for (const measure of ["scheduled", "accepted"]) {
       expect(isGuestServicesSeries({ measure, scope: "guest-services" })).toBe(true);

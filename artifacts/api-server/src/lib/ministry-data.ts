@@ -526,7 +526,7 @@ export async function readMinistryData(
             p.product='groups'
             AND v.measure IN ('group_count','group_memberships','group_leaders','group_participants')
             AND v.quality='missing'
-            AND v.flags @> '[\"no_eligible_observations\"]'::jsonb
+            AND v.flags @> '["no_eligible_observations"]'::jsonb
             AND v.week <> (date_trunc('week',p.source_as_of AT TIME ZONE 'America/Chicago')::date + 6)
           )
       ), current_rows AS MATERIALIZED (
