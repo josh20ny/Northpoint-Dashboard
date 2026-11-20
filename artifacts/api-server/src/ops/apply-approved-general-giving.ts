@@ -67,15 +67,27 @@ async function main() {
       row.external_id !== fundId || row.object_type !== "Fund" || row.scope !== "all" ||
       row.effective_from > "2013-01-01" || row.effective_to !== null))
       throw new GeneralGivingError("Existing General Giving mappings need review; none were replaced");
-    stage = "find the first staged donation date";
-    const coverage = await c.query(
-      `SELECT min(normalized->'attributes'->>'received_at') AS first_received
-       FROM pco_source_entities WHERE account_ref=$1 AND product='giving'
-         AND object_type='Donation' AND missing_run_id IS NULL`, [account],
+    stage = "find the published Giving coverage start";
+    const publishedCoverage = await c.query(
+      `SELECT min(coverage_start)::text AS start
+       FROM ministry_publications
+       WHERE account_ref=$1 AND product='giving' AND source_kind='pco'`,
+      [account],
     );
-    if (!coverage.rows[0]?.first_received)
-      throw new GeneralGivingError("No staged Giving receipt dates are available");
-    start = reportingWeekEnding(new Date(coverage.rows[0].first_received));
+    if (publishedCoverage.rows[0]?.start) {
+      start = String(publishedCoverage.rows[0].start);
+    } else {
+      stage = "find the first staged donation date";
+      const coverage = await c.query(
+        `SELECT min(normalized->'attributes'->>'received_at') AS first_received
+         FROM pco_source_entities WHERE account_ref=$1 AND product='giving'
+           AND object_type='Donation' AND missing_run_id IS NULL`,
+        [account],
+      );
+      if (!coverage.rows[0]?.first_received)
+        throw new GeneralGivingError("No staged Giving receipt dates are available");
+      start = reportingWeekEnding(new Date(coverage.rows[0].first_received));
+    }
     await c.query("COMMIT");
   } catch (error) {
     await c.query("ROLLBACK");

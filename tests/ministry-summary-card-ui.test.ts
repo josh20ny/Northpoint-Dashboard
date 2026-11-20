@@ -22,7 +22,10 @@ const appRequire = createRequire(
 );
 const React = appRequire("react");
 const { renderToStaticMarkup } = appRequire("react-dom/server");
-import { MinistrySummaryCard } from "../artifacts/northpoint-dashboard/src/components/ministry-data";
+import {
+  MinistryDataView,
+  MinistrySummaryCard,
+} from "../artifacts/northpoint-dashboard/src/components/ministry-data";
 
 const week = "2026-11-15";
 function workspace(slug: "upstreet" | "connection", options: { withTotal?: boolean } = {}) {
@@ -229,6 +232,20 @@ function givingWorkspace() {
         sourceAsOf: null,
         definitionVersion: null,
       },
+      {
+        measure: "first_time_givers",
+        title: "First-time giving units",
+        scope: "all",
+        week,
+        value: 2,
+        unit: "giving_units",
+        quality: "complete",
+        denominator: null,
+        flags: [],
+        source: "pco",
+        sourceAsOf: null,
+        definitionVersion: null,
+      },
     ],
     comparisons: [
       {
@@ -357,5 +374,36 @@ describe("Home ministry summary cards", () => {
     data.metrics = data.metrics.filter((metric) => metric.measure !== "giving_units");
     const html = renderCard("giving", data);
     expect(html).toContain("Giving units · General Giving · unavailable");
+  });
+});
+
+describe("Giving detail lead cards", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("places General Giving, Giving units, and First-time givers together", () => {
+    mocks.useMinistryData.mockReturnValue({
+      data: givingWorkspace(),
+      isError: false,
+      isLoading: false,
+      isRefetchError: false,
+      isPlaceholderData: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+
+    const html = renderToStaticMarkup(
+      React.createElement(MinistryDataView, { ministry: "giving" }),
+    );
+
+    expect(html).toContain("General Giving");
+    expect(html).toContain("Giving units");
+    expect(html).toContain("First-time givers");
+    expect(html).toContain("General Giving fund");
+    expect(html).toContain("Northpoint · all funds");
+    expect(html).toContain("sm:grid-cols-2 lg:grid-cols-3");
+    expect(html).toContain('data-testid="card-metric-giving-units-all-week-giving-units"');
+    expect(html).toContain('data-testid="card-metric-first-time-givers-all-week-giving-units"');
   });
 });

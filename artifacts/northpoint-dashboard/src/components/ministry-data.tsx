@@ -174,17 +174,25 @@ function SummaryCards({
   week,
   workspace,
   ministry,
+  layout = "default",
 }: {
   series: Series[];
   week: string;
   workspace?: MinistryDataWorkspace;
   ministry?: string;
+  layout?: "default" | "giving-top";
 }) {
   const display = ministry === "insideout"
     ? collapseInsideOutSummarySeries(series, week)
     : { series, combinedTotalKey: null };
   return (
-    <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div
+      className={
+        layout === "giving-top"
+          ? "grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          : "grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3"
+      }
+    >
       {display.series.map((s) => {
         const cur = s.byWeek.get(week);
         const cv = cur?.value ?? null;
@@ -546,7 +554,13 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
                 : "No attendance figures are published in this range. Missing weeks are shown as missing, not zero."}
             </p>
           ) : (
-            <SummaryCards series={lead} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />
+            <SummaryCards
+              series={lead}
+              week={ws.latestCompletedWeek}
+              workspace={ws}
+              ministry={ministry}
+              layout={isGiving ? "giving-top" : "default"}
+            />
           )}
           {ministry === "connection" && other.length > 0 && (
             <div className="mt-4 border-t pt-4">

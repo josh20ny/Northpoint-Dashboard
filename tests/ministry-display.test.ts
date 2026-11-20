@@ -56,6 +56,31 @@ describe("ministry service scope labels", () => {
     });
   });
 
+  it("keeps first-time givers in the Giving top row when the API omits that series", () => {
+    const total: Series = {
+      key: "giving_total::all::week::USD_minor",
+      measure: "giving_total",
+      scope: "all",
+      period: "week",
+      title: "General Giving",
+      unit: "USD_minor",
+      byWeek: new Map(),
+    };
+
+    const lead = givingLeadSeries([total], "2026-11-15");
+
+    expect(lead.map((item) => item.measure)).toEqual([
+      "giving_total",
+      "giving_units",
+      "first_time_givers",
+    ]);
+    expect(lead[2]?.byWeek.get("2026-11-15")).toMatchObject({
+      value: null,
+      quality: "missing",
+      flags: ["first_time_givers_unavailable"],
+    });
+  });
+
   it("never promotes a service-only row to the Sunday-wide headline", () => {
     const serviceRows = [
       { measure: "attendance", scope: "service-1", week: "2026-11-15", value: 29 },
