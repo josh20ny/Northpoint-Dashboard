@@ -7,6 +7,8 @@ import {
   isGuestServicesSeries,
   selectSundayTotal,
   collapseInsideOutSummarySeries,
+  givingLeadSeries,
+  type Series,
 } from "../artifacts/northpoint-dashboard/src/lib/ministry-data";
 
 function metric(week: string, source: string): MinistryMetric {
@@ -27,6 +29,33 @@ function metric(week: string, source: string): MinistryMetric {
 }
 
 describe("ministry service scope labels", () => {
+  it("orders Giving's primary cards and keeps unavailable units in the same row", () => {
+    const series = (measure: string, unit: string): Series => ({
+      key: `${measure}::all::week::${unit}`,
+      measure,
+      scope: "all",
+      period: "week",
+      title: measure,
+      unit,
+      byWeek: new Map(),
+    });
+    const lead = givingLeadSeries(
+      [series("first_time_givers", "giving_units"), series("giving_total", "USD_minor")],
+      "2026-11-15",
+    );
+
+    expect(lead.map((item) => item.measure)).toEqual([
+      "giving_total",
+      "giving_units",
+      "first_time_givers",
+    ]);
+    expect(lead[1]?.byWeek.get("2026-11-15")).toMatchObject({
+      value: null,
+      quality: "missing",
+      flags: ["general_giving_unit_unavailable"],
+    });
+  });
+
   it("never promotes a service-only row to the Sunday-wide headline", () => {
     const serviceRows = [
       { measure: "attendance", scope: "service-1", week: "2026-11-15", value: 29 },

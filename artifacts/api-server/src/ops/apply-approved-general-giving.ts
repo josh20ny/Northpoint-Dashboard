@@ -18,10 +18,12 @@ async function main() {
   let fundId: string;
   let mappingNeeded: boolean;
   let start: string;
+  let stage = "begin read-only validation";
   const end = completedSunday(new Date());
   try {
     await c.query("BEGIN READ ONLY");
     await c.query("SELECT set_config('np.role','admin',true)");
+    stage = "verify connected Admin authorizer";
     const owner = await c.query(
       `SELECT p.account_ref,u.id FROM pco_connections p JOIN users u ON u.id=p.connected_by
        WHERE p.id='planning_center' AND p.state='connected'
@@ -31,16 +33,19 @@ async function main() {
       throw new GeneralGivingError("An active Admin integration authorizer is required");
     const account = owner.rows[0].account_ref;
     actor = { userId: owner.rows[0].id, role: "admin" };
+    stage = "check for an active Giving scan";
     if ((await c.query(
       `SELECT 1 FROM pco_sync_runs WHERE account_ref=$1 AND product='giving'
        AND status IN ('running','retry') LIMIT 1`, [account],
     )).rowCount)
       throw new GeneralGivingError("Wait for the active Giving scan before publishing");
+    stage = "check completed Giving backfill";
     if (!(await c.query(
       `SELECT 1 FROM pco_sync_runs WHERE account_ref=$1 AND product='giving'
        AND mode='backfill' AND status='complete' LIMIT 1`, [account],
     )).rowCount)
       throw new GeneralGivingError("A completed Giving backfill is required");
+    stage = "find the mapped General Giving fund";
     const fund = await c.query(
       `SELECT external_id FROM pco_source_entities WHERE account_ref=$1 AND product='giving'
        AND object_type='Fund' AND missing_run_id IS NULL
@@ -49,6 +54,7 @@ async function main() {
     if (fund.rowCount !== 1)
       throw new GeneralGivingError("The General Giving fund is missing or ambiguous");
     fundId = fund.rows[0].external_id;
+    stage = "validate the effective fund mapping";
     const existing = await c.query(
       `SELECT m.external_id,m.object_type,m.scope,m.effective_from::text,m.effective_to
        FROM ministry_source_mappings m
@@ -61,6 +67,7 @@ async function main() {
       row.external_id !== fundId || row.object_type !== "Fund" || row.scope !== "all" ||
       row.effective_from > "2013-01-01" || row.effective_to !== null))
       throw new GeneralGivingError("Existing General Giving mappings need review; none were replaced");
+    stage = "find the first staged donation date";
     const coverage = await c.query(
       `SELECT min(normalized->'attributes'->>'received_at') AS first_received
        FROM pco_source_entities WHERE account_ref=$1 AND product='giving'
@@ -72,7 +79,9 @@ async function main() {
     await c.query("COMMIT");
   } catch (error) {
     await c.query("ROLLBACK");
-    throw error;
+    throw new GeneralGivingError(
+      `${stage}: ${error instanceof Error ? error.message : "query failed"}`,
+    );
   } finally {
     c.release();
   }
@@ -108,7 +117,7 @@ async function main() {
     const coverage = (await v.query(
       `SELECT measure,quality,count(*)::int AS weeks,count(value)::int AS populated
        FROM ministry_metric_values WHERE publication_id=$1
-       AND measure IN ('giving_total','all_fund_giving')
+       AND measure IN ('giving_total','giving_units','all_fund_giving')
        GROUP BY measure,quality ORDER BY measure,quality`, [result.publicationId],
     )).rows;
     await v.query("COMMIT");
@@ -119,6 +128,8 @@ async function main() {
     if (!valid || result.issues.length || !coverage.some((row) =>
       row.measure === "giving_total" && row.quality === "complete" && row.populated > 0))
       throw new GeneralGivingError("Publication saved; General Giving coverage needs review");
+    if (!coverage.some((row) => row.measure === "giving_units" && row.populated > 0))
+      throw new GeneralGivingError("Publication saved; General Giving people counts need review");
   } finally {
     v.release();
   }

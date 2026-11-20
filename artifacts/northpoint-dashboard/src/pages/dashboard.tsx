@@ -1,12 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AverageWeeksControl,
   DEFAULT_AVERAGE_WEEKS,
-  RollingAverageView,
-  YearComparisonView,
 } from "@/components/attendance-comparison";
 import { Lock, RefreshCw } from "lucide-react";
 import {
@@ -30,6 +28,165 @@ import { useAuth } from "@workspace/replit-auth-web";
 import { MinistrySummaryCard } from "@/components/ministry-data";
 import { DATA_MINISTRIES } from "@/lib/ministry-data";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+
+type DashboardAttendanceSummaryProps = {
+  week: string;
+  total: number | null;
+  quality: string;
+  recordedServices: number;
+  expectedServices: number;
+  knownSubtotal: number | null;
+  chartData: Array<{ week: string; value: number | null; average8: number | null }>;
+  averageValue: number | null;
+  averageWindowWeeks: number;
+  yearChange: number | null;
+  yearComparisonStatus: string;
+  averageWeeks: number;
+  stale: boolean;
+  onAverageChange: (weeks: number) => void;
+  serviceProgrammingLink: ReactNode;
+};
+
+export function DashboardAttendanceSummary({
+  week,
+  total,
+  quality,
+  recordedServices,
+  expectedServices,
+  knownSubtotal,
+  chartData,
+  averageValue,
+  averageWindowWeeks,
+  yearChange,
+  yearComparisonStatus,
+  averageWeeks,
+  stale,
+  onAverageChange,
+  serviceProgrammingLink,
+}: DashboardAttendanceSummaryProps) {
+  const partialComparison =
+    yearComparisonStatus === "partial_current" || yearComparisonStatus === "partial_baseline";
+  const changeTone =
+    yearChange === null
+      ? "text-muted-foreground"
+      : yearChange < 0
+        ? "bg-red-50 text-red-700"
+        : yearChange > 0
+          ? "bg-emerald-50 text-emerald-700"
+          : "bg-muted text-muted-foreground";
+  const changeSign =
+    yearChange !== null && yearChange > 0 ? "+" : yearChange !== null && yearChange < 0 ? "−" : "";
+  const qualityLabel =
+    quality === "partial"
+      ? "Partial count"
+      : (QUALITY_LABEL[quality as keyof typeof QUALITY_LABEL] ?? "Unavailable");
+
+  return (
+    <div className="flex min-h-[270px] flex-col" data-testid="card-adult-attendance-summary">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-display text-[14px] font-semibold">Adult attendance</p>
+          <p
+            className="mt-1 font-mono text-[10.5px] text-muted-foreground"
+            data-testid="text-adult-week"
+          >
+            Sunday · {formatDate(week)}
+          </p>
+        </div>
+        <div
+          className="h-12 w-28 shrink-0"
+          role="img"
+          aria-label="Year-to-date adult attendance actuals and eight-week average"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartData}>
+              <XAxis dataKey="week" hide />
+              <Tooltip
+                labelFormatter={(value) => `Week of ${value}`}
+                formatter={(value, name) => [
+                  typeof value === "number" ? fmtCount(value) : "Unavailable",
+                  name === "8-week average" ? "8-week average" : "Actual",
+                ]}
+              />
+              <Line
+                dataKey="value"
+                name="Actual"
+                stroke="hsl(var(--primary))"
+                strokeWidth={2}
+                dot={false}
+                connectNulls={false}
+              />
+              <Line
+                dataKey="average8"
+                name="8-week average"
+                stroke="hsl(var(--chart-3))"
+                strokeWidth={1.5}
+                dot={false}
+                connectNulls={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+      <p
+        className="mt-3 font-display text-[28px] font-semibold leading-none tabular-nums"
+        data-testid="text-adult-kpi"
+      >
+        {total !== null ? fmtCount(total) : "No total"}
+      </p>
+      <div
+        className={`mt-2 flex flex-wrap items-center gap-2 text-[11.5px] ${stale ? "opacity-60" : ""}`}
+      >
+        <span className="text-muted-foreground">
+          {averageValue !== null
+            ? `${averageWindowWeeks}-wk avg · ${averageValue.toLocaleString(undefined, { maximumFractionDigits: 1 })}`
+            : "Average unavailable"}
+        </span>
+        {yearChange !== null ? (
+          <span
+            className={`inline-flex items-center rounded-md px-2 py-1 font-semibold tabular-nums ${changeTone}`}
+            data-testid="badge-dashboard-yoy"
+          >
+            {changeSign}
+            {Math.abs(yearChange).toFixed(1)}% YoY
+            {partialComparison && <span className="ml-1 text-amber-800">· partial</span>}
+          </span>
+        ) : (
+          <span className="text-muted-foreground" data-testid="badge-dashboard-yoy">
+            {yearComparisonStatus === "zero_baseline"
+              ? "YoY n/a · zero baseline"
+              : "YoY unavailable"}
+            {partialComparison && " · partial"}
+          </span>
+        )}
+      </div>
+      {quality !== "complete" && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
+          <StatusPill
+            status={QUALITY_TONE[quality as keyof typeof QUALITY_TONE]}
+            label={qualityLabel}
+            testId="status-dashboard-data"
+          />
+          <span>
+            {recordedServices} of {expectedServices} services recorded
+          </span>
+          {total === null && knownSubtotal !== null && (
+            <span>Known subtotal {fmtCount(knownSubtotal)}</span>
+          )}
+        </div>
+      )}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+        <AverageWeeksControl
+          value={averageWeeks}
+          onChange={onAverageChange}
+          updating={stale}
+          testId="select-dashboard-average-weeks"
+        />
+        {serviceProgrammingLink}
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   usePageTitle("Dashboard");
@@ -77,7 +234,7 @@ export default function Dashboard() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <Panel className="np-grid-bg relative overflow-hidden" delay={60}>
-            <div className="flex min-h-[260px] flex-col justify-between bg-gradient-to-br from-card via-card/95 to-card/70 p-6">
+            <div className="min-h-[260px] bg-gradient-to-br from-card via-card/95 to-card/70 p-4">
               <div>
                 {!user ? (
                   <>
@@ -111,7 +268,7 @@ export default function Dashboard() {
                       <div
                         role="alert"
                         data-testid="status-dashboard-stale"
-                        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-950"
+                        className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-950"
                       >
                         <span>
                           Refresh failed. Showing saved data from {formatDate(aw.asOf, true)}; it
@@ -127,76 +284,33 @@ export default function Dashboard() {
                         </button>
                       </div>
                     )}
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                        Adult attendance · {formatDate(aw.latestCompletedWeek)}
-                      </p>
-                      <div className="h-14 w-32 shrink-0" role="img" aria-label="Year-to-date adult attendance actuals and eight-week average">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <LineChart data={aw.charts}>
-                            <XAxis dataKey="week" hide />
-                            <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, n) => [typeof v === "number" ? fmtCount(v) : "Unavailable", n === "average8" ? "8-week average" : "Actual"]} />
-                            <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} />
-                            <Line dataKey="average8" stroke="hsl(var(--chart-3))" strokeWidth={1.5} dot={false} connectNulls={false} />
-                          </LineChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                    <p
-                      className="mt-4 font-display text-[48px] font-semibold leading-none tracking-tight tabular-nums"
-                      data-testid="text-adult-kpi"
-                    >
-                      {latest && latest.value !== null ? fmtCount(latest.value) : "No total"}
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
-                      {latest && (
-                        <>
-                          {latest.quality !== "complete" && <StatusPill
-                            status={QUALITY_TONE[latest.quality]}
-                            label={latest.quality === "partial" ? "Partial count" : QUALITY_LABEL[latest.quality]}
-                            testId="status-dashboard-data"
-                          />}
-                          {latest.quality !== "complete" && <span>{latest.recordedServices} of {latest.expectedServices} services recorded</span>}
-                          {latest.value === null && latest.knownSubtotal !== null && (
-                            <span>Known subtotal {fmtCount(latest.knownSubtotal)}</span>
-                          )}
-                        </>
-                      )}
-                    </div>
-                    <div className="mt-5 grid gap-5 border-t pt-5 sm:grid-cols-2 sm:gap-6">
-                      <div>
-                        <div className="mb-2 flex min-h-8 items-center">
-                          <AverageWeeksControl
-                            value={averageWeeks}
-                            onChange={setAverageWeeks}
-                            updating={stale}
-                            testId="select-dashboard-average-weeks"
-                          />
-                        </div>
-                        <RollingAverageView avg={aw.rollingAverage} stale={stale} compact />
-                      </div>
-                      <div className={stale ? "opacity-50" : undefined}>
-                        <p className="mb-2 flex min-h-8 items-center text-[12px] font-medium">
-                          Same week last year
-                        </p>
-                        <YearComparisonView
-                          yc={aw.yearComparison}
-                          showCell={user.role === "admin"}
-                          compact
-                        />
-                      </div>
-                    </div>
+                    <DashboardAttendanceSummary
+                      week={aw.latestCompletedWeek}
+                      total={latest?.value ?? null}
+                      quality={latest?.quality ?? "missing"}
+                      recordedServices={latest?.recordedServices ?? 0}
+                      expectedServices={latest?.expectedServices ?? 2}
+                      knownSubtotal={latest?.knownSubtotal ?? null}
+                      chartData={aw.charts}
+                      averageValue={aw.rollingAverage.value}
+                      averageWindowWeeks={aw.rollingAverage.windowWeeks}
+                      yearChange={aw.yearComparison.percentChange}
+                      yearComparisonStatus={aw.yearComparison.status}
+                      averageWeeks={averageWeeks}
+                      onAverageChange={setAverageWeeks}
+                      stale={stale}
+                      serviceProgrammingLink={
+                        <Link
+                          href="/ministries/service-programming"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3.5 text-[13px] font-medium hover:bg-secondary"
+                          data-testid="link-attendance"
+                        >
+                          Service Programming
+                        </Link>
+                      }
+                    />
                   </>
                 )}
-              </div>
-              <div className="mt-6 flex flex-wrap gap-2">
-                <Link
-                  href="/ministries/service-programming"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3.5 text-[13px] font-medium hover:bg-secondary"
-                  data-testid="link-attendance"
-                >
-                  Service Programming
-                </Link>
               </div>
             </div>
           </Panel>

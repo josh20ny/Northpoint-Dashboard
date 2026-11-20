@@ -15,10 +15,31 @@ const person = (id: string, first: string): SourceFact => ({
 const gift = (id: string, date: string, personId = "1"): SourceFact => ({
   type: "Donation",
   id,
-  attributes: { received_at: `${date}T12:00:00Z`, payment_status: "succeeded", refunded: false },
+  attributes: {
+    received_at: `${date}T12:00:00Z`,
+    payment_status: "succeeded",
+    refunded: false,
+    amount_cents: 10_000,
+    amount_currency: "USD",
+  },
   relationships: { person: { data: { type: "Person", id: personId } } },
   sourceCollection: "/giving/v2/donations",
 });
+const designation = (
+  id: string,
+  donationId: string,
+  fundId: string,
+  amountCents: number,
+): SourceFact => ({
+  type: "Designation",
+  id,
+  attributes: { amount_cents: amountCents, amount_currency: "USD" },
+  relationships: { fund: { data: { type: "Fund", id: fundId } } },
+  sourceCollection: `/giving/v2/donations/${donationId}/designations`,
+});
+const generalGivingMapping = [
+  { externalId: "10", effectiveFrom: "2020-01-01", effectiveTo: null },
+];
 const joint = (primary: string, other: string): SourceFact => ({
   type: "JointGiver",
   id: primary,
@@ -30,7 +51,7 @@ const joint = (primary: string, other: string): SourceFact => ({
   sourceCollection: `/giving/v2/donor_summaries/${primary}/joint_giver`,
 });
 describe("owner-defined, adjustable Giving signals", () => {
-  it("counts each joint-giving unit once across repeated gifts and designations", () => {
+  it("counts distinct General Giving people once despite repeat gifts and split designations", () => {
     const facts = [
       person("1", "2026-11-09"),
       person("2", "2026-11-09"),
@@ -40,20 +61,11 @@ describe("owner-defined, adjustable Giving signals", () => {
       gift("repeat", "2026-11-11", "1"),
       gift("joint", "2026-11-12", "2"),
       gift("other", "2026-11-15", "3"),
-      {
-        type: "Designation",
-        id: "designation-a",
-        attributes: { amount_cents: 4000 },
-        relationships: { fund: { data: { type: "Fund", id: "10" } } },
-        sourceCollection: "/giving/v2/donations/first/designations",
-      } satisfies SourceFact,
-      {
-        type: "Designation",
-        id: "designation-b",
-        attributes: { amount_cents: 6000 },
-        relationships: { fund: { data: { type: "Fund", id: "11" } } },
-        sourceCollection: "/giving/v2/donations/first/designations",
-      } satisfies SourceFact,
+      designation("designation-a", "first", "10", 4000),
+      designation("designation-b", "first", "11", 6000),
+      designation("designation-repeat", "repeat", "10", 10_000),
+      designation("designation-joint", "joint", "11", 10_000),
+      designation("designation-other", "other", "10", 10_000),
     ];
     const summary = summarizeGivingPatternsByWeeks(
       facts,
@@ -61,11 +73,12 @@ describe("owner-defined, adjustable Giving signals", () => {
       true,
       DEFAULT_GIVING_POLICY,
       ["2026-11-15"],
+      generalGivingMapping,
     ).weeks[0];
     expect(summary).toMatchObject({ givingUnits: 2, givingUnitsComplete: true });
   });
 
-  it("publishes only the known lower bound when joint-giver linkage is unavailable", () => {
+  it("counts linked people separately even when a joint-giver relationship is unavailable", () => {
     const unavailable = {
       ...joint("1", "2"),
       attributes: { linkage_unavailable: true },
@@ -81,13 +94,47 @@ describe("owner-defined, adjustable Giving signals", () => {
         unavailable,
         gift("linked-unknown", "2026-11-10", "1"),
         gift("known", "2026-11-11", "3"),
+        designation("linked-general", "linked-unknown", "10", 10_000),
+        designation("known-general", "known", "10", 10_000),
       ],
       new Date("2026-11-18T12:00:00Z"),
       true,
       DEFAULT_GIVING_POLICY,
       ["2026-11-15"],
+      generalGivingMapping,
+    ).weeks[0];
+    expect(summary).toMatchObject({ givingUnits: 2, givingUnitsComplete: true });
+  });
+
+  it("marks the distinct-person total partial when a qualifying gift cannot be fully linked", () => {
+    const unlinked = gift("unlinked", "2026-11-11");
+    unlinked.relationships = { person: { data: null } };
+    const summary = summarizeGivingPatternsByWeeks(
+      [
+        person("1", "2026-11-09"),
+        gift("known", "2026-11-10", "1"),
+        unlinked,
+        designation("known-general", "known", "10", 10_000),
+        designation("unlinked-general", "unlinked", "10", 10_000),
+      ],
+      new Date("2026-11-18T12:00:00Z"),
+      true,
+      DEFAULT_GIVING_POLICY,
+      ["2026-11-15"],
+      generalGivingMapping,
     ).weeks[0];
     expect(summary).toMatchObject({ givingUnits: 1, givingUnitsComplete: false });
+  });
+
+  it("does not publish an all-fund fallback when no General Giving fund is mapped", () => {
+    const summary = summarizeGivingPatternsByWeeks(
+      [person("1", "2026-11-09"), gift("gift", "2026-11-11", "1")],
+      new Date("2026-11-18T12:00:00Z"),
+      true,
+      DEFAULT_GIVING_POLICY,
+      ["2026-11-15"],
+    ).weeks[0];
+    expect(summary).toMatchObject({ givingUnits: null, givingUnitsComplete: false });
   });
 
   it("does not classify unresolved family linkage as a separate healthy/first-time unit", () => {

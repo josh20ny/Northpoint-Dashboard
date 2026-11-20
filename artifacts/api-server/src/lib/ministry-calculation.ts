@@ -7,7 +7,7 @@ import {
 import { gradeLabelFor, ministryForGradeLabel } from "./ministry-grade-classification";
 import { reportingWeekEnding } from "./reporting-calendar";
 
-export const MINISTRY_DEFINITION_VERSION = "source-native-v9";
+export const MINISTRY_DEFINITION_VERSION = "source-native-v10";
 export const MAPPING_ONLY_MEASURES = new Set(["service_session", "student_group_classification"]);
 export const MINISTRY_SLUGS = [
   "giving",
@@ -60,7 +60,7 @@ export const MEASURES: Record<string, { title: string; unit: string; definition:
     title: "Giving people (workbook)",
     unit: "people",
     definition:
-      "Accepted workbook count of people who gave. Weekly and monthly periods remain separate, and historical person counts are not blended with current PCO units that may group joint givers.",
+      "Accepted workbook count of people who gave. Keep its historical population and fund scope separate unless they match the current PCO General Giving person-count definition.",
   },
   all_fund_giving: {
     title: "Received giving (all funds)",
@@ -93,10 +93,10 @@ export const MEASURES: Record<string, { title: string; unit: string; definition:
       "First recorded lifetime gift from PCO Giving metadata, grouped only by explicit joint-giver relationships. Current giving units; historical family membership is not reconstructed.",
   },
   giving_units: {
-    title: "Giving units (all funds)",
+    title: "Giving units",
     unit: "giving_units",
     definition:
-      "Distinct PCO Giving units with a succeeded, non-refunded gift received during the Monday–Sunday week, across all funds. Repeated gifts count once; explicit joint-giver relationships follow the approved Giving policy. If identity linkage is incomplete, the published value is a known lower bound marked partial.",
+      "Distinct PCO people with at least one succeeded, non-refunded donation designated to an effectively mapped General Giving fund during the Monday–Sunday week. Count each person once regardless of repeat gifts or split designations; do not merge explicit joint givers for this measure. Missing fund/designation/person coverage makes the known count partial or unavailable.",
   },
   lapsed_givers: {
     title: "Known lapsed giving units",

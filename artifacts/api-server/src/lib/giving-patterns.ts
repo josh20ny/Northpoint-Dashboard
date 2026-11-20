@@ -1,8 +1,14 @@
 import type { SourceFact } from "./ministry-calculation";
 import { chicagoDate, shiftDate } from "./attendance-calculation";
+import { reportingWeekEnding } from "./reporting-calendar";
 
-export const GIVING_PATTERN_VERSION = "recorded-event-three-misses-v1";
+export const GIVING_PATTERN_VERSION = "general-giving-distinct-person-v2";
 export type GivingCadence = "weekly" | "every_other_week" | "monthly" | "quarterly" | "annual";
+export interface GeneralGivingFundMapping {
+  externalId: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+}
 export interface PatternPolicy {
   minimumGifts: number;
   toleranceDays: number;
@@ -30,7 +36,7 @@ export interface GivingUnit {
 }
 export interface GivingWeekSummary {
   week: string;
-  givingUnits: number;
+  givingUnits: number | null;
   givingUnitsComplete: boolean;
   firstTimeGivers: number | null;
   lapsedGivers: number | null;
@@ -73,6 +79,126 @@ function nextDate(date: string, cadence: GivingCadence, times: number) {
 }
 const distance = (a: string, b: string) =>
   Math.abs(+new Date(`${a}T12:00:00Z`) - +new Date(`${b}T12:00:00Z`)) / 86400000;
+
+function integerAmount(value: unknown): number | null {
+  const parsed =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim()
+        ? Number(value)
+        : Number.NaN;
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+function parentDonationId(entity: SourceFact) {
+  return entity.sourceCollection?.match(/\/donations\/([^/]+)\/designations(?:\/|$)/)?.[1] ?? null;
+}
+
+function mappedGeneralGivingFund(
+  fundId: string,
+  date: string,
+  mappings: readonly GeneralGivingFundMapping[],
+) {
+  return mappings.some(
+    (mapping) =>
+      mapping.externalId === fundId &&
+      mapping.effectiveFrom <= date &&
+      (mapping.effectiveTo === null || date <= mapping.effectiveTo),
+  );
+}
+
+function generalGivingDonorsByWeek(
+  entities: SourceFact[],
+  weeks: string[],
+  mappings: readonly GeneralGivingFundMapping[],
+) {
+  const summaries = new Map<
+    string,
+    { people: Set<string>; mappingAvailable: boolean; complete: boolean }
+  >(
+    weeks.map((week) => {
+      const weekStart = shiftDate(week, -6);
+      const dates = Array.from({ length: 7 }, (_, index) => shiftDate(weekStart, index));
+      const mappedDates = dates.filter((date) =>
+        mappings.some(
+          (mapping) =>
+            mapping.effectiveFrom <= date &&
+            (mapping.effectiveTo === null || date <= mapping.effectiveTo),
+        ),
+      );
+      return [
+        week,
+        {
+          people: new Set<string>(),
+          mappingAvailable: mappedDates.length > 0,
+          complete: mappedDates.length === dates.length,
+        },
+      ];
+    }),
+  );
+  const donations = new Map(
+    entities.filter((entity) => entity.type === "Donation").map((entity) => [entity.id, entity]),
+  );
+  const designations = new Map<string, SourceFact[]>();
+  for (const entity of entities) {
+    if (entity.type !== "Designation") continue;
+    const parentId = parentDonationId(entity);
+    if (!parentId || !donations.has(parentId)) continue;
+    const rows = designations.get(parentId) ?? [];
+    rows.push(entity);
+    designations.set(parentId, rows);
+  }
+
+  for (const donation of donations.values()) {
+    if (
+      donation.attributes.payment_status !== "succeeded" ||
+      donation.attributes.refunded !== false
+    )
+      continue;
+    const receivedAt = donation.attributes.received_at;
+    const giftDate = day(receivedAt);
+    if (!giftDate) continue;
+    const week = reportingWeekEnding(new Date(`${giftDate}T12:00:00Z`));
+    const summary = summaries.get(week);
+    if (!summary) continue;
+    if (!summary.mappingAvailable) {
+      summary.complete = false;
+      continue;
+    }
+
+    const rows = designations.get(donation.id) ?? [];
+    const amount = integerAmount(donation.attributes.amount_cents);
+    const currency = donation.attributes.amount_currency;
+    let allocated = 0;
+    let allocationsComplete = rows.length > 0 && amount !== null && typeof currency === "string";
+    let gaveToGeneralGiving = false;
+    for (const row of rows) {
+      const rowAmount = integerAmount(row.attributes.amount_cents);
+      const fundId = link(row, "fund");
+      if (
+        rowAmount === null ||
+        rowAmount < 0 ||
+        !fundId ||
+        row.attributes.amount_currency !== currency
+      ) {
+        allocationsComplete = false;
+        continue;
+      }
+      allocated += rowAmount;
+      if (rowAmount > 0 && mappedGeneralGivingFund(fundId, giftDate, mappings))
+        gaveToGeneralGiving = true;
+    }
+    if (!Number.isSafeInteger(allocated) || amount === null || allocated !== amount)
+      allocationsComplete = false;
+    if (!allocationsComplete) summary.complete = false;
+
+    if (!gaveToGeneralGiving) continue;
+    const personId = link(donation, "person");
+    if (personId) summary.people.add(personId);
+    else summary.complete = false;
+  }
+  return summaries;
+}
 
 function indexGivingUnits(entities: SourceFact[], policy: PatternPolicy) {
   const parents = new Map<string, string>();
@@ -283,8 +409,14 @@ export function summarizeGivingPatternsByWeeks(
   historyComplete: boolean,
   policy: PatternPolicy,
   weeks: string[],
+  generalGivingFundMappings: readonly GeneralGivingFundMapping[] = [],
 ): GivingPatternAnalysis {
   const index = indexGivingUnits(entities, policy);
+  const generalGivingDonors = generalGivingDonorsByWeek(
+    entities,
+    weeks,
+    generalGivingFundMappings,
+  );
   const today = chicagoDate(asOf);
   const givingUnits = index.units
     .map((unit) =>
@@ -292,21 +424,11 @@ export function summarizeGivingPatternsByWeeks(
     )
     .sort((a, b) => a.unitId.localeCompare(b.unitId));
   const summaries = weeks.map((week) => {
-    const firstGiftWindowStart = shiftDate(week, -6);
-    let givingUnits = 0;
-    let givingUnitsComplete = true;
-    for (const unit of index.units) {
-      if (!unit.giftDates.some((date) => date >= firstGiftWindowStart && date <= week)) continue;
-      if (unit.linkageUnavailable) {
-        givingUnitsComplete = false;
-        continue;
-      }
-      givingUnits++;
-    }
-    if (
-      index.unlinkedGiftDates.some((date) => date >= firstGiftWindowStart && date <= week)
-    )
-      givingUnitsComplete = false;
+    const generalGiving = generalGivingDonors.get(week);
+    const givingUnits =
+      generalGiving?.mappingAvailable === true ? generalGiving.people.size : null;
+    const givingUnitsComplete =
+      generalGiving?.mappingAvailable === true && generalGiving.complete;
     let firstTimeGivers = 0;
     let lapsedGivers = 0;
     let lapsedDenominator = 0;

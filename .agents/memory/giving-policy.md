@@ -24,15 +24,18 @@ receipts as General Giving. This choice does not change the first-time/lapsed
 giver definitions below, which concern gifts to Northpoint.
 
 The owner's two key Giving measures are total dollars and the number of people
-who give. Historical workbook giving-unit values are person counts, not money;
-keep them distinct from dollar totals and from current PCO units that may group
-explicit joint givers.
+who give. The current weekly PCO Giving Units metric is distinct people who gave
+to the effectively mapped General Giving fund; it is not joint-family grouped.
+Historical workbook people counts remain separate unless their fund scope,
+population and period match.
 
-**Why:** The owner clarified that the important tracked measures are giving
-total in dollars and giving units as the number of people who give.
+**Why:** On 2026-11-20 the owner clarified that Giving Units are unique people
+who gave to a specific fund, and that the tracked fund is General Giving.
 
-**How to apply:** Preserve currency versus count and keep historical person-count
-series separate from family-grouped PCO units unless their definitions align.
+**How to apply:** Count each PCO person once per week when any successful,
+non-refunded donation has a positive designation to the effective General
+Giving fund. Do not merge joint givers for this metric. Preserve currency versus
+count, and gap-fill from workbook only when the underlying scope matches.
 
 Keep yearly Fuel campaigns separate.
 
@@ -105,4 +108,4 @@ only after source interpretation. This does not authorize production publishing
 or unattended scheduling; do not request the same development-data approval
 again for these fields.
 
-Phase 5B puts weekly General Giving dollars and total giving units on Home. Count qualifying units across the week, including repeat donors, with explicit joint-giver links. Keep individual fund rows and first-time unit detail on Giving. Workbook-only history is eligible for compatible gaps and reconciliation.
+Phase 5B puts weekly General Giving dollars and distinct General Giving people on Home. Count a person once per week, including repeat donors and split designations, without merging joint givers. First-time and lapsed givers remain the existing Northpoint person/family measures. Keep individual fund rows and first-time detail on Giving. Workbook-only history is eligible for compatible gaps and reconciliation.

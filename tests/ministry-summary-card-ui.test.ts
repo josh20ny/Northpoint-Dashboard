@@ -345,9 +345,9 @@ describe("Home ministry summary cards", () => {
     expect(html).toContain("PCO first · workbook fills gaps");
   });
 
-  it("shows the same-Sunday all-fund giving units beside dollars", () => {
+  it("shows same-Sunday General Giving units beside dollars", () => {
     const html = renderCard("giving");
-    expect(html).toContain("Giving units · all funds · 412");
+    expect(html).toContain("Giving units · General Giving · 412");
     expect(html).toContain("−43.6% YoY");
     expect(html).toContain("bg-red-50 text-red-700");
   });
@@ -356,6 +356,6 @@ describe("Home ministry summary cards", () => {
     const data = givingWorkspace();
     data.metrics = data.metrics.filter((metric) => metric.measure !== "giving_units");
     const html = renderCard("giving", data);
-    expect(html).toContain("Giving units · unavailable");
+    expect(html).toContain("Giving units · General Giving · unavailable");
   });
 });

@@ -64,7 +64,7 @@ const mappingSelect = `SELECT id,product,object_type AS "objectType",external_id
 const SOURCE_FACT_BATCH_SIZE = 2_000;
 const SOURCE_FACT_LIMIT = 500_000;
 const COMPARISON_MEASURES: Record<string, string[]> = {
-  giving: ["giving_total", "giving_units"],
+  giving: ["giving_total", "giving_units", "first_time_givers"],
   connection: [
     "group_participants",
     "group_count",
@@ -1299,6 +1299,20 @@ async function publishMinistryDataInTransaction(
       hasBackfill,
       givingPolicy,
       weeks,
+      mappings
+        .filter(
+          (mapping) =>
+            mapping.product === "giving" &&
+            mapping.objectType === "Fund" &&
+            mapping.ministry === "giving" &&
+            mapping.measure === "giving_total" &&
+            mapping.scope === "all",
+        )
+        .map(({ externalId, effectiveFrom, effectiveTo }) => ({
+          externalId,
+          effectiveFrom,
+          effectiveTo,
+        })),
     );
     givingUnits = givingAnalysis.givingUnits;
     for (const summary of givingAnalysis.weeks) {
@@ -1309,12 +1323,21 @@ async function publishMinistryDataInTransaction(
         week: summary.week,
         value: summary.givingUnits,
         unit: "giving_units",
-        quality: summary.givingUnitsComplete ? "complete" : "partial",
+        quality:
+          summary.givingUnits === null
+            ? "missing"
+            : summary.givingUnitsComplete
+              ? "complete"
+              : "partial",
         denominator: null,
         flags: [
-          "current_pco_joint_giving_units",
-          "all_funds",
-          ...(summary.givingUnitsComplete ? [] : ["giving_unit_linkage_incomplete"]),
+          "current_pco_general_giving_people",
+          "general_giving_fund",
+          ...(summary.givingUnits === null
+            ? ["general_giving_fund_mapping_missing"]
+            : summary.givingUnitsComplete
+              ? []
+              : ["general_giving_unit_coverage_incomplete"]),
         ],
       });
       compiled.values.push({

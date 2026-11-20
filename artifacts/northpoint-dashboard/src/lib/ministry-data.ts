@@ -218,6 +218,40 @@ export type Series = {
   byWeek: Map<string, MinistryMetric>;
 };
 
+export function givingLeadSeries(series: readonly Series[], week: string): Series[] {
+  const weekly = series.filter((item) => item.period === "week");
+  const generalGiving = weekly.find((item) => item.measure === "giving_units");
+  const unavailableMetric: MinistryMetric = {
+    measure: "giving_units",
+    title: "Giving units",
+    scope: "all",
+    week,
+    period: "week",
+    value: null,
+    unit: "giving_units",
+    quality: "missing",
+    denominator: null,
+    flags: ["general_giving_unit_unavailable"],
+    source: null,
+    sourceAsOf: null,
+    definitionVersion: null,
+  };
+  const unavailableUnits: Series = {
+    key: seriesKey(unavailableMetric),
+    measure: unavailableMetric.measure,
+    scope: unavailableMetric.scope,
+    period: "week",
+    title: unavailableMetric.title,
+    unit: unavailableMetric.unit,
+    byWeek: new Map([[week, unavailableMetric]]),
+  };
+  return [
+    weekly.find((item) => item.measure === "giving_total"),
+    generalGiving ?? unavailableUnits,
+    weekly.find((item) => item.measure === "first_time_givers"),
+  ].filter((item): item is Series => item !== undefined);
+}
+
 export function collapseInsideOutSummarySeries(series: readonly Series[], week: string) {
   const total = series.find(
     (item) => item.measure === "attendance" && item.scope === "all" && item.period === "week",

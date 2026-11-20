@@ -16,6 +16,7 @@ import { MinistryTrendChart } from "@/components/ministry-trend-chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Panel, QueryError, formatDate } from "@/components/kit";
 import { MinistryHealthSection } from "@/components/ministry-health-section";
+import { YoYBadge } from "@/components/yoy-badge";
 import {
   SERVING_MEASURES,
   buildSeries,
@@ -23,6 +24,7 @@ import {
   currencyOf,
   formatMetricValue,
   formatMonthLabel,
+  givingLeadSeries,
   monthsDesc,
   scopeLabel,
   formatMinor,
@@ -38,12 +40,12 @@ const slugId = (s: string) => s.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
 const reportScope = (scope: string, ministry?: string, measure?: string) => {
   if (ministry === "giving") {
     const key = scope.toLowerCase().replace(/_/g, "-");
-    if (["general", "general-fund", "generalfund"].includes(key)) return "General fund";
+    if (["general", "general-fund", "generalfund"].includes(key)) return "General Giving fund";
     if (["all", "all-funds", "all-fund", "allfunds"].includes(key)) {
-      if (measure === "giving_total") return "General fund";
+      if (measure === "giving_total" || measure === "giving_units") return "General Giving fund";
       if (measure === "recurring_schedules") return "Active schedules";
-      if (["giving_units", "giving_unit_count"].includes(measure ?? "")) return "All funds";
-      if (["first_time_givers", "lapsed_givers"].includes(measure ?? "")) return "Giving units";
+      if (measure === "giving_unit_count") return "Legacy all-fund count";
+      if (["first_time_givers", "lapsed_givers"].includes(measure ?? "")) return "Northpoint · all funds";
       return "All funds";
     }
     return scopeLabel(scope);
@@ -79,9 +81,10 @@ const reportTitle = (series: Series, ministry?: string) => {
     }[series.measure] ?? series.title);
   }
   if (ministry === "giving") {
-    if (["giving_units", "giving_unit_count"].includes(series.measure)) return "Giving units";
+    if (series.measure === "giving_units") return "Giving units";
+    if (series.measure === "giving_unit_count") return "Legacy giving-unit count";
     if (series.measure === "recurring_schedules") return "Active recurring schedules";
-    if (series.measure === "first_time_givers") return "First-time giving units";
+    if (series.measure === "first_time_givers") return "First-time givers";
     if (series.measure === "lapsed_givers") return "Known lapsed giving units";
   }
   return series.title;
@@ -163,55 +166,6 @@ function RangeControl({
         </p>
       )}
     </form>
-  );
-}
-
-function YoYBadge({
-  value,
-  partial = false,
-  status,
-  testId,
-  title,
-}: {
-  value: number | null | undefined;
-  partial?: boolean;
-  status?: string;
-  testId?: string;
-  title?: string;
-}) {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    const label =
-      status === "zero_baseline"
-        ? "YoY n/a · zero baseline"
-        : status === "partial_current" || status === "partial_baseline"
-          ? "YoY unavailable · partial"
-          : "YoY unavailable";
-    return (
-      <span
-        className="text-[11.5px] text-muted-foreground"
-        data-testid={testId}
-        title={title ?? "A comparable year-over-year percentage is unavailable."}
-      >
-        {label}
-      </span>
-    );
-  }
-  const tone =
-    value < 0
-      ? "bg-red-50 text-red-700"
-      : value > 0
-        ? "bg-emerald-50 text-emerald-700"
-        : "bg-muted text-muted-foreground";
-  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
-  return (
-    <span
-      className={`inline-flex items-center rounded-md px-2 py-1 text-[12px] font-semibold tabular-nums ${tone}`}
-      data-testid={testId}
-      title={title}
-    >
-      {sign}{Math.abs(value).toFixed(1)}% YoY
-      {partial && <span className="ml-1 text-amber-800">· partial</span>}
-    </span>
   );
 }
 
@@ -429,7 +383,6 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
       "first_time_givers",
       "lapsed_givers",
       "giving_units",
-      "giving_unit_count",
     ],
     connection: ["group_participants", "group_count", "group_leaders", "group_memberships", "group_attendance", "coaches"],
     "waumba-land": ["attendance", "first_known", "first_time_checkins"],
@@ -447,34 +400,30 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
   const weeklyPrimary = approvedPrimary.filter((s) => s.period === "week");
   const historyWeeklyPrimary = historyApprovedPrimary.filter((s) => s.period === "week");
   const isGiving = ministry === "giving";
-  const givingUnits = isGiving
-    ? weeklyPrimary.find((s) => s.measure === "giving_units") ??
-      weeklyPrimary.find((s) => s.measure === "giving_unit_count")
-    : undefined;
-  const historyGivingUnits = isGiving
-    ? historyWeeklyPrimary.find((s) => s.measure === "giving_units") ??
-      historyWeeklyPrimary.find((s) => s.measure === "giving_unit_count")
-    : undefined;
   const firstTime = weeklyPrimary.filter((s) => ["first_known", "first_time_checkins"].includes(s.measure));
-  const lead = weeklyPrimary.filter((s) =>
-    isGiving ? s.measure === "giving_total" || s.key === givingUnits?.key : ministry === "connection"
+  const lead = isGiving
+    ? givingLeadSeries(weeklyPrimary, ws?.latestCompletedWeek ?? "")
+    : weeklyPrimary.filter((s) =>
+      ministry === "connection"
       ? s.measure === "group_participants"
       : ATTENDANCE_MEASURES.has(s.measure),
-  );
+    );
   const other = weeklyPrimary.filter((s) =>
-    isGiving ? s.measure !== "giving_total" && s.key !== givingUnits?.key : ministry === "connection"
+    isGiving ? !["giving_total", "giving_units", "giving_unit_count", "first_time_givers"].includes(s.measure) : ministry === "connection"
       ? s.measure !== "group_participants"
       : ministry.startsWith("waumba") || ["upstreet", "transit", "insideout"].includes(ministry)
         ? false
         : !ATTENDANCE_MEASURES.has(s.measure),
   );
-  const historyLead = historyWeeklyPrimary.filter((s) =>
-    isGiving ? s.measure === "giving_total" || s.key === historyGivingUnits?.key : ministry === "connection"
+  const historyLead = isGiving
+    ? givingLeadSeries(historyWeeklyPrimary, historyWs?.latestCompletedWeek ?? ws?.latestCompletedWeek ?? "")
+    : historyWeeklyPrimary.filter((s) =>
+      ministry === "connection"
       ? s.measure === "group_participants"
       : ATTENDANCE_MEASURES.has(s.measure),
-  );
+    );
   const historyOther = historyWeeklyPrimary.filter((s) =>
-    isGiving ? s.measure !== "giving_total" && s.key !== historyGivingUnits?.key : ministry === "connection"
+    isGiving ? !["giving_total", "giving_units", "giving_unit_count", "first_time_givers"].includes(s.measure) : ministry === "connection"
       ? s.measure !== "group_participants"
       : ministry.startsWith("waumba") || ["upstreet", "transit", "insideout"].includes(ministry)
         ? false
@@ -547,8 +496,14 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
     return (
       <div className={`space-y-5 ${stale ? "opacity-60" : ""}`}>
         {refetchBanner}
-        {header}
-        <Panel title="Serving" meta={<span className="font-mono text-[11px] text-muted-foreground">Planning Center Services</span>}>
+        <Panel
+          title="Serving"
+          meta={
+            <span className="font-mono text-[11px] text-muted-foreground">
+              Planning Center Services · Updated {formatDate(ws.asOf, true)}
+            </span>
+          }
+        >
           <div className="space-y-4 p-5">
             {servingDefinition}
             {serving.length === 0 ? (
@@ -593,18 +548,6 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
           ) : (
             <SummaryCards series={lead} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />
           )}
-          {isGiving && !givingUnits && (
-            <div className="mt-3 grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              <div
-                className="flex min-h-[150px] flex-col rounded-lg border bg-background/60 p-4"
-                data-testid="card-giving-units-unavailable"
-              >
-                <p className="text-[12.5px] font-medium">Giving units</p>
-                <p className="font-mono text-[11px] text-muted-foreground">All funds</p>
-                <p className="mt-2 font-display text-[22px] font-semibold text-muted-foreground">Unavailable</p>
-              </div>
-            </div>
-          )}
           {ministry === "connection" && other.length > 0 && (
             <div className="mt-4 border-t pt-4">
               <h3 className="mb-3 text-[12.5px] font-semibold">Group activity</h3>
@@ -626,7 +569,7 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
       {ministry !== "connection" && <Panel title={isGiving ? "Fund and unit detail" : "Other KPIs"} meta={<span className="text-[11px] text-muted-foreground">{isGiving ? "Published measures · shown separately" : "Published and planned measures"}</span>}>
         <div className="space-y-5 p-5">
           {other.length > 0 && <SummaryCards series={other} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />}
-          {isGiving && <p className="text-[11px] text-muted-foreground">Fund totals, refunds, all-fund receipts and giving units are separate measures.</p>}
+          {isGiving && <p className="text-[11px] text-muted-foreground">Fund totals, refunds and all-fund receipts are separate measures.</p>}
           {serving.length > 0 && (
             <div className={other.length > 0 ? "border-t pt-4" : undefined}>
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -830,11 +773,11 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
   const metric = ws && week ? selectSundayTotal(ws.metrics, measure, week) : undefined;
   const compare = ws?.comparisons.find((c) => c.measure === measure && c.week === week && c.scope === (metric?.scope ?? "all"));
   const auxiliary = slug === "giving"
-    ? ws?.metrics.find((m) => ["giving_units", "giving_unit_count"].includes(m.measure) && m.week === week)
+    ? ws?.metrics.find((m) => m.measure === "giving_units" && m.week === week)
     : slug === "connection"
       ? ws?.metrics.find((m) => m.measure === "group_count" && m.week === week)
       : null;
-  const auxiliaryLabel = slug === "giving" ? "Giving units · all funds" : "Active groups";
+  const auxiliaryLabel = slug === "giving" ? "Giving units · General Giving" : "Active groups";
   const meetingAttendance = slug === "connection"
     ? ws?.metrics.find((m) => m.measure === "group_attendance" && m.week === week)
     : null;
@@ -881,7 +824,7 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
           {auxiliary && <p className="text-[12px] text-muted-foreground">
             {auxiliaryLabel} · {formatMetricValue(auxiliary.value, auxiliary.unit)}
           </p>}
-          {slug === "giving" && !auxiliary && <p className="text-[12px] text-muted-foreground" data-testid="text-summary-giving-units-unavailable">Giving units · unavailable</p>}
+          {slug === "giving" && !auxiliary && <p className="text-[12px] text-muted-foreground" data-testid="text-summary-giving-units-unavailable">Giving units · General Giving · unavailable</p>}
           {meetingAttendance && <p className="text-[12px] text-muted-foreground">Reported meeting attendance · {formatMetricValue(meetingAttendance.value, meetingAttendance.unit)}</p>}
           {!!serviceMetrics?.length && <p className="text-[11.5px] text-muted-foreground">
             {serviceMetrics.map((item) => {
@@ -901,7 +844,7 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
             {auxiliaryLabel} · {formatMetricValue(auxiliary.value, auxiliary.unit)}
             {auxiliary.quality === "partial" ? " · partial" : ""}
           </p>}
-          {slug === "giving" && !auxiliary && <p className="mt-2 text-[12px] text-muted-foreground" data-testid="text-summary-giving-units-unavailable">Giving units · unavailable</p>}
+          {slug === "giving" && !auxiliary && <p className="mt-2 text-[12px] text-muted-foreground" data-testid="text-summary-giving-units-unavailable">Giving units · General Giving · unavailable</p>}
           {meetingAttendance && <p className="mt-1 text-[12px] text-muted-foreground">Reported meeting attendance · {formatMetricValue(meetingAttendance.value, meetingAttendance.unit)}</p>}
           {!!serviceMetrics?.length && <p className="mt-2 text-[11.5px] text-muted-foreground">
             {serviceMetrics.map((item) => {

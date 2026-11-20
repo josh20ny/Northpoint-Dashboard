@@ -151,3 +151,15 @@ memberships when resolving an overlap on the latest completed Sunday. Keep
 ambiguous shared routes, older weeks or unsupported grade labels unresolved;
 never infer an age from a birthdate or fabricate group membership. A unique
 service route may still establish attendance under the rule above.
+
+Keep metric detail pages visually consistent: use the shared summary-card and
+interactive trend-chart presentation, with comparable date, average and YoY
+context where source data supports it. Preserve metric-specific source,
+definitions and history; adult attendance remains manually entered.
+
+**Why:** The owner explicitly requested consistent formatting and generally
+consistent available data across metric pages.
+
+**How to apply:** Reuse the common metric UI components where possible. Do not
+invent unsupported values or change a metric's source or definition just to make
+pages look alike.
