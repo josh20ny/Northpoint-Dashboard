@@ -1,6 +1,6 @@
 # System Architecture
 
-The implemented dashboard runs on React/Vite, Express/TypeScript, generated OpenAPI clients and PostgreSQL. Start Phase 5B in those packages. PCO access, source resolution and chart calculations belong on the server. The topology below records the original planning proposal. See [implementation](IMPLEMENTATION.md) and the [code audit](PHASE_5B_AUDIT.md).
+The implemented dashboard runs on React/Vite, Express/TypeScript, generated OpenAPI clients and PostgreSQL. Phase 5B is closed for development. PCO access, source resolution and chart calculations belong on the server. The topology below records the original planning proposal, not the deployed architecture. See [implementation](IMPLEMENTATION.md), the [Phase 5B closeout](PHASE_5B.md) and the [code audit](PHASE_5B_AUDIT.md).
 
 ## Proposed topology
 ```text

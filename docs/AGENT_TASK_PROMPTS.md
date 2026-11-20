@@ -1,8 +1,8 @@
 # Copy-and-paste Agent Task Prompts
 
-## Phase 5B
+## Phase 5B (completed; historical kickoff)
 
-Copy this prompt into the coding agent on a branch that contains the Phase 5B documents.
+This prompt is retained as the original implementation brief. Phase 5B was closed for development on November 20, 2026; do not restart it as new work unless the owner requests a revision.
 
 ```text
 Implement Phase 5B of the Northpoint Dashboard before starting Phase 6. Read AGENTS.md, docs/PHASE_5B.md, docs/PHASE_5B_AUDIT.md and the Phase 5B decision in docs/DECISIONS.md. The brief contains the screen-by-screen requirements and acceptance walkthrough.

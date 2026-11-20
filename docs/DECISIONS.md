@@ -52,7 +52,11 @@ their fund scope, population and period match.
 
 For Connection participant totals, use the eligible population from the approved Planning Center Groups mapping. Count each person once across those active, non-archived groups; do not substitute meeting attendance, RSVP or unfiltered roster counts.
 
-The migration should classify existing publications at read time or through versioned derived data, extend missing PCO aggregates and retire obsolete workflows after checking their callers. Verify overlapping complete/partial/zero values, true gaps, source transitions, replays, auditability and role boundaries in the [acceptance walkthrough](PHASE_5B.md#acceptance-walkthrough).
+Phase 5B classified publication coverage at read time, extended the missing PCO aggregates and retained only compatible workbook gap fills. Regression checks cover overlapping complete/partial/zero values, true gaps, source transitions, replays, auditability and role boundaries; see the [closeout](PHASE_5B.md#acceptance-walkthrough).
+
+### Phase 5B closeout — 2026-11-20
+
+The owner approved closing Phase 5B for development. Phase 6 may proceed. This approval accepts the implemented development scope and the documented source-quality limitations; it does not approve production deployment, production writes, unattended scheduling or production privacy/retention rules. See the [closeout evidence](PHASE_5B.md#acceptance-walkthrough).
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

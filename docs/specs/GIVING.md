@@ -1,6 +1,6 @@
 # Giving — Ministry Specification
 
-Phase 5 is the accepted development baseline. [Phase 5B](../PHASE_5B.md) governs the next implementation. Long-term measures below follow the roadmap.
+Phase 5B closed for development on November 20, 2026. The [brief and closeout](../PHASE_5B.md) record the accepted display and source rules. Long-term measures remain in the roadmap.
 
 ## Questions the page must answer
 What is happening this week? How does it compare to plan, 4-week trend and YoY? Where is ministry health improving or declining? Which measurable next step deserves attention?
@@ -14,7 +14,7 @@ Use PCO Giving across its available history. The existing General Giving measure
 
 ## Phase 5B display
 
-On Home, show weekly General Giving first and total giving units for the week second. Deduplicate qualifying units across repeated gifts using the applicable explicit joint-giver policy. Show the selected weekly average, YoY and a YTD actual/eight-week-average chart. Retain Building, Care, Fuel campaigns, first-time/lapsed units and month-grain history in the appropriate Giving detail. Remove redundant source labels and workbook-only current KPIs.
+On Home, show weekly General Giving dollars and distinct General Giving units, with the selected average, YoY and YTD actual/eight-week-average trend. In Giving detail, place General Giving dollars, General Giving units and Northpoint-wide first-time givers together in the lead area. General Giving units count each qualifying PCO person once per week; do not merge joint givers for this measure. Keep first-time/lapsed definitions separate. Retain Building, Care, Fuel campaigns and month-grain history in the appropriate detail sections. Remove redundant source labels and workbook-only current KPIs.
 
 ## Phase and acceptance
-Implement after shared core and relevant provider mapping. Tests must verify source date alignment, zero/unknown handling, duplicate prevention, permission boundaries, score version if applicable and reconciliation to owner-approved historical weeks. Explicitly record unresolved definitions in `OPEN_QUESTIONS.md`.
+Phase 5B source and display requirements are implemented for development. See the closeout and verification notes in the [brief](../PHASE_5B.md). Longer-term measures still require their own definitions, mappings and acceptance.

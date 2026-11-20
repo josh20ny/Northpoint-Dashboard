@@ -1,8 +1,8 @@
 # API Contract Skeleton
 
-## Phase 5B contract to implement
+## Phase 5B aggregate contract (implemented)
 
-Extend the authenticated aggregate reads used by Home and ministry detail. Return the report Sunday, lead measure, service and total values, source coverage, dated roster as-of, selected average/denominator, aligned YoY and YTD actual/prior/eight-week points as applicable. The UI formats the same values for cards, charts and dated history. Publish schemas in `lib/api-spec/openapi.yaml` before regenerating the client and validators. Preserve the weekly adult save/correction contract. Remove endpoints for obsolete controls only after checking their other consumers. Verify Staff/Leadership responses contain no person-linked fields. The [brief](PHASE_5B.md) defines acceptance.
+The authenticated `GET /api/v1/ministry-data/{ministry}` read supplies Home and ministry detail with the reporting Sunday, weekly measures, service and Sunday totals, source quality, selected averaging, aligned comparisons, and year-to-date chart data where applicable. `GET /api/v1/attendance` supplies the adult attendance summary and history. Schemas remain defined in `lib/api-spec/openapi.yaml`; regenerate clients and validators after contract changes. Staff aggregate responses do not expose person-linked source lineage. The [brief and closeout](PHASE_5B.md) record the reporting contract and evidence.
 
 ## Phase 4 implemented surface
 
@@ -73,9 +73,11 @@ and dated services. All mutations require exact Origin and `X-CSRF-Token`.
 Responses never include stored session/provider tokens or raw source payloads.
 Operational responses are `no-store`; configuration lists expose `asOf`/`quality`.
 
-The future endpoints in the skeleton below are not implemented merely because
-they are listed. Giving remains Admin-guarded and unavailable, including aggregate
-giving until suppression policy is approved; individual attendance remains unavailable.
+The endpoint table below is a historical planning sketch, not the current
+runtime contract. In particular, broad aggregate Giving is available to
+authorized signed-in roles under the Phase 5B policy; person-linked giving
+details remain Admin-only. Use the generated OpenAPI document for actual paths,
+schemas and role requirements.
 
 Version endpoints under `/api/v1`; generate typed clients and OpenAPI. All responses include `as_of`, `quality`, and relevant definition versions. Default-deny permissions enforced by middleware and data-access layer.
 

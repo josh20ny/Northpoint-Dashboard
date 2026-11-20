@@ -2,7 +2,7 @@
 
 ## Current implementation status
 
-Phase 5 closed for development on November 18. **Phase 5B code is ready for signed-in owner review after stored PCO aggregates are republished.** The saved Check-Ins publications lack Sunday-wide child/student totals, and the Groups publications lack the mapped Connection participant value for the displayed Sunday; Home now reports those gaps without substituting service subtotals or hiding available Connection figures. PCO-first selection, comparisons/charts, history-only date ranges, and the screen/operations refresh are implemented. Typecheck, the standard test suite and both Phase 5 database suites pass. No re-publication, live Planning Center reconciliation or signed-in owner walkthrough has been performed; keep Phase 6 blocked until the [Phase 5B acceptance checks](PHASE_5B.md#acceptance-walkthrough) pass. The paragraphs below record earlier milestone outcomes.
+Phase 5 closed for development on November 18, and **Phase 5B was closed by the owner for development on November 20, 2026**. PCO-first selection, ministry comparisons and charts, historical views, and the related screen/operations updates are implemented. Stored development PCO aggregates were reconciled and republished where needed without starting a new provider scan. The owner reviewed the dashboard through supplied signed-in screenshots and approved closing the phase. Automated screenshot capture remains unauthenticated; the closeout records that limitation and the exact test evidence. Production release, production writes and unattended scheduling remain separate gates. The paragraphs below record earlier milestone outcomes.
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and
 append-only audit history. See `PHASE_1_IMPLEMENTATION.md` for scope, verification
@@ -53,7 +53,7 @@ or full-project historical acceptance.
 | 3 | Planning Center OAuth, People/Services/Check-Ins ingestion | Incremental + backfill, provenance, sync status |
 | 4 | Adult attendance complete vertical slice and basic home | Met for development: 80 source counts/40 weeks reconciled, plus manual counts and comparisons |
 | 5 | Giving restricted models, groups, serving, child/student modules | Development closeout approved November 18, 2026. See [decisions](DECISIONS.md). |
-| **5B** | PCO-first reporting, usable ministry KPIs, trend charts and simpler administration | Demonstrate [Phase 5B acceptance checks](PHASE_5B.md#acceptance-walkthrough) on the signed-in dashboard. |
+| **5B** | PCO-first reporting, usable ministry KPIs, trend charts and simpler administration | **Closed for development November 20, 2026** by owner approval. See [closeout evidence](PHASE_5B.md#acceptance-walkthrough). Production release is not authorized. |
 | 6 | Configurable scorecards, manual forms, service-plan links | Workflow with version/audit + source semantics |
 | 7 | Metric registry, thresholds and health cards, ministry pages | Definition changes replay safely |
 | 8 | Four-part engagement and journeys | Denominators/rules approved, cohorts validated |
@@ -69,7 +69,7 @@ or full-project historical acceptance.
 
 The Phase 5 development record documents the expandable provider interface and improvements to per-product PCO processing, including checkpoints where the underlying product supports them. Groups keeps full-history reconciliation. See [Phase 5 status](PHASE5_STATUS.md) for actual implementation and remaining operational gates. Phase 5B keeps the Integrations controls, clarifies sync wording and simplifies the Admin landing page and directory.
 
-**Current delivery is Phase 5B.** Finish the [implementation brief](PHASE_5B.md) using the [verified code findings](PHASE_5B_AUDIT.md). Phase 6 follows the Phase 5B acceptance walkthrough.
+**Next roadmap phase is Phase 6.** Phase 5B is closed for development; use its [brief and closeout](PHASE_5B.md) and [audit](PHASE_5B_AUDIT.md) as historical implementation evidence and ongoing reporting requirements.
 
 ## Original foundation tasks
 

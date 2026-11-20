@@ -1,6 +1,6 @@
 # Service Programming / Adults — Ministry Specification
 
-Phase 5 is the accepted development baseline. [Phase 5B](../PHASE_5B.md) governs the next implementation. Long-term measures below follow the roadmap.
+Phase 5B closed for development on November 20, 2026. The [brief and closeout](../PHASE_5B.md) record the accepted display and source rules. Long-term measures remain in the roadmap.
 
 ## Questions the page must answer
 What is happening this week? How does it compare to plan, 4-week trend and YoY? Where is ministry health improving or declining? Which measurable next step deserves attention?
@@ -17,4 +17,4 @@ Adult auditorium attendance is manually counted at each service. The accepted wo
 Home links to `/ministries/service-programming`. On the detail page show the two service counts, total, adjacent average selector/window and a chart of this year, aligned last year and the eight-week average. Place weekly history high on the page with prior-year total, current-year first/second/total and YoY. Positive YoY is green and zero or negative is red. Show a signed value or equivalent text. Hide future rows and routine quality/source marks. Keep the row Edit actions and one-save entry, collapse revision history, and put serving history at the bottom. Retire the redundant reporting and count-definition controls. The legacy `/attendance` path still points here.
 
 ## Phase and acceptance
-Implement after shared core and relevant provider mapping. Tests must verify source date alignment, zero/unknown handling, duplicate prevention, permission boundaries, score version if applicable and reconciliation to owner-approved historical weeks. Explicitly record unresolved definitions in `OPEN_QUESTIONS.md`.
+Phase 5B source and display requirements are implemented for development. See the closeout and verification notes in the [brief](../PHASE_5B.md). Scorecards and later service-plan measures require separate definitions and acceptance.

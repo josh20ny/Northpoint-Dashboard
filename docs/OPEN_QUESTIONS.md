@@ -1,10 +1,10 @@
 # Remaining Owner Decisions and Acceptance Gates
 
-This list records Phase 5 closeout and the remaining implementation questions for Phase 5B. Approved source
-definitions and historical mappings are recorded in `DECISIONS.md`,
-`PHASE5_STATUS.md` and `PHASE5_WORKBOOK_CROSSWALK.md`; the older draft questions
-below should not be treated as unresolved when those records already answer
-them.
+This list records Phase 5 and Phase 5B closeout, plus questions reserved for
+later phases or pre-production. Phase 5B closed for development on November 20,
+2026. Approved source definitions and historical mappings are recorded in
+`DECISIONS.md`, `PHASE5_STATUS.md` and `PHASE5_WORKBOOK_CROSSWALK.md`; older
+draft questions below are not unresolved when those records already answer them.
 
 ## Phase 5 closeout
 
@@ -20,12 +20,14 @@ Phase 5 measures. Actual source gaps, unresolved Check-Ins, partial coverage
 and unavailable historical values must remain visible as documented; owner
 review is not a request to manually approve every PCO record.
 
-## Phase 5B evidence to establish
+## Phase 5B evidence established
 
-- Identify coverage by measure and period, including which legacy group-participation columns correspond to the series indicated in the walkthrough. Use the documented PCO-first rule while checking the field-level evidence.
-- Establish which PCO Groups/roles represent active Connection participants, leaders and coaches as of a Sunday. Use a real dated snapshot or source-supported historical reconstruction. Sunday attendance uses the existing approved meeting category.
-- Preserve the distinction between unique people and membership records. Where PCO supplies only partial first-visit history or cannot attribute the first service, label that uncertainty. Continue delivering independent measures.
-- Giving uses the established General Giving headline and explicit linked giving units. The weekly participation count and source eligibility are specified in [Phase 5B](PHASE_5B.md).
+- PCO coverage and accepted workbook gaps are evaluated by measure, population, scope and period under the source policy in [Phase 5B](PHASE_5B.md#source-selection). Remaining partial or unavailable historical values stay labeled; they are not silently treated as zero.
+- Connection’s eligible active-participant population follows the approved Groups mapping. Dated PCO snapshots and separately validated historical gap-fill points remain distinct; no weekly PCO snapshots are invented.
+- Unique people, membership records and meeting attendances remain separate measures. First-visit history and service attribution retain their documented coverage limits.
+- Giving units count distinct PCO people with qualifying donations designated to the mapped General Giving fund. First-time and lapsed signals retain their separate Northpoint-wide definitions.
+
+The closeout resolves Phase 5B implementation questions. Any new source evidence or changed metric definition requires a separately scoped follow-up.
 
 ## Reserved for later phases or pre-production
 

@@ -1,6 +1,6 @@
 # Connection / Groups & Guest Services — Ministry Specification
 
-Phase 5 is the accepted development baseline. [Phase 5B](../PHASE_5B.md) governs the next implementation. Long-term measures below follow the roadmap.
+Phase 5B closed for development on November 20, 2026. The [brief and closeout](../PHASE_5B.md) record the accepted display, source rules and known history limits. Long-term measures remain in the roadmap.
 
 ## Owner-confirmed PCO attendance rule
 
@@ -25,4 +25,4 @@ Use dated PCO Groups evidence for eligible active groups, distinct participants 
 Order the page as Group attendance, Guest Services teams, then Health metrics. Show active people, active groups and reported meeting attendance. The date-filtered history table includes active leaders, members, groups, coaches where evidenced, and reported meeting attendance. Keep LU weekly and Safety separate. Display Kids’ Check-In on Connection as a separately labeled shared team. Leave workbook duplicates, church-wide volunteer totals and “All services” labels off this page. The Home card leads with active participants and gives meeting attendance as context.
 
 ## Phase and acceptance
-Implement after shared core and relevant provider mapping. Tests must verify source date alignment, zero/unknown handling, duplicate prevention, permission boundaries, score version if applicable and reconciliation to owner-approved historical weeks. Explicitly record unresolved definitions in `OPEN_QUESTIONS.md`.
+Phase 5B source and display requirements are implemented for development. See the closeout and verification notes in the [brief](../PHASE_5B.md). Later health, coach and interest measures require separate definitions and acceptance.

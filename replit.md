@@ -1,6 +1,6 @@
 # Northpoint Dashboard 2.0
 
-Phase 5 closed for development. The next implementation is **Phase 5B**. Read [the agent brief](docs/PHASE_5B.md), [code audit](docs/PHASE_5B_AUDIT.md) and [AGENTS.md](AGENTS.md) before building. Use React/Vite, Express and the existing PCO connection. The roadmap places scorecards in Phase 6.
+Phase 5B closed for development on November 20, 2026. Its [brief and closeout](docs/PHASE_5B.md) and [code audit](docs/PHASE_5B_AUDIT.md) are the reporting contract and implementation record. Phase 6 scorecards are next; production release remains separate.
 
 ## Run & Operate
 
@@ -41,11 +41,11 @@ All supplied planning documents are retained under their original paths.
 
 ## Product
 
-Staff see a previous-Sunday summary and can drill into the ministry that owns each number. The Phase 5B brief specifies the selected-average and YoY comparisons, YTD graphs and page-by-page changes. Use PCO throughout each metric’s recorded history. Use accepted, compatible workbook values for genuine gaps and as reconciliation evidence. Adult auditorium counts are manual, with accepted workbook history.
+Staff see a previous-Sunday summary and can drill into the ministry that owns each number. Phase 5B establishes the selected-average and YoY comparisons, YTD graphs and page-by-page reporting. Use PCO throughout each metric’s recorded history. Use accepted, compatible workbook values for genuine gaps and as reconciliation evidence. Adult auditorium counts are manual, with accepted workbook history.
 
 The existing development data, invite-only roles, Admin-only donor details and Check-In exception handling have specific permissions. Use the existing server-side calculation and publication paths for derived values. Minimized authorized development data and production readiness have distinct acceptance gates.
 
-Admin-configurable scheduled refresh supports Daily, Weekly and Custom frequency with an effective start, timezone and weekdays. Unattended hosting, production privacy and release approval remain separate. Use existing staged facts and synthetic fixtures for Phase 5B. See [Phase 5 status](docs/PHASE5_STATUS.md) for the accepted baseline.
+Admin-configurable scheduled refresh supports Daily, Weekly and Custom frequency with an effective start, timezone and weekdays. Unattended hosting, production privacy and release approval remain separate. Use existing staged facts and synthetic fixtures for future work. See [Phase 5 status](docs/PHASE5_STATUS.md) and the [roadmap](docs/ROADMAP.md).
 
 ## User preferences
 

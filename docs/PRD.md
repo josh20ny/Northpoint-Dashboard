@@ -1,7 +1,7 @@
 # Product Requirements Document — Northpoint Dashboard 2.0
 
-The [Phase 5B brief](PHASE_5B.md) specifies the current delivery after the Phase 5 development closeout. Later roadmap features remain in this product specification.
-**Status:** Phase 5 closed for development. Approved calculations are in the decision log and metric registry. Later integrations and hypotheses retain their own validation gates.
+The [Phase 5B brief and closeout](PHASE_5B.md) record the completed development delivery after the Phase 5 closeout. Later roadmap features remain in this product specification.
+**Status:** Phases 5 and 5B are closed for development. Approved calculations are in the decision log and metric registry. Later integrations and hypotheses retain their own validation gates; production release is not approved.
 
 ## Purpose and outcomes
 One place for any Northpoint staff member to quickly determine the state of their ministry, identify problems, understand what is working, project where things are headed, and prioritize actions. The product must be simple, clear, concise, interactive, with optional deeper analysis.

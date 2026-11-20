@@ -1,6 +1,6 @@
 # Transit — Ministry Specification
 
-Phase 5 is the accepted development baseline. [Phase 5B](../PHASE_5B.md) governs the next implementation. Long-term measures below follow the roadmap.
+Phase 5B closed for development on November 20, 2026. The [brief and closeout](../PHASE_5B.md) record the accepted display and source rules. Long-term measures remain in the roadmap.
 
 ## Questions the page must answer
 What is happening this week? How does it compare to plan, 4-week trend and YoY? Where is ministry health improving or declining? Which measurable next step deserves attention?
@@ -14,7 +14,7 @@ Calculate attendance and first-time check-ins from PCO Check-Ins throughout acce
 
 ## Phase 5B display
 
-The overview leads with total attendance and smaller service splits, selected average, YoY and a YTD actual/eight-week-average chart. On the detail page place attendance by service and Sunday total in row one and first-time check-ins in row two. Put a small two-line chart on each applicable card. Show honest partials, use date-range history and keep PCO serving secondary. Remove standalone workbook headcount, new-guest and volunteer cards. The [brief](../PHASE_5B.md#acceptance-walkthrough) covers a child attending multiple services, a service switch and a single-service ministry.
+The overview leads with Sunday attendance and smaller service splits, selected average, YoY and a solid YTD/eight-week trend. On detail pages, show attendance and first-time check-ins in consistent service/total cards, followed by one large interactive YTD chart overlaying current-year actuals, aligned prior-year actuals and the rolling eight-week average. Include toggles, hover values and an accessible data table. Do not embed mini-graphs in the metric cards. Keep partials and date-range history clear; keep PCO serving secondary. Remove standalone workbook headcount, new-guest and volunteer cards. See the [brief](../PHASE_5B.md) for source and history limits.
 
 ## Phase and acceptance
-Implement after shared core and relevant provider mapping. Tests must verify source date alignment, zero/unknown handling, duplicate prevention, permission boundaries, score version if applicable and reconciliation to owner-approved historical weeks. Explicitly record unresolved definitions in `OPEN_QUESTIONS.md`.
+Phase 5B source and display requirements are implemented for development. See the closeout and verification notes in the [brief](../PHASE_5B.md). Remaining scorecard and related digital measures require separate definitions and acceptance.

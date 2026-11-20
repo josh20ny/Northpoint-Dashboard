@@ -1,6 +1,6 @@
 # Instructions for AI coding agents
 
-For work after Phase 5, start with the [Phase 5B brief](docs/PHASE_5B.md) and [code audit](docs/PHASE_5B_AUDIT.md). Use the Planning Center API through the existing server-side ingestion path wherever it records the requested measure. Workbook acceptance allows mapped gap fills and reconciliation. Imported rows alone do not establish a staff KPI.
+Phase 5B is closed for development. For later work that touches reporting, use the [Phase 5B brief and closeout](docs/PHASE_5B.md), [code audit](docs/PHASE_5B_AUDIT.md), and [current roadmap](docs/ROADMAP.md) as the established contract and evidence. Use the Planning Center API through the existing server-side ingestion path wherever it records the requested measure. Workbook acceptance allows mapped gap fills and reconciliation. Imported rows alone do not establish a staff KPI.
 
 This file is mandatory for every agent/task. **Specifications are contracts, not a suggestion to implement everything at once.**
 

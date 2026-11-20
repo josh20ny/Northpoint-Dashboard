@@ -1,10 +1,11 @@
 # Documentation Index
 
-**Current delivery**
+**Phase 5B closeout and next phase**
 
-- [Phase 5B implementation brief](PHASE_5B.md) — timestamped feedback, source policy, implementation order and acceptance.
-- [Phase 5B code audit](PHASE_5B_AUDIT.md) — findings, code locations and verification results.
-- [Coding-agent kickoff](AGENT_TASK_PROMPTS.md#phase-5b).
+- [Phase 5B brief and closeout](PHASE_5B.md) — approved feedback, PCO-first policy, development signoff and known verification limits.
+- [Phase 5B code audit](PHASE_5B_AUDIT.md) — original findings, implementation results and verification.
+- [Roadmap](ROADMAP.md) — Phase 6 is next; production remains a separate gate.
+- [Historical coding-agent kickoff](AGENT_TASK_PROMPTS.md#phase-5b).
 
 - `docs/PHASE_4_RECONCILIATION.md` — completed adult-attendance development reconciliation and limits.
 

@@ -1,6 +1,6 @@
 # Phase 0 implementation and architecture recommendation
 
-Historical Phase 0 record. See [Phase 5B](PHASE_5B.md) for the current delivery, and `PHASE_1_IMPLEMENTATION.md` and `AUTH_SETUP.md` for the later admission work.
+Historical Phase 0 record. See the [roadmap](ROADMAP.md) for current work and the [Phase 5B closeout](PHASE_5B.md) for completed reporting requirements, plus `PHASE_1_IMPLEMENTATION.md` and `AUTH_SETUP.md` for admission work.
 
 ## Understanding and scope
 Northpoint Dashboard 2.0 is a long-term, permission-scoped ministry analytics

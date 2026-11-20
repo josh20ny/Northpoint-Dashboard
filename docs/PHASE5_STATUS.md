@@ -2,6 +2,8 @@
 
 **Development closed November 18, 2026.** This file records the Phase 5 implementation and successive reviews. Statements about pending reviews below describe their dates. The [decision log](DECISIONS.md) records the final signoff and production gates. The [Phase 5B brief](PHASE_5B.md) supersedes earlier instructions about workbook display, page hierarchy and the next delivery.
 
+**Phase 5B closed for development November 20, 2026.** The owner-approved closeout, latest PCO aggregate evidence and verification limits are recorded in [Phase 5B](PHASE_5B.md). This does not authorize a production release.
+
 ## Owner decisions
 
 - Trust accurately retrieved PCO data. Verify storage, calculation and display

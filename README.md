@@ -1,8 +1,8 @@
 # Northpoint Dashboard 2.0
 
-**Current work — Phase 5B.** Phase 5 closed for development on November 18, 2026. Its signed-in ministry views, source mappings and historical publications are the starting point. Phase 5B turns the owner's walkthrough into a focused dashboard revision before Phase 6.
+**Phase 5B closed for development on November 20, 2026.** The owner-approved PCO-first reporting, ministry dashboard revisions and stored-data reconciliation are recorded in the [Phase 5B closeout](docs/PHASE_5B.md). Phase 6 scorecards are the next roadmap phase; production release remains a separate gate.
 
-Start with the [Phase 5B implementation brief](docs/PHASE_5B.md), the [code audit](docs/PHASE_5B_AUDIT.md) and the [coding-agent prompt](docs/AGENT_TASK_PROMPTS.md#phase-5b). Planning Center is the primary source wherever it records the measure. The accepted workbook fills documented historical or manual-data gaps and supplies comparison evidence. Phase 5 development signoff and production readiness have separate gates.
+Use the [Phase 5B brief and closeout](docs/PHASE_5B.md) and [code audit](docs/PHASE_5B_AUDIT.md) as the reporting contract and implementation record. Planning Center is primary wherever it records a measure; the accepted workbook fills documented, comparable gaps and supports reconciliation. Development signoff does not approve production release.
 
 ## Vision
 
@@ -130,7 +130,7 @@ application mechanism per database. No production release is authorized by this 
 
 ## Current roadmap slice
 
-The [roadmap](docs/ROADMAP.md) places Phase 5B between the accepted Phase 5 development work and Phase 6 scorecards. The [Phase 5 status record](docs/PHASE5_STATUS.md) and [adult attendance reconciliation](docs/PHASE_4_RECONCILIATION.md) document what shipped. The Phase 5B brief describes what the coding agent still needs to implement.
+The [roadmap](docs/ROADMAP.md) records Phase 5B as closed and Phase 6 scorecards as next. The [Phase 5 status record](docs/PHASE5_STATUS.md), [Phase 5B closeout](docs/PHASE_5B.md) and [adult attendance reconciliation](docs/PHASE_4_RECONCILIATION.md) document shipped work and its limits.
 
 ## Non-negotiable standards
 
