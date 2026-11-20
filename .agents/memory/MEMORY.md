@@ -12,3 +12,4 @@
 - [Services ministry routing](services-ministry-routing.md) — Kids' Check-In shared, Safety separate under Guest Services, Sunday Morning → Service Programming.
 - [PCO Services roster APIs](services-roster-api.md) — PlanPersonTime links only identify PlanPerson records; accepted Serving counts still need the person/team roster.
 - [Development migration drift](development-migration-drift.md) — the development schema is ahead of its recorded migration state; do not reconcile it by replaying or editing history blindly.
+- [Isolated PostgreSQL verification](isolated-postgres-testing.md) — run rollback-only database suites on a disposable cluster, never the connected development database.
