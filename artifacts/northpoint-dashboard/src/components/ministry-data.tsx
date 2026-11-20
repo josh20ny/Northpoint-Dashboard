@@ -12,12 +12,14 @@ import {
 import { RefreshCw } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { AverageWeeksControl, DEFAULT_AVERAGE_WEEKS } from "@/components/attendance-comparison";
+import { MinistryTrendChart } from "@/components/ministry-trend-chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Panel, QueryError, formatDate } from "@/components/kit";
 import { MinistryHealthSection } from "@/components/ministry-health-section";
 import {
   SERVING_MEASURES,
   buildSeries,
+  collapseInsideOutSummarySeries,
   currencyOf,
   formatMetricValue,
   formatMonthLabel,
@@ -40,7 +42,8 @@ const reportScope = (scope: string, ministry?: string, measure?: string) => {
     if (["all", "all-funds", "all-fund", "allfunds"].includes(key)) {
       if (measure === "giving_total") return "General fund";
       if (measure === "recurring_schedules") return "Active schedules";
-      if (["first_time_givers", "lapsed_givers", "giving_units", "giving_unit_count"].includes(measure ?? "")) return "Giving units";
+      if (["giving_units", "giving_unit_count"].includes(measure ?? "")) return "All funds";
+      if (["first_time_givers", "lapsed_givers"].includes(measure ?? "")) return "Giving units";
       return "All funds";
     }
     return scopeLabel(scope);
@@ -76,6 +79,7 @@ const reportTitle = (series: Series, ministry?: string) => {
     }[series.measure] ?? series.title);
   }
   if (ministry === "giving") {
+    if (["giving_units", "giving_unit_count"].includes(series.measure)) return "Giving units";
     if (series.measure === "recurring_schedules") return "Active recurring schedules";
     if (series.measure === "first_time_givers") return "First-time giving units";
     if (series.measure === "lapsed_givers") return "Known lapsed giving units";
@@ -162,6 +166,55 @@ function RangeControl({
   );
 }
 
+function YoYBadge({
+  value,
+  partial = false,
+  status,
+  testId,
+  title,
+}: {
+  value: number | null | undefined;
+  partial?: boolean;
+  status?: string;
+  testId?: string;
+  title?: string;
+}) {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    const label =
+      status === "zero_baseline"
+        ? "YoY n/a · zero baseline"
+        : status === "partial_current" || status === "partial_baseline"
+          ? "YoY unavailable · partial"
+          : "YoY unavailable";
+    return (
+      <span
+        className="text-[11.5px] text-muted-foreground"
+        data-testid={testId}
+        title={title ?? "A comparable year-over-year percentage is unavailable."}
+      >
+        {label}
+      </span>
+    );
+  }
+  const tone =
+    value < 0
+      ? "bg-red-50 text-red-700"
+      : value > 0
+        ? "bg-emerald-50 text-emerald-700"
+        : "bg-muted text-muted-foreground";
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  return (
+    <span
+      className={`inline-flex items-center rounded-md px-2 py-1 text-[12px] font-semibold tabular-nums ${tone}`}
+      data-testid={testId}
+      title={title}
+    >
+      {sign}{Math.abs(value).toFixed(1)}% YoY
+      {partial && <span className="ml-1 text-amber-800">· partial</span>}
+    </span>
+  );
+}
+
 function SummaryCards({
   series,
   week,
@@ -173,64 +226,54 @@ function SummaryCards({
   workspace?: MinistryDataWorkspace;
   ministry?: string;
 }) {
+  const display = ministry === "insideout"
+    ? collapseInsideOutSummarySeries(series, week)
+    : { series, combinedTotalKey: null };
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {series.map((s) => {
+    <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {display.series.map((s) => {
         const cur = s.byWeek.get(week);
         const cv = cur?.value ?? null;
         const cmp = workspace?.comparisons.find((x) =>
           x.measure === s.measure && x.scope === s.scope && x.period === s.period && x.week === week
         );
-        const currentComplete = cur?.quality === "complete" && cv !== null;
-        const chart = workspace?.charts.find((x) =>
-          x.measure === s.measure && x.scope === s.scope && x.period === s.period
-        );
-        const averageIsPartial = chart?.points.some((point) => point.average8Quality === "partial") ?? false;
-        const averageLabel = averageIsPartial ? "8-week average · partial values" : "8-week average";
-        const actualLabel = chart?.points.some((point) => point.quality === "partial")
-          ? "Actual · partial counts"
-          : "Actual";
+        const partialComparison =
+          cur?.quality === "partial" ||
+          cmp?.status === "partial_current" ||
+          cmp?.status === "partial_baseline";
         const id = slugId(s.key);
         return (
-          <div key={s.key} className="relative rounded-lg border bg-background/60 p-4" data-testid={`card-metric-${id}`}>
-            {chart && chart.points.length > 0 && (
-              <div className="absolute right-3 top-3 h-12 w-28" role="img" aria-label={`${s.title} year-to-date actuals and eight-week average`}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chart.points}>
-                    <XAxis dataKey="week" hide />
-                    <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, name) => [formatMetricValue(typeof v === "number" ? v : null, s.unit), name === averageLabel ? averageLabel : actualLabel]} />
-                    <Line dataKey="value" name={actualLabel} stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls={false} />
-                    <Line dataKey="average8" name={averageLabel} stroke="hsl(var(--chart-3))" strokeWidth={1.5} strokeDasharray={averageIsPartial ? "4 3" : undefined} dot={false} connectNulls={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            )}
+          <div key={s.key} className="flex h-full flex-col rounded-lg border bg-background/60 p-4" data-testid={`card-metric-${id}`}>
             <p className="text-[12.5px] font-medium">{reportTitle(s, ministry)}</p>
-            <p className="font-mono text-[11px] text-muted-foreground">{reportScope(s.scope, ministry, s.measure)}{currencyOf(s.unit) ? ` · ${currencyOf(s.unit)}` : ""}</p>
+            <p className="font-mono text-[11px] text-muted-foreground">
+              {s.key === display.combinedTotalKey
+                ? "Sunday total · Evening service"
+                : reportScope(s.scope, ministry, s.measure)}
+              {currencyOf(s.unit) ? ` · ${currencyOf(s.unit)}` : ""}
+            </p>
             <p className="mt-2 font-display text-[26px] font-semibold tabular-nums" data-testid={`text-metric-value-${id}`}>
               {formatMetricValue(cv, s.unit)}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
               {cmp?.averageValue !== null && cmp?.averageValue !== undefined
-                ? <span>{currentComplete
-                  ? `${cv >= cmp.averageValue ? "Above" : "Below"} `
-                  : ""}{cmp.windowWeeks}-week average · {formatMetricValue(cmp.averageValue, s.unit)}</span>
-                : <span>Recent average unavailable</span>}
-              {cmp?.priorValue !== null && cmp?.priorValue !== undefined
-                ? cmp.priorQuality === "complete"
-                  ? <span>{currentComplete ? `${cv >= cmp.priorValue ? "Above" : "Below"} last year · ` : "Last year · "}{formatMetricValue(cmp.priorValue, s.unit)}</span>
-                  : <span>Last year · Partial · {formatMetricValue(cmp.priorValue, s.unit)}</span>
-                : <span>Last year unavailable</span>}
+                ? <span>{cmp.windowWeeks}-wk avg · {formatMetricValue(cmp.averageValue, s.unit)}</span>
+                : <span>Average unavailable</span>}
+              <YoYBadge
+                value={cmp?.percentChange}
+                partial={partialComparison}
+                status={cmp?.status}
+                testId={`badge-yoy-${id}`}
+                title={cmp?.priorWeek && cmp.priorValue !== null
+                  ? `Compared with ${formatDate(cmp.priorWeek)} · ${formatMetricValue(cmp.priorValue, s.unit)}`
+                  : undefined}
+              />
             </div>
             {cur && cur.quality !== "complete" && (
-              <p className="mt-2 text-[11.5px] text-amber-800">{cur.quality === "partial" ? "Partial count" : "Figure unavailable"}</p>
+              <p className="mt-2 text-[11px] text-amber-800">{cur.quality === "partial" ? "Partial" : "Unavailable"}</p>
             )}
             {cur && cur.denominator !== null && ["giving_units", "group_participants"].includes(cur.measure) && (
-              <p className="mt-1 text-[11.5px] text-muted-foreground">
-                {cur.denominator.toLocaleString("en-US")} included in the measure
-              </p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{cur.denominator.toLocaleString("en-US")} included</p>
             )}
-            {chart && <p className="mt-2 text-[10px] text-muted-foreground">Year to date · actual and 8-week average</p>}
           </div>
         );
       })}
@@ -404,31 +447,52 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
   const weeklyPrimary = approvedPrimary.filter((s) => s.period === "week");
   const historyWeeklyPrimary = historyApprovedPrimary.filter((s) => s.period === "week");
   const isGiving = ministry === "giving";
+  const givingUnits = isGiving
+    ? weeklyPrimary.find((s) => s.measure === "giving_units") ??
+      weeklyPrimary.find((s) => s.measure === "giving_unit_count")
+    : undefined;
+  const historyGivingUnits = isGiving
+    ? historyWeeklyPrimary.find((s) => s.measure === "giving_units") ??
+      historyWeeklyPrimary.find((s) => s.measure === "giving_unit_count")
+    : undefined;
   const firstTime = weeklyPrimary.filter((s) => ["first_known", "first_time_checkins"].includes(s.measure));
   const lead = weeklyPrimary.filter((s) =>
-    isGiving ? s.measure === "giving_total" : ministry === "connection"
+    isGiving ? s.measure === "giving_total" || s.key === givingUnits?.key : ministry === "connection"
       ? s.measure === "group_participants"
       : ATTENDANCE_MEASURES.has(s.measure),
   );
   const other = weeklyPrimary.filter((s) =>
-    isGiving ? s.measure !== "giving_total" : ministry === "connection"
+    isGiving ? s.measure !== "giving_total" && s.key !== givingUnits?.key : ministry === "connection"
       ? s.measure !== "group_participants"
       : ministry.startsWith("waumba") || ["upstreet", "transit", "insideout"].includes(ministry)
         ? false
         : !ATTENDANCE_MEASURES.has(s.measure),
   );
   const historyLead = historyWeeklyPrimary.filter((s) =>
-    isGiving ? s.measure === "giving_total" : ministry === "connection"
+    isGiving ? s.measure === "giving_total" || s.key === historyGivingUnits?.key : ministry === "connection"
       ? s.measure === "group_participants"
       : ATTENDANCE_MEASURES.has(s.measure),
   );
   const historyOther = historyWeeklyPrimary.filter((s) =>
-    isGiving ? s.measure !== "giving_total" : ministry === "connection"
+    isGiving ? s.measure !== "giving_total" && s.key !== historyGivingUnits?.key : ministry === "connection"
       ? s.measure !== "group_participants"
       : ministry.startsWith("waumba") || ["upstreet", "transit", "insideout"].includes(ministry)
         ? false
         : !ATTENDANCE_MEASURES.has(s.measure),
   );
+  const trendMeasure = isGiving
+    ? "giving_total"
+    : ministry === "connection"
+      ? "group_participants"
+      : "attendance";
+  const trendSeries = ws?.charts.find(
+    (chart) => chart.measure === trendMeasure && chart.scope === "all" && chart.period === "week",
+  );
+  const trendTitle = isGiving
+    ? "General Giving trends"
+    : ministry === "connection"
+      ? "Group participation trends"
+      : "Attendance trends";
   const id = slugId(ministry);
 
   if (!user) return <p className="text-[13px] text-muted-foreground">Sign in to view ministry data.</p>;
@@ -463,9 +527,7 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
   );
   const servingDefinition = (
     <p className="text-[12px] text-muted-foreground" data-testid={`text-serving-definition-${id}`}>
-      Each figure counts distinct Planning Center Services people within that team or ministry and reporting week.
-      Scheduled includes confirmed, unconfirmed and declined assignments; accepted includes confirmed responses only.
-      Neither figure proves actual participation. Team figures may overlap and must not be added to calculate a church-wide total.
+      Scheduled includes all assignments; accepted includes confirmed responses only. Neither proves attendance, and team counts can overlap.
     </p>
   );
   const rangeControl = (
@@ -531,11 +593,23 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
           ) : (
             <SummaryCards series={lead} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />
           )}
+          {isGiving && !givingUnits && (
+            <div className="mt-3 grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div
+                className="flex min-h-[150px] flex-col rounded-lg border bg-background/60 p-4"
+                data-testid="card-giving-units-unavailable"
+              >
+                <p className="text-[12.5px] font-medium">Giving units</p>
+                <p className="font-mono text-[11px] text-muted-foreground">All funds</p>
+                <p className="mt-2 font-display text-[22px] font-semibold text-muted-foreground">Unavailable</p>
+              </div>
+            </div>
+          )}
           {ministry === "connection" && other.length > 0 && (
             <div className="mt-4 border-t pt-4">
               <h3 className="mb-3 text-[12.5px] font-semibold">Group activity</h3>
               <SummaryCards series={other} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />
-              <p className="mt-3 text-[12px] text-muted-foreground">Participation is distinct people in eligible active groups. Reported meeting attendance counts checked-attended people at a meeting; rosters and RSVPs are not attendance.</p>
+              <p className="mt-3 text-[11.5px] text-muted-foreground">Participants are distinct people; meeting attendance counts checked-in attendees, not rosters or RSVPs.</p>
             </div>
           )}
         </div>
@@ -548,10 +622,11 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
           </p>
         </Panel>
       )}
+      <MinistryTrendChart title={trendTitle} series={trendSeries} />
       {ministry !== "connection" && <Panel title={isGiving ? "Fund and unit detail" : "Other KPIs"} meta={<span className="text-[11px] text-muted-foreground">{isGiving ? "Published measures · shown separately" : "Published and planned measures"}</span>}>
         <div className="space-y-5 p-5">
           {other.length > 0 && <SummaryCards series={other} week={ws.latestCompletedWeek} workspace={ws} ministry={ministry} />}
-          {isGiving && <p className="text-[11.5px] text-muted-foreground">Fund totals, refunds, all-fund receipts and giving-unit measures are separate reports; they are not added together.</p>}
+          {isGiving && <p className="text-[11px] text-muted-foreground">Fund totals, refunds, all-fund receipts and giving units are separate measures.</p>}
           {serving.length > 0 && (
             <div className={other.length > 0 ? "border-t pt-4" : undefined}>
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -754,12 +829,12 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
       : `${name} year-to-date actuals; rolling average unavailable because values are incomplete.`;
   const metric = ws && week ? selectSundayTotal(ws.metrics, measure, week) : undefined;
   const compare = ws?.comparisons.find((c) => c.measure === measure && c.week === week && c.scope === (metric?.scope ?? "all"));
-  const currentComplete = metric?.quality === "complete" && metric.value !== null;
   const auxiliary = slug === "giving"
     ? ws?.metrics.find((m) => ["giving_units", "giving_unit_count"].includes(m.measure) && m.week === week)
     : slug === "connection"
       ? ws?.metrics.find((m) => m.measure === "group_count" && m.week === week)
       : null;
+  const auxiliaryLabel = slug === "giving" ? "Giving units · all funds" : "Active groups";
   const meetingAttendance = slug === "connection"
     ? ws?.metrics.find((m) => m.measure === "group_attendance" && m.week === week)
     : null;
@@ -784,13 +859,13 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
             <XAxis dataKey="week" hide />
             <Tooltip labelFormatter={(v) => `Week of ${v}`} formatter={(v, n) => [formatMetricValue(typeof v === "number" ? v : null, series.unit), n === averageLabel ? averageLabel : actualLabel]} />
             <Line dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={actualWeeks === 1 ? { r: 2.5 } : false} connectNulls={false} />
-            <Line dataKey="average8" name={averageLabel} stroke="hsl(var(--chart-3))" strokeWidth={1.5} strokeDasharray={averageIsPartial ? "4 3" : undefined} dot={false} connectNulls={false} />
+            <Line dataKey="average8" name={averageLabel} stroke="hsl(var(--chart-3))" strokeWidth={1.5} dot={false} connectNulls={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>}
       <p className="font-display text-[14px] font-semibold">{name}</p>
       {ws && week && <p className="mt-1 font-mono text-[10.5px] text-muted-foreground" data-testid={`text-summary-week-${slug}`}>Sunday · {formatDate(week)}</p>}
-      {slug === "connection" && <p className="mt-1 max-w-[190px] text-[10.5px] leading-tight text-muted-foreground" data-testid="text-summary-source-policy-connection">PCO snapshots first; workbook fills dates without a snapshot.</p>}
+      {slug === "connection" && <p className="mt-1 max-w-[190px] text-[10.5px] leading-tight text-muted-foreground" data-testid="text-summary-source-policy-connection">PCO first · workbook fills gaps</p>}
       {q.isError && !ws ? (
         <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-destructive">
           <span>Unavailable</span>
@@ -804,8 +879,9 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
             {unavailableMessage}
           </p>
           {auxiliary && <p className="text-[12px] text-muted-foreground">
-            Active groups · {formatMetricValue(auxiliary.value, auxiliary.unit)}
+            {auxiliaryLabel} · {formatMetricValue(auxiliary.value, auxiliary.unit)}
           </p>}
+          {slug === "giving" && !auxiliary && <p className="text-[12px] text-muted-foreground" data-testid="text-summary-giving-units-unavailable">Giving units · unavailable</p>}
           {meetingAttendance && <p className="text-[12px] text-muted-foreground">Reported meeting attendance · {formatMetricValue(meetingAttendance.value, meetingAttendance.unit)}</p>}
           {!!serviceMetrics?.length && <p className="text-[11.5px] text-muted-foreground">
             {serviceMetrics.map((item) => {
@@ -822,8 +898,10 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
         <div className="mt-3 flex flex-1 flex-col">
           <p className="font-display text-[28px] font-semibold leading-none tabular-nums" data-testid={`text-summary-value-${slug}`}>{formatMetricValue(metric.value, metric.unit)}</p>
           {auxiliary && <p className="mt-2 text-[12px] text-muted-foreground">
-            {slug === "giving" ? "Distinct giving units" : "Active groups"} · {formatMetricValue(auxiliary.value, auxiliary.unit)}
+            {auxiliaryLabel} · {formatMetricValue(auxiliary.value, auxiliary.unit)}
+            {auxiliary.quality === "partial" ? " · partial" : ""}
           </p>}
+          {slug === "giving" && !auxiliary && <p className="mt-2 text-[12px] text-muted-foreground" data-testid="text-summary-giving-units-unavailable">Giving units · unavailable</p>}
           {meetingAttendance && <p className="mt-1 text-[12px] text-muted-foreground">Reported meeting attendance · {formatMetricValue(meetingAttendance.value, meetingAttendance.unit)}</p>}
           {!!serviceMetrics?.length && <p className="mt-2 text-[11.5px] text-muted-foreground">
             {serviceMetrics.map((item) => {
@@ -835,15 +913,21 @@ export function MinistrySummaryCard({ slug, name, reportingWeek }: { slug: strin
               return `${label} ${formatMetricValue(item.value, item.unit)}${item.quality === "partial" ? " (partial)" : ""}`;
             }).join(" · ")}
           </p>}
-          {compare && <div className="mt-2 space-y-0.5 text-[11.5px] text-muted-foreground">
-            <p>{compare.averageValue === null ? "Recent average unavailable" : `${currentComplete ? `${metric.value! >= compare.averageValue ? "Above" : "Below"} ` : ""}${compare.windowWeeks}-week average · ${formatMetricValue(compare.averageValue, metric.unit)}`}</p>
-            <p>{compare.priorValue === null
-              ? "Last year unavailable"
-              : compare.priorQuality === "complete"
-                ? `${currentComplete ? `${metric.value! >= compare.priorValue ? "Above" : "Below"} last year · ` : "Last year · "}${formatMetricValue(compare.priorValue, metric.unit)}`
-                : `Last year · Partial · ${formatMetricValue(compare.priorValue, metric.unit)}`}</p>
-          </div>}
-          {metric.quality === "partial" && <p className="mt-1 text-[11px] text-amber-800">Partial count</p>}
+          <div className="mt-2 space-y-1 text-[11.5px] text-muted-foreground">
+            {compare && <p>{compare.averageValue === null
+              ? "Average unavailable"
+              : `${compare.windowWeeks}-wk avg · ${formatMetricValue(compare.averageValue, metric.unit)}`}</p>}
+            <YoYBadge
+              value={compare?.percentChange}
+              partial={compare?.status === "partial_current" || compare?.status === "partial_baseline"}
+              status={compare?.status}
+              testId={`badge-yoy-${slug}`}
+              title={compare?.priorWeek && compare.priorValue !== null
+                ? `Compared with ${formatDate(compare.priorWeek)} · ${formatMetricValue(compare.priorValue, metric.unit)}`
+                : undefined}
+            />
+          </div>
+          {metric.quality !== "complete" && <p className="mt-1 text-[11px] text-amber-800">{metric.quality === "partial" ? "Partial" : "Unavailable"}</p>}
           <div className="mt-auto border-t pt-2">
             <AverageWeeksControl value={averageWeeks} onChange={setAverageWeeks} updating={q.isPlaceholderData} testId={`select-average-${slug}`} />
           </div>

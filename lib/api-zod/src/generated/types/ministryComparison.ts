@@ -30,7 +30,10 @@ export interface MinistryComparison {
   priorQuality: string;
   /** @nullable */
   change: number | null;
-  /** @nullable */
+  /**
+     * Percent change between reported current and prior values when both are numeric and the prior value is nonzero. If status is partial_current or partial_baseline, this is a partial comparison, not a complete total.
+     * @nullable
+     */
   percentChange: number | null;
   status: MinistryComparisonStatus;
   /** @nullable */

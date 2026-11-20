@@ -93,6 +93,10 @@ const isStaffVisibleMeasure = (measure: string, title = MEASURES[measure]?.title
   !["attendance_headcount", "member_attendance", "volunteer_headcount"].includes(measure);
 const isCompleteMetric = (row: { quality: string; value: number | null } | undefined) =>
   !!row && row.value !== null && ["complete", "verified"].includes(row.quality);
+const isReportedMetric = (
+  row: ResolvedMetric | undefined,
+): row is ResolvedMetric & { value: number } =>
+  !!row && row.value !== null && ["complete", "verified", "partial"].includes(row.quality);
 const seriesKey = (row: { measure: string; scope: string; period: string; unit: string }) =>
   [row.measure, row.scope, row.period, row.unit].join("|");
 type ResolvedMetric = {
@@ -165,10 +169,11 @@ export function ministryAnalytics(
                 : prior.value === 0
                   ? "zero_baseline"
                   : "available";
-    const change =
-      currentComplete && priorComplete && current?.value != null && prior?.value != null
+    const reportedChange =
+      isReportedMetric(current) && isReportedMetric(prior)
         ? current.value - prior.value
         : null;
+    const change = currentComplete && priorComplete ? reportedChange : null;
     comparisons.push({
       measure,
       title: MEASURES[measure]?.title ?? measure,
@@ -187,8 +192,8 @@ export function ministryAnalytics(
       priorQuality: prior?.quality ?? "missing",
       change,
       percentChange:
-        change !== null && prior?.value !== null && prior?.value !== undefined && prior.value !== 0
-          ? (change / prior.value) * 100
+        reportedChange !== null && prior?.value !== null && prior?.value !== undefined && prior.value !== 0
+          ? (reportedChange / prior.value) * 100
           : null,
       status,
       sourceAsOf: current?.sourceAsOf ?? null,

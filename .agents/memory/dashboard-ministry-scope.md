@@ -6,6 +6,12 @@ description: Owner's required previous-Sunday overview and per-ministry attendan
 The main dashboard shows the previous completed Sunday across ministries. The owner selected a concise headline, supporting numbers, YTD chart and comparisons for each implemented card in [Phase 5B](../../docs/PHASE_5B.md). Detailed KPIs belong on the ministry page.
 Under Ministries, each detail page shows its selected attendance and supporting measures. The ministry specifications describe additional KPIs for later phases.
 
+Show a YoY percentage for partial numeric comparisons when both periods have reported values and the prior value is nonzero, but visibly mark the percentage **Partial**. Missing values and zero baselines have no percentage.
+
+**Why:** The owner chose to show a directional percentage while making incomplete counts explicit rather than presenting them as complete totals.
+
+**How to apply:** Keep comparison math server-side, retain the partial status in the API and UI, and never convert a partial or missing count into a complete value.
+
 **Why:** The owner explicitly clarified the intended product scope; the
 adult-only Phase 4 delivery is not the finished dashboard.
 

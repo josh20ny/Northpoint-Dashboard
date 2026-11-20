@@ -195,7 +195,97 @@ function workspace(slug: "upstreet" | "connection", options: { withTotal?: boole
   };
 }
 
-function renderCard(slug: "upstreet" | "connection", data = workspace(slug)) {
+function givingWorkspace() {
+  const base = workspace("upstreet");
+  return {
+    ...base,
+    ministry: "giving",
+    metrics: [
+      {
+        measure: "giving_total",
+        title: "General Giving",
+        scope: "all",
+        week,
+        value: 2_159_177,
+        unit: "USD_minor",
+        quality: "complete",
+        denominator: null,
+        flags: [],
+        source: "pco",
+        sourceAsOf: null,
+        definitionVersion: null,
+      },
+      {
+        measure: "giving_units",
+        title: "Giving units",
+        scope: "all",
+        week,
+        value: 412,
+        unit: "giving_units",
+        quality: "complete",
+        denominator: null,
+        flags: [],
+        source: "pco",
+        sourceAsOf: null,
+        definitionVersion: null,
+      },
+    ],
+    comparisons: [
+      {
+        measure: "giving_total",
+        title: "General Giving",
+        scope: "all",
+        period: "week",
+        unit: "USD_minor",
+        week,
+        currentValue: 2_159_177,
+        currentQuality: "complete",
+        windowWeeks: 4,
+        averageStart: "2026-10-25",
+        averageValue: 2_587_077,
+        recordedWeeks: 4,
+        priorWeek: "2025-11-16",
+        priorValue: 3_831_407,
+        priorQuality: "complete",
+        change: -1_672_230,
+        percentChange: -43.6,
+        status: "available",
+        sourceAsOf: null,
+        priorSourceAsOf: null,
+      },
+    ],
+    charts: [
+      {
+        measure: "giving_total",
+        title: "General Giving",
+        scope: "all",
+        period: "week",
+        unit: "USD_minor",
+        points: [
+          {
+            week,
+            value: 2_159_177,
+            quality: "complete",
+            priorWeek: "2025-11-16",
+            priorValue: 3_831_407,
+            priorQuality: "complete",
+            average8: 2_587_077,
+            average8RecordedWeeks: 4,
+            average8Quality: "complete",
+            sourceAsOf: null,
+            priorSourceAsOf: null,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function defaultWorkspace(slug: "upstreet" | "connection" | "giving") {
+  return slug === "giving" ? givingWorkspace() : workspace(slug);
+}
+
+function renderCard(slug: "upstreet" | "connection" | "giving", data = defaultWorkspace(slug)) {
   mocks.useMinistryData.mockReturnValue({
     data,
     isError: false,
@@ -208,7 +298,7 @@ function renderCard(slug: "upstreet" | "connection", data = workspace(slug)) {
   return renderToStaticMarkup(
     React.createElement(MinistrySummaryCard, {
       slug,
-      name: slug === "upstreet" ? "UpStreet" : "Connection",
+      name: slug === "upstreet" ? "UpStreet" : slug === "giving" ? "Giving" : "Connection",
       reportingWeek: week,
     }),
   );
@@ -225,6 +315,10 @@ describe("Home ministry summary cards", () => {
     expect(html).toContain("First service 51");
     expect(html).toContain("Second service 88");
     expect(html).toContain("year-to-date actuals and rolling eight-week average");
+    expect(html).toContain("+17.0% YoY");
+    expect(html).toContain("bg-emerald-50 text-emerald-700");
+    expect(html).not.toContain("Above last year");
+    expect(html).not.toContain("stroke-dasharray");
     expect(html).toContain("select-average-upstreet");
     expect(html).toContain('value="6"');
     expect(mocks.useMinistryData).toHaveBeenCalledWith(
@@ -248,6 +342,20 @@ describe("Home ministry summary cards", () => {
     expect(html.match(/data-testid="text-summary-value-connection">([^<]+)/)?.[1]).toBe("811");
     expect(html).toContain("Active groups · 196");
     expect(html).toContain("Reported meeting attendance · 212");
-    expect(html).toContain("PCO snapshots first; workbook fills dates without a snapshot.");
+    expect(html).toContain("PCO first · workbook fills gaps");
+  });
+
+  it("shows the same-Sunday all-fund giving units beside dollars", () => {
+    const html = renderCard("giving");
+    expect(html).toContain("Giving units · all funds · 412");
+    expect(html).toContain("−43.6% YoY");
+    expect(html).toContain("bg-red-50 text-red-700");
+  });
+
+  it("makes missing same-Sunday giving units explicit", () => {
+    const data = givingWorkspace();
+    data.metrics = data.metrics.filter((metric) => metric.measure !== "giving_units");
+    const html = renderCard("giving", data);
+    expect(html).toContain("Giving units · unavailable");
   });
 });

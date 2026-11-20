@@ -183,7 +183,7 @@ export const GetMinistryDataResponse = zod.object({
   "priorValue": zod.number().nullable(),
   "priorQuality": zod.string(),
   "change": zod.number().nullable(),
-  "percentChange": zod.number().nullable(),
+  "percentChange": zod.number().nullable().describe('Percent change between reported current and prior values when both are numeric and the prior value is nonzero. If status is partial_current or partial_baseline, this is a partial comparison, not a complete total.\n'),
   "status": zod.enum(['available', 'missing_current', 'partial_current', 'missing_baseline', 'partial_baseline', 'zero_baseline', 'alignment_unavailable']),
   "sourceAsOf": zod.string().nullable(),
   "priorSourceAsOf": zod.string().nullable()

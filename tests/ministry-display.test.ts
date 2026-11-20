@@ -6,6 +6,7 @@ import {
   seriesScopeLabel,
   isGuestServicesSeries,
   selectSundayTotal,
+  collapseInsideOutSummarySeries,
 } from "../artifacts/northpoint-dashboard/src/lib/ministry-data";
 
 function metric(week: string, source: string): MinistryMetric {
@@ -32,11 +33,52 @@ describe("ministry service scope labels", () => {
       { measure: "attendance", scope: "service-2", week: "2026-11-15", value: 43 },
     ];
     expect(selectSundayTotal(serviceRows, "attendance", "2026-11-15")).toBeUndefined();
-    expect(selectSundayTotal(
-      [...serviceRows, { measure: "attendance", scope: "all", week: "2026-11-15", value: 68 }],
-      "attendance",
+    expect(
+      selectSundayTotal(
+        [...serviceRows, { measure: "attendance", scope: "all", week: "2026-11-15", value: 68 }],
+        "attendance",
+        "2026-11-15",
+      ),
+    ).toMatchObject({ scope: "all", value: 68 });
+  });
+
+  it("collapses InsideOut's evening card only when it duplicates the Sunday total", () => {
+    const makeSeries = (scope: string, value: number) => ({
+      key: `attendance|${scope}|week|people`,
+      measure: "attendance",
+      scope,
+      period: "week" as const,
+      title: "Weekly unique participants",
+      unit: "people",
+      byWeek: new Map([
+        [
+          "2026-11-15",
+          {
+            ...metric("2026-11-15", "pco"),
+            measure: "attendance",
+            title: "Weekly unique participants",
+            scope,
+            period: "week" as const,
+            value,
+            unit: "people",
+          },
+        ],
+      ]),
+    });
+
+    const same = collapseInsideOutSummarySeries(
+      [makeSeries("all", 83), makeSeries("service-3", 83)],
       "2026-11-15",
-    )).toMatchObject({ scope: "all", value: 68 });
+    );
+    expect(same.series).toHaveLength(1);
+    expect(same.combinedTotalKey).toBe("attendance|all|week|people");
+
+    const different = collapseInsideOutSummarySeries(
+      [makeSeries("all", 83), makeSeries("service-3", 82)],
+      "2026-11-15",
+    );
+    expect(different.series).toHaveLength(2);
+    expect(different.combinedTotalKey).toBeNull();
   });
 
   it("does not substitute legacy group headcounts for distinct active participants", () => {
@@ -64,7 +106,9 @@ describe("ministry service scope labels", () => {
       expect(isGuestServicesSeries({ measure, scope: "kids-checkin" })).toBe(true);
       expect(isGuestServicesSeries({ measure, scope: "all" })).toBe(false);
     }
-    expect(isGuestServicesSeries({ measure: "guest_services_volunteers", scope: "guest-services" })).toBe(false);
+    expect(
+      isGuestServicesSeries({ measure: "guest_services_volunteers", scope: "guest-services" }),
+    ).toBe(false);
   });
   it("keeps shared Kids’ Check-In and the Guest Services teams distinctly labelled", () => {
     expect(scopeLabel("kids-checkin", "pco")).toBe("Kids’ Check-In · shared team");
@@ -75,7 +119,11 @@ describe("ministry service scope labels", () => {
   it("uses the approved fund category names for PCO and workbook history", () => {
     for (const source of ["pco", "workbook"])
       for (const [scope, label] of Object.entries({
-        strategic: "Strategic", building: "Building", care: "Care", mosaic: "Mosaic", for: "FOR",
+        strategic: "Strategic",
+        building: "Building",
+        care: "Care",
+        mosaic: "Mosaic",
+        for: "FOR",
       }))
         expect(scopeLabel(scope, source)).toBe(label);
   });
@@ -91,14 +139,9 @@ describe("ministry service scope labels", () => {
 
   it("identifies both service-time eras when a history table spans both sources", () => {
     const weeks = ["2026-11-01", "2026-11-08"];
-    const [series] = buildSeries([
-      metric(weeks[0]!, "workbook"),
-      metric(weeks[1]!, "pco"),
-    ]);
+    const [series] = buildSeries([metric(weeks[0]!, "workbook"), metric(weeks[1]!, "pco")]);
 
-    expect(seriesScopeLabel(series!, weeks)).toBe(
-      "First service · 9:30 AM workbook / 9:00 AM PCO",
-    );
+    expect(seriesScopeLabel(series!, weeks)).toBe("First service · 9:30 AM workbook / 9:00 AM PCO");
   });
 
   it("keeps source-labeled workbook metrics as separate titled series", () => {

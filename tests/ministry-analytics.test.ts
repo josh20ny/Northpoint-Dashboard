@@ -50,10 +50,7 @@ describe("server-side ministry comparisons and charts", () => {
   });
 
   it("keeps a zero prior-year baseline numeric without inventing a percentage", () => {
-    const result = comparison(
-      [row("2026-01-11", 3), row("2025-01-12", 0)],
-      "2026-01-11",
-    );
+    const result = comparison([row("2026-01-11", 3), row("2025-01-12", 0)], "2026-01-11");
     expect(result).toMatchObject({
       status: "zero_baseline",
       change: 3,
@@ -61,7 +58,7 @@ describe("server-side ministry comparisons and charts", () => {
     });
   });
 
-  it("does not compare a partial current value or bridge chart gaps", () => {
+  it("labels partial percentage comparisons and does not bridge chart gaps", () => {
     const rows = [
       row("2026-01-04", null, "missing"),
       row("2026-01-11", 12, "partial"),
@@ -71,6 +68,7 @@ describe("server-side ministry comparisons and charts", () => {
     const result = comparison(rows, "2026-01-11");
     expect(result.status).toBe("partial_current");
     expect(result.change).toBeNull();
+    expect(result.percentChange).toBe(20);
     const points = ministryAnalytics(rows, "upstreet", "2026-01-11", 4).charts[0]!.points;
     expect(points.find((point) => point.week === "2026-01-04")).toMatchObject({
       value: null,

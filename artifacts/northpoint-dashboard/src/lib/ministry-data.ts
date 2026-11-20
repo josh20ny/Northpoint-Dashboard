@@ -25,8 +25,8 @@ export function selectSundayTotal<T extends { measure: string; scope: string; we
   measure: string,
   week: string,
 ): T | undefined {
-  return metrics.find((metric) =>
-    metric.measure === measure && metric.scope === "all" && metric.week === week,
+  return metrics.find(
+    (metric) => metric.measure === measure && metric.scope === "all" && metric.week === week,
   );
 }
 
@@ -155,9 +155,8 @@ export function formatMetricValue(value: number | null, unit: string): string {
 }
 
 /** Period and unit are part of the key; calendar months never merge with weeks. */
-export const seriesKey = (
-  m: Pick<MinistryMetric, "measure" | "scope" | "unit" | "period">,
-) => `${m.measure}::${m.scope}::${m.period}::${m.unit}`;
+export const seriesKey = (m: Pick<MinistryMetric, "measure" | "scope" | "unit" | "period">) =>
+  `${m.measure}::${m.scope}::${m.period}::${m.unit}`;
 
 export const SHARED_SERVING_SCOPES = ["kids-checkin", "guest-services", "safety-team"] as const;
 export const SCOPES = [
@@ -219,6 +218,39 @@ export type Series = {
   byWeek: Map<string, MinistryMetric>;
 };
 
+export function collapseInsideOutSummarySeries(series: readonly Series[], week: string) {
+  const total = series.find(
+    (item) => item.measure === "attendance" && item.scope === "all" && item.period === "week",
+  );
+  const totalMetric = total?.byWeek.get(week);
+  const services = series.filter((item) => {
+    if (item.measure !== "attendance" || item.scope === "all" || item.period !== "week") {
+      return false;
+    }
+    const metric = item.byWeek.get(week);
+    return metric?.value !== null && metric?.value !== undefined;
+  });
+  const service = services[0];
+  const serviceMetric = service?.byWeek.get(week);
+  if (
+    !total ||
+    !totalMetric ||
+    totalMetric.value === null ||
+    !service ||
+    !serviceMetric ||
+    services.length !== 1 ||
+    totalMetric.value !== serviceMetric.value ||
+    totalMetric.quality !== serviceMetric.quality ||
+    totalMetric.unit !== serviceMetric.unit
+  ) {
+    return { series: [...series], combinedTotalKey: null };
+  }
+  return {
+    series: series.filter((item) => item.key !== service.key),
+    combinedTotalKey: total.key,
+  };
+}
+
 /** Connection's shared-team view includes Guest Services, Safety and Kids' Check-In. */
 export const isGuestServicesSeries = (series: Pick<Series, "measure" | "scope">) =>
   SERVING_MEASURES.has(series.measure) &&
@@ -230,11 +262,7 @@ export function seriesScopeLabel(series: Series, weeks: string[]) {
       .map((week) => series.byWeek.get(week)?.source)
       .filter((source): source is string => !!source),
   );
-  if (
-    series.scope === "service-1" &&
-    sources.has("workbook") &&
-    sources.has("pco")
-  )
+  if (series.scope === "service-1" && sources.has("workbook") && sources.has("pco"))
     return "First service · 9:30 AM workbook / 9:00 AM PCO";
   if (sources.size === 1) return scopeLabel(series.scope, [...sources][0]);
   return scopeLabel(series.scope);
@@ -286,9 +314,7 @@ export function sundaysDesc(start: string, end: string): string[] {
 export function monthsDesc(series: Series[]): string[] {
   return [
     ...new Set(
-      series
-        .filter((item) => item.period === "month")
-        .flatMap((item) => [...item.byWeek.keys()]),
+      series.filter((item) => item.period === "month").flatMap((item) => [...item.byWeek.keys()]),
     ),
   ].sort((a, b) => b.localeCompare(a));
 }
