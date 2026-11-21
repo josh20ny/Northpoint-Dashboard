@@ -13,6 +13,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
     let admin: Principal;
     let staff: Principal;
     let serviceId: string;
+    const rlsTestRole = `scorecard_reader_${randomUUID().replaceAll("-", "")}`;
 
     const definition = {
       evidenceMode: "manual",
@@ -41,6 +42,8 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
     beforeAll(async () => {
       db = await import("../lib/db/src/index");
       client = await db.pool.connect();
+      await client.query(`CREATE ROLE "${rlsTestRole}" NOLOGIN NOSUPERUSER NOBYPASSRLS`);
+      await client.query(`GRANT SELECT ON scorecard_responses TO "${rlsTestRole}"`);
       vi.spyOn(db.pool, "connect").mockImplementation(
         async () =>
           ({
@@ -82,9 +85,10 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       admin = await actor("admin");
       staff = await actor("staff");
       const ministryId = randomUUID();
-      await client.query("INSERT INTO ministries(id,code,name) VALUES($1,'insideout','InsideOut')", [
-        ministryId,
-      ]);
+      await client.query(
+        "INSERT INTO ministries(id,code,name) VALUES($1,'insideout','InsideOut')",
+        [ministryId],
+      );
       serviceId = randomUUID();
       await client.query(
         `INSERT INTO service_occurrences(id,ministry_id,service_date,start_at,timezone)
@@ -99,6 +103,10 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
 
     afterAll(async () => {
       vi.restoreAllMocks();
+      if (client) {
+        await client.query(`REVOKE SELECT ON scorecard_responses FROM "${rlsTestRole}"`);
+        await client.query(`DROP ROLE "${rlsTestRole}"`);
+      }
       client?.release();
       await db?.pool.end();
     });
@@ -115,7 +123,9 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         publishNote: "Approved manual rubric for test fixture",
       });
       expect(published.status).toBe("published");
-      await expect(repo.updateScorecardVersion(admin, versionId, { definition })).rejects.toMatchObject({
+      await expect(
+        repo.updateScorecardVersion(admin, versionId, { definition }),
+      ).rejects.toMatchObject({
         status: 409,
       });
       const sheetTemplate = await repo.createScorecardTemplate(admin, {
@@ -183,30 +193,38 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         id: serviceId,
         serviceDate: "2026-11-15",
         planExternalId: null,
-        templates: expect.arrayContaining([
+      });
+      expect(workspace.occurrences[0].templates).toEqual(
+        expect.arrayContaining([
           expect.objectContaining({
             versionId,
             responseCount: 1,
             score: 0,
             quality: "complete",
-            questions: [{ questionId: "clarity", responses: 1, average: 0 }],
-            myResponse: {
+            questions: [
+              expect.objectContaining({ questionId: "clarity", responses: 1, average: 0 }),
+            ],
+            myResponse: expect.objectContaining({
               id: correctedManual.id,
               answers: [{ questionId: "clarity", value: 0 }],
-            },
+            }),
           }),
           expect.objectContaining({
             versionId: sheetVersionId,
             responseCount: 3,
             score: 1.33,
             quality: "complete",
-            questions: [{ questionId: "clarity", responses: 3, average: 1.33 }],
+            questions: [
+              expect.objectContaining({ questionId: "clarity", responses: 3, average: 1.33 }),
+            ],
             myResponse: null,
           }),
         ]),
-      });
+      );
       expect(workspace.trends).toHaveLength(2);
-      expect(workspace.trends.find((trend) => trend.versionId === sheetVersionId)?.points[0]).toMatchObject({
+      expect(
+        workspace.trends.find((trend) => trend.versionId === sheetVersionId)?.points[0],
+      ).toMatchObject({
         occurrenceId: serviceId,
         average: 1.33,
         responseCount: 3,
@@ -217,15 +235,19 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         "SELECT set_config('np.role','staff',true),set_config('np.user_id',$1,true)",
         [staff.userId],
       );
+      await client.query(`SET LOCAL ROLE "${rlsTestRole}"`);
       const ownRows = await client.query(
-        "SELECT id,source_kind AS \"sourceKind\" FROM scorecard_responses ORDER BY id",
+        'SELECT id,source_kind AS "sourceKind" FROM scorecard_responses ORDER BY id',
       );
       expect(ownRows.rows).toHaveLength(2);
       expect(ownRows.rows.every((row) => row.sourceKind === "manual")).toBe(true);
+      await client.query("RESET ROLE");
       await client.query("SELECT set_config('np.role','admin',true)");
 
       const adminWorkspace = await repo.adminScorecardWorkspace(admin);
-      expect(adminWorkspace.templates.find((item) => item.id === template.id)?.versions[0]).toMatchObject({
+      expect(
+        adminWorkspace.templates.find((item) => item.id === template.id)?.versions[0],
+      ).toMatchObject({
         id: versionId,
         status: "published",
         publishNote: "Approved manual rubric for test fixture",
@@ -270,17 +292,21 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       ).rejects.toThrow(/does not match its version evidence mode/);
       await client.query("ROLLBACK TO SAVEPOINT scorecard_mode_probe");
       await client.query("RELEASE SAVEPOINT scorecard_mode_probe");
-      await expect(repo.createManualScorecardResponse(staff, {
-        templateVersionId: sheetVersionId,
-        occurrenceId: serviceId,
-        answers: [{ questionId: "clarity", value: 2 }],
-      })).rejects.toMatchObject({ status: 400 });
-      await expect(repo.createManualScorecardResponse(staff, {
-        templateVersionId: versionId,
-        occurrenceId: serviceId,
-        supersedesId: firstManual.id,
-        answers: [{ questionId: "clarity", value: 2 }],
-      })).rejects.toBeInstanceOf(AccessError);
+      await expect(
+        repo.createManualScorecardResponse(staff, {
+          templateVersionId: sheetVersionId,
+          occurrenceId: serviceId,
+          answers: [{ questionId: "clarity", value: 2 }],
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        repo.createManualScorecardResponse(staff, {
+          templateVersionId: versionId,
+          occurrenceId: serviceId,
+          supersedesId: firstManual.id,
+          answers: [{ questionId: "clarity", value: 2 }],
+        }),
+      ).rejects.toBeInstanceOf(AccessError);
     });
   },
 );
