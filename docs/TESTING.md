@@ -3,6 +3,7 @@
 ## Testing pyramid
 - Unit: metrics with known input sets, timezones/DST, FY/week edges, engagement cumulative vs exact counts, 1–4 weighted averages, forecast interval/validation.
 - Scorecard unit coverage: explicit rubric mappings, manual-versus-sheet evidence mode, response counts, zero versus missing, completeness and repeated aggregate values.
+- Weekly scorecard history coverage: Excel dates map to the preceding Sunday, audience groups remain separate, fractional ratings survive, unknown groups and out-of-range values fail, comments stay excluded, and Admin-only RLS protects stored history.
 - Contract: PCO, YouTube, Mailchimp, ClickUp fixtures, OAuth renew, 429/403, pagination, canceled scopes, provider schema drift.
 - Integration: import→normalize→metric→API; replay and deduplication, partial data and backfills.
 - Role security: Staff/Leadership forbidden donor drilldown through endpoint/export/AI/report; Admin auditable; direct ID probes.

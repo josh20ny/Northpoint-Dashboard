@@ -20,6 +20,14 @@ Every version explicitly accepts one evidence mode:
   aggregate data. The original file is not stored; its filename, SHA-256 digest,
   counts and source-row references are recorded. Corrections append a new source
   record and preserve the prior entry.
+- **Weekly Sunday history:** the Admin can import the approved SPD weekly
+  evaluation workbook into a separate, protected history table. Sunday
+  submissions stay on that Sunday; Monday and Tuesday submissions map to the
+  preceding Sunday. Online, first-service, second-service and volunteer
+  audiences remain distinct. The import stores only response counts, numeric
+  distributions, workbook digest and source-row references; free-text comments
+  are not read or stored. These records are not linked to invented service
+  occurrences or Planning Center plans.
 
 The evidence mode is fixed within each version. Manual observations and imported
 survey distributions must use separate versions, so unlike populations are not
@@ -33,23 +41,29 @@ Service occurrences include their local service date, time and time zone. A
 Planning Center Services plan title is shown when a staged plan is linked to the
 occurrence. The scorecard does not create or infer a plan link.
 
-## Legacy-source review
+## Owner-approved SPD rubric and survey history
 
-The legacy review queue lists candidate labels from the historical scorecard
-workbooks, including the 2019 chart-data and 2020 scorecard sheets. These
-candidates are informational only. Existing labels such as Welcome, Music,
-Vision, Message, Production, Walk Away, Engage, Involve, Challenge, Double,
-Triple and Homerun have no automatic mapping, default weight or score.
-Owner-confirmed interpretation and source validation are still required before
-those historical values are imported or compared.
+The owner confirmed the 2026 criteria workbook and weekly responses are one
+adult Service Programming Division scorecard, with the rubric effective
+2025-11-02. Thirteen rubric categories are retained with their four descriptive
+1–4 anchors. The weekly survey provides data for six categories only: Welcome,
+Music, Vision, Message, Production and Walk Away feeling. Other categories stay
+unreported in historical views, not zero. Ratings retain fractional values.
+
+The approved weekly mapping groups each response by the most recent Sunday and
+its audience label. Rows without a valid date or recognized audience are
+excluded. Source comments are never imported. Historical workbook evidence is
+kept separate from the manual-entry version, with no automatic overall score or
+weights inferred from descriptive labels.
 
 ## Scope and remaining gates
 
 Phase 6 does not add health thresholds, registry rules, attendance correlation,
-cross-version blending or automatic workbook mappings; those require separate
-approved definitions. The Admin screen includes the template catalog, draft and
-publish controls, source register, legacy review queue and audit history.
+cross-version blending or automatic scoring from descriptive labels; those
+require separate approved definitions. The Admin screen includes the template
+catalog, draft and publish controls, CSV and weekly XLSX importers, source
+register and audit history.
 
-Before closing Phase 6, an authorized owner should review the signed-in workflow,
-confirm the scorecard definitions and historical mappings, and approve any
-historical imports. This development implementation is not production approval.
+The signed-in workflow still needs owner review after the development import.
+This implementation and database update are for development only, not
+production approval.

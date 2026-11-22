@@ -10,6 +10,8 @@ import {
   GetAdminScorecardsResponse,
   GetScorecardsParams,
   GetScorecardsResponse,
+  ImportScorecardHistoryBody,
+  ImportScorecardHistoryResponse,
   ImportScorecardSheetBody,
   ImportScorecardSheetResponse,
   PublishScorecardVersionBody,
@@ -27,6 +29,7 @@ import {
   createManualScorecardResponse,
   createScorecardDraft,
   createScorecardTemplate,
+  importScorecardHistory,
   importScorecardSheet,
   publishScorecardVersion,
   readScorecards,
@@ -117,6 +120,20 @@ export function createScorecardsRouter(provider: AuthProvider = sessionAuthProvi
       res.status(201).json(
         ImportScorecardSheetResponse.parse(
           await importScorecardSheet(res.locals.principal, body.data),
+        ),
+      );
+    },
+  );
+  r.post(
+    "/v1/admin/scorecard-history-imports",
+    requirePermission("system:manage", provider),
+    requireCsrf,
+    async (req, res) => {
+      const body = ImportScorecardHistoryBody.strict().safeParse(req.body);
+      if (!body.success) throw new AccessError(400, "Invalid weekly scorecard history import");
+      res.status(201).json(
+        ImportScorecardHistoryResponse.parse(
+          await importScorecardHistory(res.locals.principal, body.data),
         ),
       );
     },

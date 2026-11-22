@@ -8,6 +8,7 @@
 import type { ScorecardChoice } from './scorecardChoice';
 import type { ScorecardQuestionMissingPolicy } from './scorecardQuestionMissingPolicy';
 import type { ScorecardQuestionResponseType } from './scorecardQuestionResponseType';
+import type { ScorecardRubricAnchor } from './scorecardRubricAnchor';
 
 export interface ScorecardQuestion {
   /** @pattern ^[a-z][a-z0-9_]{0,47}$ */
@@ -40,4 +41,9 @@ export interface ScorecardQuestion {
   maximum: number | null;
   /** @maxItems 20 */
   choices: ScorecardChoice[];
+  /**
+     * @minItems 2
+     * @maxItems 4
+     */
+  rubric?: ScorecardRubricAnchor[];
 }

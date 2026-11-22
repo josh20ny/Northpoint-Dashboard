@@ -90,6 +90,7 @@ records into a privileged development database.
 - `manual_submissions(id, form_id, occurrence_id, created_by, created_at, payload_json, revision_of, status)`.
 - `scorecard_templates` holds the ministry-owned template identity; `scorecard_template_versions` stores immutable published definitions and their effective dates. Each definition fixes one evidence mode (`manual` or `sheet`).
 - `scorecard_responses` is append-only and occurrence-linked. It stores manual answers or aggregate distributions, response counts, source filename/hash/row references, submitter and optional `supersedes_id`. RLS separates a user's raw manual answers from aggregate reads; a database trigger requires the response kind to match the version's evidence mode. Summaries are calculated from active response revisions rather than stored in a mutable aggregate table.
+- `scorecard_history` stores approved weekly survey aggregates separately from operational service occurrences. Its Sunday date, audience group, numeric distributions, source digest and source-row references are Admin-only under RLS; free-text comments and invented plan/attendance links are not stored.
 - `metric_definitions(id, slug, version, expression_spec, input_contract, valid_from, valid_to, created_by, status)`.
 - `metric_threshold_rules(id, metric_slug, ministry_id, version, green_rule, yellow_rule, red_rule, target_ref, effective_from)`.
 - `metric_snapshots(id, slug, ministry_id, period_start, period_end, value, unit, definition_version, data_as_of, source_coverage, quality_status, computed_at)`.

@@ -29,6 +29,7 @@ function ResponseEditor({ occurrence, scorecard, ministry }: { occurrence: Score
   const [saved, setSaved] = useState(false);
   const questions = scorecard.definition.sections.flatMap((section) => section.questions);
   const completedRequired = questions.filter((q) => q.required).every((q) => answers[q.id] !== undefined && answers[q.id] !== "");
+  const hasAnswer = questions.some((question) => answers[question.id] !== undefined && answers[question.id] !== "");
   const setAnswer = (question: ScorecardQuestion, value: string | number | boolean) => {
     setSaved(false);
     setAnswers((current) => ({ ...current, [question.id]: value }));
@@ -87,6 +88,19 @@ function ResponseEditor({ occurrence, scorecard, ministry }: { occurrence: Score
                 ) : (
                   <textarea id={`answer-${question.id}`} className="scorecard-input min-h-20 resize-y" value={String(answers[question.id] ?? "")} onChange={(event) => setAnswer(question, event.target.value)} />
                 )}
+                {question.rubric?.length ? (
+                  <details className="rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-xs sm:col-span-2">
+                    <summary className="cursor-pointer font-semibold">View the 1–4 criteria</summary>
+                    <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {question.rubric.map((anchor) => (
+                        <div key={anchor.value}>
+                          <dt className="font-semibold">{anchor.value} · {anchor.label}</dt>
+                          <dd className="mt-1 whitespace-pre-line text-muted-foreground">{anchor.description}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
+                ) : null}
                 {!question.required && <span className="text-[11px] text-muted-foreground sm:col-start-2">Optional · missing evidence stays unreported</span>}
               </div>
             ))}
@@ -96,10 +110,11 @@ function ResponseEditor({ occurrence, scorecard, ministry }: { occurrence: Score
       {createResponse.isError && <p role="alert" className="mt-3 text-sm text-destructive">Response could not be saved. Check your connection and try again.</p>}
       {saved && <p role="status" className="mt-3 text-sm text-emerald-800">Your response is saved against version {scorecard.version}.</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" className="scorecard-button scorecard-button-primary" disabled={!completedRequired || createResponse.isPending} onClick={submit} data-testid="button-save-scorecard-response">
+        <button type="button" className="scorecard-button scorecard-button-primary" disabled={!completedRequired || !hasAnswer || createResponse.isPending} onClick={submit} data-testid="button-save-scorecard-response">
           <Save size={15} /> {createResponse.isPending ? "Saving…" : scorecard.myResponse ? "Save revision" : "Save observation"}
         </button>
         {!completedRequired && <span className="text-xs text-muted-foreground">Complete required questions to save.</span>}
+        {completedRequired && !hasAnswer && <span className="text-xs text-muted-foreground">Record at least one rating before saving.</span>}
       </div>
     </div>
   );
@@ -188,6 +203,16 @@ export default function ScorecardHistory({ ministry }: { ministry: string }) {
   const query = useGetScorecards(ministry);
   const [selectedVersion, setSelectedVersion] = useState("all");
   const trends = useMemo(() => query.data?.trends.filter((trend) => selectedVersion === "all" || trend.versionId === selectedVersion) ?? [], [query.data?.trends, selectedVersion]);
+  const historicalByDate = useMemo(() => {
+    const groups = new Map<string, NonNullable<typeof query.data>["historical"]>();
+    for (const entry of query.data?.historical ?? []) {
+      if (selectedVersion !== "all" && entry.versionId !== selectedVersion) continue;
+      const current = groups.get(entry.serviceDate) ?? [];
+      current.push(entry);
+      groups.set(entry.serviceDate, current);
+    }
+    return [...groups.entries()].sort(([a], [b]) => b.localeCompare(a));
+  }, [query.data?.historical, selectedVersion]);
   if (query.isLoading) return <section className="scorecard-shell mt-8 space-y-4"><Skeleton className="h-28 w-full" /><Skeleton className="h-56 w-full" /></section>;
   if (query.isError) return <section className="scorecard-panel mt-8 p-6" role="alert"><div className="flex items-center gap-3"><AlertCircle className="text-destructive" /><div><h2 className="font-semibold">Scorecards could not be loaded</h2><p className="text-sm text-muted-foreground">The service history is unchanged. Retry to fetch the latest evidence.</p></div></div><button className="scorecard-button mt-4" onClick={() => query.refetch()}>Retry</button></section>;
   const workspace = query.data;
@@ -203,6 +228,59 @@ export default function ScorecardHistory({ ministry }: { ministry: string }) {
         </div>
         <p className="inline-flex items-center gap-2 text-xs text-muted-foreground"><Activity size={14} /> As of {new Date(workspace.asOf).toLocaleString()}</p>
       </header>
+
+      {historicalByDate.length > 0 && (
+        <section className="scorecard-panel overflow-hidden" aria-labelledby="weekly-survey-history-heading">
+          <div className="border-b border-border p-5 sm:p-6">
+            <p className="scorecard-kicker">Historical survey · audience groups stay separate</p>
+            <h3 id="weekly-survey-history-heading" className="mt-1 font-display text-lg font-bold">Weekly Sunday evaluation</h3>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+              Ratings are grouped by the most recent Sunday and reported by audience. Free-text comments were not imported. Missing ratings stay unreported; they are not zero.
+            </p>
+          </div>
+          <div className="divide-y divide-border/70">
+            {historicalByDate.map(([serviceDate, entries]) => (
+              <details key={serviceDate} className="group px-5 py-4" data-testid={`weekly-history-${serviceDate}`}>
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold">{dateLabel(serviceDate)}</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {entries.reduce((sum, entry) => sum + entry.responseCount, 0)} responses · {entries.length} audience groups
+                  </span>
+                </summary>
+                <div className="mt-4 grid gap-3 xl:grid-cols-2">
+                  {entries.map((entry) => (
+                    <article key={entry.id} className="rounded-lg border border-border/80 bg-background/60 p-4">
+                      <header className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-sm font-bold">{entry.audienceLabel}</h4>
+                        <span className="scorecard-status scorecard-status-muted">{entry.responseCount} responses</span>
+                      </header>
+                      <div className="mt-4 space-y-3">
+                        {entry.questions.filter((question) => question.responses > 0).map((question) => (
+                          <div key={question.questionId} className="border-l-2 border-accent pl-3">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                              <p className="text-xs font-semibold">{question.prompt}</p>
+                              <p className="font-mono text-[10px] text-muted-foreground">
+                                {question.average === null ? "No average" : `Mean ${question.average.toFixed(2)}`} · {question.responses} ratings
+                              </p>
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {question.distribution.map((value) => (
+                                <span key={`${String(value.value)}-${value.count}`} className="rounded border border-border/80 bg-muted/40 px-2 py-1 text-[10px]">
+                                  {value.label} <span className="font-mono text-muted-foreground">× {value.count}</span>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="scorecard-panel p-5 sm:p-6" aria-labelledby="trend-heading">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

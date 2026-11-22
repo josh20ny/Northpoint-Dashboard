@@ -8,6 +8,8 @@ import {
   CreateScorecardTemplateResponse,
   GetAdminScorecardsResponse,
   GetScorecardsResponse,
+  ImportScorecardHistoryBody,
+  ImportScorecardHistoryResponse,
   ImportScorecardSheetBody,
   ImportScorecardSheetResponse,
   PublishScorecardVersionBody,
@@ -43,11 +45,13 @@ type ScorecardMinistry = (typeof scorecardMinistries)[number];
 type TemplateInput = z.infer<typeof CreateScorecardTemplateBody>;
 type ManualInput = z.infer<typeof CreateScorecardResponseBody>;
 type SheetInput = z.infer<typeof ImportScorecardSheetBody>;
+type HistoryInput = z.infer<typeof ImportScorecardHistoryBody>;
 type VersionUpdate = z.infer<typeof UpdateScorecardVersionBody>;
 type PublishInput = z.infer<typeof PublishScorecardVersionBody>;
 type ApiVersion = z.infer<typeof UpdateScorecardVersionResponse>;
 type ApiManualResult = z.infer<typeof CreateScorecardResponseResponse>;
 type ApiSheetResult = z.infer<typeof ImportScorecardSheetResponse>;
+type ApiHistoryResult = z.infer<typeof ImportScorecardHistoryResponse>;
 
 type VersionRow = {
   id: string;
@@ -66,6 +70,26 @@ type ResponseRow = {
   answers: unknown;
   submittedBy: string;
   createdAt: Date | string;
+};
+type HistoryRow = {
+  id: string;
+  templateVersionId: string;
+  serviceDate: string;
+  audienceGroup: HistoryInput["batches"][number]["audienceGroup"];
+  responseCount: number;
+  answers: unknown;
+  sourceName: string;
+  sourceHash: string;
+  sourceRefs: string[];
+  submittedBy: string;
+  createdAt: Date | string;
+};
+
+const audienceGroupLabels: Record<HistoryRow["audienceGroup"], string> = {
+  online: "Online",
+  first_service: "1st Service · In Person",
+  second_service: "2nd Service · In Person",
+  guest_services_or_production_volunteer: "Guest Services or Production Volunteer",
 };
 
 const legacyCandidates = [
@@ -452,6 +476,135 @@ export async function importScorecardSheet(p: Principal, raw: unknown) {
   });
 }
 
+export async function importScorecardHistory(p: Principal, raw: unknown) {
+  const parsed = ImportScorecardHistoryBody.strict().safeParse(raw);
+  if (!parsed.success) throw new AccessError(400, "Invalid weekly scorecard history import");
+  const input: HistoryInput = parsed.data;
+  const cleanName = sourceName(input.sourceName);
+  const groups = new Set<string>();
+  for (const batch of input.batches) {
+    if (!validCalendarDate(batch.serviceDate))
+      throw new AccessError(400, "Historical service dates must be valid calendar dates");
+    const parsedDate = new Date(`${batch.serviceDate}T00:00:00Z`);
+    if (parsedDate.getUTCDay() !== 0)
+      throw new AccessError(400, "Historical survey rows must be assigned to a Sunday");
+    if (batch.responseCount !== batch.sourceRows.length)
+      throw new AccessError(400, "Keep one source row reference for each historical response");
+    if (new Set(batch.sourceRows).size !== batch.sourceRows.length)
+      throw new AccessError(400, "A historical source row can only be included once per group");
+    const key = `${batch.serviceDate}:${batch.audienceGroup}`;
+    if (groups.has(key)) throw new AccessError(400, "A Sunday audience group can only appear once per import");
+    groups.add(key);
+    for (const answer of batch.answers) {
+      const values = answer.distribution.map((item) => item.value);
+      if (new Set(values).size !== values.length)
+        throw new AccessError(400, "Combine repeated ratings into one value count");
+      if (answer.distribution.reduce((sum, item) => sum + item.count, 0) > batch.responseCount)
+        throw new AccessError(400, "A rating count cannot exceed its audience response count");
+    }
+  }
+
+  return attendanceTransaction(p, true, true, async (c) => {
+    await c.query("SELECT set_config('np.role','admin',true)");
+    const versionResult = await c.query<{
+      id: string;
+      effectiveFrom: string | null;
+      status: string;
+      definition: unknown;
+      ministry: string;
+    }>(
+      `SELECT v.id,v.effective_from::text AS "effectiveFrom",v.status,v.definition,m.code AS ministry
+       FROM scorecard_template_versions v
+       JOIN scorecard_templates t ON t.id=v.template_id
+       JOIN ministries m ON m.id=t.ministry_id
+       WHERE v.id=$1 AND t.archived_at IS NULL`,
+      [input.templateVersionId],
+    );
+    const version = versionResult.rows[0];
+    if (!version) throw new AccessError(404, "Scorecard history version not found");
+    if (
+      version.ministry !== "service-programming" ||
+      version.status !== "published" ||
+      !version.effectiveFrom
+    )
+      throw new AccessError(409, "Choose a published SPD aggregate-history version");
+    const definition = ensureDefinition(version.definition);
+    if (definition.evidenceMode !== "sheet")
+      throw new AccessError(409, "The selected version does not accept aggregate history");
+
+    const questionMap = new Map(questionsIn(definition).map((question) => [question.id, question]));
+    for (const batch of input.batches) {
+      if (batch.serviceDate < version.effectiveFrom)
+        throw new AccessError(409, "A historical response predates its published scorecard version");
+      const normalizedAnswers: ImportedAnswer[] = batch.answers.map((answer) => {
+        const question = questionMap.get(answer.questionId);
+        if (!question || question.responseType === "text")
+          throw new AccessError(400, `Question “${answer.questionId}” is not an aggregate scorecard field`);
+        return {
+          questionId: answer.questionId,
+          distribution: answer.distribution.map((item) => ({
+            ...item,
+            sourceRef: batch.sourceRows[0]!,
+          })),
+        };
+      });
+      const answerError = validateImportedAnswers(definition, normalizedAnswers, batch.responseCount);
+      if (answerError) throw new AccessError(400, answerError);
+    }
+
+    const duplicate = await c.query(
+      "SELECT 1 FROM scorecard_history WHERE template_version_id=$1 AND source_hash=$2 LIMIT 1",
+      [input.templateVersionId, input.sourceHash],
+    );
+    if (duplicate.rowCount)
+      throw new AccessError(409, "This workbook was already imported for this scorecard version");
+
+    const insertedIds: string[] = [];
+    try {
+      for (const batch of input.batches) {
+        const result = await c.query<{ id: string }>(
+          `INSERT INTO scorecard_history
+            (template_version_id,service_date,audience_group,response_count,answers,
+             source_name,source_hash,source_refs,submitted_by)
+           VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9)
+           RETURNING id`,
+          [
+            input.templateVersionId,
+            batch.serviceDate,
+            batch.audienceGroup,
+            batch.responseCount,
+            JSON.stringify(batch.answers),
+            cleanName,
+            input.sourceHash,
+            batch.sourceRows,
+            p.userId,
+          ],
+        );
+        insertedIds.push(result.rows[0]!.id);
+      }
+    } catch (error) {
+      if (isUniqueViolation(error))
+        throw new AccessError(409, "This Sunday audience group already has history in this version");
+      throw error;
+    }
+
+    await recordAudit(
+      p.userId!,
+      "scorecard.history.imported",
+      "scorecard_history",
+      insertedIds[0] ?? null,
+      "success",
+      c,
+    );
+    return ImportScorecardHistoryResponse.parse({
+      templateVersionId: input.templateVersionId,
+      sourceHash: input.sourceHash,
+      importedGroups: insertedIds.length,
+      totalResponses: input.batches.reduce((sum, batch) => sum + batch.responseCount, 0),
+    });
+  });
+}
+
 export async function adminScorecardWorkspace(p: Principal) {
   return attendanceTransaction(p, true, false, async (c) => {
     const templates = await c.query<{
@@ -465,11 +618,18 @@ export async function adminScorecardWorkspace(p: Principal) {
       `SELECT t.id,m.code AS ministry,m.name AS "ministryName",t.name,t.created_at AS "createdAt",
         t.archived_at AS "archivedAt"
        FROM scorecard_templates t JOIN ministries m ON m.id=t.ministry_id
+       WHERE t.archived_at IS NULL
        ORDER BY m.code,t.name,t.id`,
     );
     const versions = await c.query(
-      `SELECT ${versionColumns} FROM scorecard_template_versions
-       ORDER BY template_id,version DESC`,
+      `SELECT v.id,v.template_id AS "templateId",v.version,v.status,
+         v.effective_from::text AS "effectiveFrom",v.definition,v.created_by AS "createdBy",
+         v.created_at AS "createdAt",v.published_by AS "publishedBy",
+         v.published_at AS "publishedAt",v.publish_note AS "publishNote"
+       FROM scorecard_template_versions v
+       JOIN scorecard_templates t ON t.id=v.template_id
+       WHERE t.archived_at IS NULL
+       ORDER BY v.template_id,v.version DESC`,
     );
     const versionsByTemplate = new Map<string, unknown[]>();
     for (const row of versions.rows) {
@@ -487,19 +647,31 @@ export async function adminScorecardWorkspace(p: Principal) {
        ORDER BY e.timestamp DESC,e.id DESC LIMIT 100`,
     );
     const sources = await c.query(
-      `SELECT r.id,r.template_version_id AS "templateVersionId",r.occurrence_id AS "occurrenceId",
-        r.source_kind AS "sourceKind",r.source_name AS "sourceName",r.source_hash AS "sourceHash",
-        r.response_count AS "responseCount",coalesce(u.email,r.submitted_by::text) AS "submittedBy",
-        r.created_at AS "createdAt",
-        coalesce((
-          SELECT jsonb_agg(DISTINCT item->>'sourceRef')
-          FROM jsonb_array_elements(r.answers) AS answer
-          CROSS JOIN LATERAL jsonb_array_elements(coalesce(answer->'distribution','[]'::jsonb)) AS item
-          WHERE item ? 'sourceRef'
-        ),'[]'::jsonb) AS "sourceRefs"
-       FROM scorecard_responses r JOIN users u ON u.id=r.submitted_by
-       WHERE NOT EXISTS(SELECT 1 FROM scorecard_responses child WHERE child.supersedes_id=r.id)
-       ORDER BY r.created_at DESC,r.id DESC LIMIT 100`,
+      `WITH sources AS (
+         SELECT r.id,r.template_version_id AS "templateVersionId",r.occurrence_id AS "occurrenceId",
+           NULL::text AS "serviceDate",NULL::text AS "audienceGroup",
+           r.source_kind AS "sourceKind",r.source_name AS "sourceName",r.source_hash AS "sourceHash",
+           r.response_count AS "responseCount",coalesce(u.email,r.submitted_by::text) AS "submittedBy",
+           r.created_at AS "createdAt",
+           coalesce((
+             SELECT jsonb_agg(DISTINCT item->>'sourceRef')
+             FROM jsonb_array_elements(r.answers) AS answer
+             CROSS JOIN LATERAL jsonb_array_elements(coalesce(answer->'distribution','[]'::jsonb)) AS item
+             WHERE item ? 'sourceRef'
+           ),'[]'::jsonb) AS "sourceRefs"
+         FROM scorecard_responses r JOIN users u ON u.id=r.submitted_by
+         WHERE NOT EXISTS(SELECT 1 FROM scorecard_responses child WHERE child.supersedes_id=r.id)
+         UNION ALL
+         SELECT h.id,h.template_version_id AS "templateVersionId",NULL::uuid AS "occurrenceId",
+           h.service_date::text AS "serviceDate",h.audience_group AS "audienceGroup",
+           'weekly_history'::text AS "sourceKind",h.source_name AS "sourceName",h.source_hash AS "sourceHash",
+           h.response_count AS "responseCount",coalesce(u.email,h.submitted_by::text) AS "submittedBy",
+           h.created_at AS "createdAt",to_jsonb(h.source_refs) AS "sourceRefs"
+         FROM scorecard_history h JOIN users u ON u.id=h.submitted_by
+          JOIN scorecard_template_versions v ON v.id=h.template_version_id
+          JOIN scorecard_templates t ON t.id=v.template_id AND t.archived_at IS NULL
+       )
+       SELECT * FROM sources ORDER BY "createdAt" DESC,id DESC LIMIT 100`,
     );
     const result = {
       templates: templates.rows.map((row) => ({
@@ -583,6 +755,54 @@ export async function readScorecards(p: Principal, ministry: string) {
         : { rows: [] as ResponseRow[], rowCount: 0 };
     if (responseResult.rows.length > 20000)
       throw new AccessError(409, "Narrow the service history before viewing scorecard results");
+    const historyResult =
+      versionIds.length
+        ? await c.query<HistoryRow>(
+            `SELECT h.id,h.template_version_id AS "templateVersionId",
+              h.service_date::text AS "serviceDate",h.audience_group AS "audienceGroup",
+              h.response_count AS "responseCount",h.answers,h.source_name AS "sourceName",
+              h.source_hash AS "sourceHash",h.source_refs AS "sourceRefs",
+              h.submitted_by AS "submittedBy",h.created_at AS "createdAt"
+             FROM scorecard_history h
+             JOIN scorecard_template_versions v ON v.id=h.template_version_id
+             JOIN scorecard_templates t ON t.id=v.template_id
+             WHERE t.ministry_id=$1 AND t.archived_at IS NULL
+               AND v.effective_from <= h.service_date
+               AND h.template_version_id=ANY($2::uuid[])
+               AND h.service_date BETWEEN (current_date - interval '18 months')::date
+                 AND (current_date + interval '90 days')::date
+             ORDER BY h.service_date DESC,h.audience_group,h.id LIMIT 20001`,
+            [ministryRow.id, versionIds],
+          )
+        : { rows: [] as HistoryRow[], rowCount: 0 };
+    if (historyResult.rows.length > 20000)
+      throw new AccessError(409, "Narrow the weekly scorecard history before viewing results");
+    const versionById = new Map(versions.map((version) => [version.id, version]));
+    const historical = historyResult.rows.map((row) => {
+      const version = versionById.get(row.templateVersionId);
+      if (!version)
+        throw new AccessError(409, "A historical response references an unavailable scorecard version");
+      const summary = summarizeScorecard(version.definition as ScorecardDefinition, [
+        {
+          sourceKind: "sheet",
+          responseCount: row.responseCount,
+          answers: row.answers,
+        },
+      ]);
+      return {
+        id: row.id,
+        templateId: version.templateId,
+        templateName: version.name,
+        versionId: row.templateVersionId,
+        version: version.version,
+        effectiveFrom: version.effectiveFrom,
+        serviceDate: row.serviceDate,
+        audienceGroup: row.audienceGroup,
+        audienceLabel: audienceGroupLabels[row.audienceGroup],
+        responseCount: row.responseCount,
+        questions: summary.questions,
+      };
+    });
 
     const trendRows = new Map<
       string,
@@ -688,6 +908,7 @@ export async function readScorecards(p: Principal, ministry: string) {
         ministryName: ministryRow.name,
         occurrences,
         trends,
+        historical,
         asOf: new Date().toISOString(),
       }),
     );

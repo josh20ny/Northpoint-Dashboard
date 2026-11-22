@@ -44,6 +44,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       client = await db.pool.connect();
       await client.query(`CREATE ROLE "${rlsTestRole}" NOLOGIN NOSUPERUSER NOBYPASSRLS`);
       await client.query(`GRANT SELECT ON scorecard_responses TO "${rlsTestRole}"`);
+      await client.query(`GRANT SELECT ON scorecard_history TO "${rlsTestRole}"`);
       vi.spyOn(db.pool, "connect").mockImplementation(
         async () =>
           ({
@@ -105,6 +106,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       vi.restoreAllMocks();
       if (client) {
         await client.query(`REVOKE SELECT ON scorecard_responses FROM "${rlsTestRole}"`);
+        await client.query(`REVOKE SELECT ON scorecard_history FROM "${rlsTestRole}"`);
         await client.query(`DROP ROLE "${rlsTestRole}"`);
       }
       client?.release();
@@ -307,6 +309,118 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
           answers: [{ questionId: "clarity", value: 2 }],
         }),
       ).rejects.toBeInstanceOf(AccessError);
+    });
+
+    it("imports Sunday history by audience without linking operational attendance", async () => {
+      await client.query(
+        "INSERT INTO ministries(code,name) VALUES('service-programming','Service Programming') ON CONFLICT(code) DO NOTHING",
+      );
+      const template = await repo.createScorecardTemplate(admin, {
+        ministry: "service-programming",
+        name: "SPD weekly survey history",
+        definition: {
+          evidenceMode: "sheet",
+          sections: [
+            {
+              id: "experience",
+              title: "Experience",
+              questions: [
+                {
+                  id: "welcome",
+                  prompt: "Welcome",
+                  responseType: "scale",
+                  required: false,
+                  missingPolicy: "exclude",
+                  weight: null,
+                  minimum: 1,
+                  maximum: 4,
+                  choices: [],
+                  rubric: [
+                    { value: 1, label: "Negative", description: "The welcome was not effective." },
+                    { value: 2, label: "Okay", description: "The welcome met basic expectations." },
+                    { value: 3, label: "Positive", description: "The welcome was engaging." },
+                    { value: 4, label: "Wow", description: "The welcome was exceptional." },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      });
+      const versionId = template.versions[0]!.id;
+      await repo.publishScorecardVersion(admin, versionId, {
+        effectiveFrom: "2025-11-02",
+        publishNote: "Test only",
+      });
+      const historyImport = {
+        templateVersionId: versionId,
+        sourceName: "weekly-evaluation.xlsx",
+        sourceHash: "c".repeat(64),
+        batches: [
+          {
+            serviceDate: "2026-11-15",
+            audienceGroup: "online",
+            responseCount: 1,
+            sourceRows: ["row:2"],
+            answers: [{ questionId: "welcome", distribution: [{ value: 3.3, count: 1 }] }],
+          },
+          {
+            serviceDate: "2026-11-15",
+            audienceGroup: "second_service",
+            responseCount: 2,
+            sourceRows: ["row:3", "row:4"],
+            answers: [{ questionId: "welcome", distribution: [{ value: 2, count: 1 }, { value: 3.5, count: 1 }] }],
+          },
+        ],
+      };
+      const imported = await repo.importScorecardHistory(admin, historyImport);
+      expect(imported).toMatchObject({ importedGroups: 2, totalResponses: 3 });
+
+      const workspace = await repo.readScorecards(staff, "service-programming");
+      expect(workspace.occurrences).toHaveLength(0);
+      expect(workspace.historical).toHaveLength(2);
+      expect(workspace.historical).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            serviceDate: "2026-11-15",
+            audienceGroup: "online",
+            responseCount: 1,
+            questions: [expect.objectContaining({ questionId: "welcome", average: 3.3, responses: 1 })],
+          }),
+          expect.objectContaining({
+            serviceDate: "2026-11-15",
+            audienceGroup: "second_service",
+            responseCount: 2,
+            questions: [expect.objectContaining({ questionId: "welcome", average: 2.75, responses: 2 })],
+          }),
+        ]),
+      );
+      await expect(
+        repo.importScorecardHistory(admin, historyImport),
+      ).rejects.toMatchObject({ status: 409 });
+
+      await client.query(
+        "SELECT set_config('np.role','staff',true),set_config('np.user_id',$1,true)",
+        [staff.userId],
+      );
+      await client.query(`SET LOCAL ROLE "${rlsTestRole}"`);
+      const protectedRows = await client.query("SELECT id FROM scorecard_history");
+      expect(protectedRows.rows).toHaveLength(0);
+      await client.query("RESET ROLE");
+      await client.query("SELECT set_config('np.role','admin',true)");
+
+      const adminWorkspace = await repo.adminScorecardWorkspace(admin);
+      expect(adminWorkspace.recentSources).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            sourceKind: "weekly_history",
+            serviceDate: "2026-11-15",
+            audienceGroup: "online",
+            responseCount: 1,
+            sourceHash: "c".repeat(64),
+          }),
+        ]),
+      );
     });
   },
 );

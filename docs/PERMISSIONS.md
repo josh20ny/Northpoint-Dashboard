@@ -10,7 +10,7 @@
 | View/modify health and engagement rule definitions | No | Read | Yes |
 | Enter manual attendance/scorecards | Yes | Yes | Yes |
 | View scorecard aggregates and own manual response | Yes | Yes | Yes |
-| Manage scorecard templates, import sheet evidence, view source register/audit | No | No | Yes |
+| Manage scorecard templates, import scorecard evidence, view source register/audit | No | No | Yes |
 | Review/approve weekly reports | No by default | Yes (scope permitting) | Yes |
 | Manage OAuth connections, import mappings, users/roles | No | No | Yes |
 

@@ -5,12 +5,21 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ScorecardSourceRecordAudienceGroup } from './scorecardSourceRecordAudienceGroup';
 import type { ScorecardSourceRecordSourceKind } from './scorecardSourceRecordSourceKind';
 
 export interface ScorecardSourceRecord {
   id: string;
   templateVersionId: string;
-  occurrenceId: string;
+  /** @nullable */
+  occurrenceId: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+     */
+  serviceDate: string | null;
+  /** @nullable */
+  audienceGroup: ScorecardSourceRecordAudienceGroup;
   sourceKind: ScorecardSourceRecordSourceKind;
   /** @nullable */
   sourceName: string | null;

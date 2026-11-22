@@ -24,6 +24,24 @@ export interface ScorecardChoice {
   scoreValue: number | null;
 }
 
+export interface ScorecardRubricAnchor {
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  value: number;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  label: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  description: string;
+}
+
 export type ScorecardQuestionResponseType = typeof ScorecardQuestionResponseType[keyof typeof ScorecardQuestionResponseType];
 
 
@@ -73,6 +91,11 @@ export interface ScorecardQuestion {
   maximum: number | null;
   /** @maxItems 20 */
   choices: ScorecardChoice[];
+  /**
+     * @minItems 2
+     * @maxItems 4
+     */
+  rubric?: ScorecardRubricAnchor[];
 }
 
 export interface ScorecardSection {
@@ -200,18 +223,40 @@ export interface ScorecardAuditEvent {
   createdAt: string;
 }
 
+/**
+ * @nullable
+ */
+export type ScorecardSourceRecordAudienceGroup = typeof ScorecardSourceRecordAudienceGroup[keyof typeof ScorecardSourceRecordAudienceGroup] | null;
+
+
+export const ScorecardSourceRecordAudienceGroup = {
+  online: 'online',
+  first_service: 'first_service',
+  second_service: 'second_service',
+  guest_services_or_production_volunteer: 'guest_services_or_production_volunteer',
+} as const;
+
 export type ScorecardSourceRecordSourceKind = typeof ScorecardSourceRecordSourceKind[keyof typeof ScorecardSourceRecordSourceKind];
 
 
 export const ScorecardSourceRecordSourceKind = {
   manual: 'manual',
   sheet: 'sheet',
+  weekly_history: 'weekly_history',
 } as const;
 
 export interface ScorecardSourceRecord {
   id: string;
   templateVersionId: string;
-  occurrenceId: string;
+  /** @nullable */
+  occurrenceId: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+     */
+  serviceDate: string | null;
+  /** @nullable */
+  audienceGroup: ScorecardSourceRecordAudienceGroup;
   sourceKind: ScorecardSourceRecordSourceKind;
   /** @nullable */
   sourceName: string | null;
@@ -268,6 +313,144 @@ export interface ScorecardImportAnswer {
   distribution: ScorecardImportValue[];
 }
 
+export type ScorecardAudienceGroup = typeof ScorecardAudienceGroup[keyof typeof ScorecardAudienceGroup];
+
+
+export const ScorecardAudienceGroup = {
+  online: 'online',
+  first_service: 'first_service',
+  second_service: 'second_service',
+  guest_services_or_production_volunteer: 'guest_services_or_production_volunteer',
+} as const;
+
+export interface ScorecardHistoryDistribution {
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  value: number;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  count: number;
+}
+
+export interface ScorecardHistoryAnswer {
+  /** @pattern ^[a-z][a-z0-9_]{0,47}$ */
+  questionId: string;
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  distribution: ScorecardHistoryDistribution[];
+}
+
+export interface ScorecardHistoryBatch {
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  serviceDate: string;
+  audienceGroup: ScorecardAudienceGroup;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  responseCount: number;
+  /**
+     * @minItems 1
+     * @maxItems 100000
+     * @items.pattern ^row:[1-9][0-9]{0,5}$
+     */
+  sourceRows: string[];
+  /**
+     * @minItems 0
+     * @maxItems 100
+     */
+  answers: ScorecardHistoryAnswer[];
+}
+
+export interface ScorecardHistoryImportInput {
+  templateVersionId: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  sourceName: string;
+  /** @pattern ^[a-f0-9]{64}$ */
+  sourceHash: string;
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  batches: ScorecardHistoryBatch[];
+}
+
+export interface ScorecardHistoryImportResult {
+  templateVersionId: string;
+  /** @pattern ^[a-f0-9]{64}$ */
+  sourceHash: string;
+  /** @minimum 1 */
+  importedGroups: number;
+  /** @minimum 1 */
+  totalResponses: number;
+}
+
+export type ScorecardQuestionResultResponseType = typeof ScorecardQuestionResultResponseType[keyof typeof ScorecardQuestionResultResponseType];
+
+
+export const ScorecardQuestionResultResponseType = {
+  scale: 'scale',
+  choice: 'choice',
+  text: 'text',
+  boolean: 'boolean',
+} as const;
+
+export interface ScorecardDistribution {
+  value: string | number | boolean;
+  label: string;
+  /** @minimum 0 */
+  count: number;
+}
+
+export type ScorecardQuestionResultMissingPolicy = typeof ScorecardQuestionResultMissingPolicy[keyof typeof ScorecardQuestionResultMissingPolicy];
+
+
+export const ScorecardQuestionResultMissingPolicy = {
+  exclude: 'exclude',
+  require_complete: 'require_complete',
+} as const;
+
+export interface ScorecardQuestionResult {
+  questionId: string;
+  prompt: string;
+  responseType: ScorecardQuestionResultResponseType;
+  /** @minimum 0 */
+  responses: number;
+  /** @nullable */
+  average: number | null;
+  distribution: ScorecardDistribution[];
+  /** @minimum 0 */
+  textResponseCount: number;
+  missingPolicy: ScorecardQuestionResultMissingPolicy;
+}
+
+export interface ScorecardHistoricalResult {
+  id: string;
+  templateId: string;
+  templateName: string;
+  versionId: string;
+  /** @minimum 1 */
+  version: number;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  effectiveFrom: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  serviceDate: string;
+  audienceGroup: ScorecardAudienceGroup;
+  audienceLabel: string;
+  /** @minimum 1 */
+  responseCount: number;
+  questions: ScorecardQuestionResult[];
+}
+
 export interface ScorecardSheetImportInput {
   templateVersionId: string;
   occurrenceId: string;
@@ -299,45 +482,6 @@ export interface ScorecardResponseCreated {
   createdAt: string;
   /** @nullable */
   supersedesId: string | null;
-}
-
-export interface ScorecardDistribution {
-  value: string | number | boolean;
-  label: string;
-  /** @minimum 0 */
-  count: number;
-}
-
-export type ScorecardQuestionResultResponseType = typeof ScorecardQuestionResultResponseType[keyof typeof ScorecardQuestionResultResponseType];
-
-
-export const ScorecardQuestionResultResponseType = {
-  scale: 'scale',
-  choice: 'choice',
-  text: 'text',
-  boolean: 'boolean',
-} as const;
-
-export type ScorecardQuestionResultMissingPolicy = typeof ScorecardQuestionResultMissingPolicy[keyof typeof ScorecardQuestionResultMissingPolicy];
-
-
-export const ScorecardQuestionResultMissingPolicy = {
-  exclude: 'exclude',
-  require_complete: 'require_complete',
-} as const;
-
-export interface ScorecardQuestionResult {
-  questionId: string;
-  prompt: string;
-  responseType: ScorecardQuestionResultResponseType;
-  /** @minimum 0 */
-  responses: number;
-  /** @nullable */
-  average: number | null;
-  distribution: ScorecardDistribution[];
-  /** @minimum 0 */
-  textResponseCount: number;
-  missingPolicy: ScorecardQuestionResultMissingPolicy;
 }
 
 export interface ScorecardOwnResponse {
@@ -423,6 +567,7 @@ export interface ScorecardWorkspace {
   ministryName: string;
   occurrences: ScorecardOccurrence[];
   trends: ScorecardTrend[];
+  historical: ScorecardHistoricalResult[];
   asOf: string;
 }
 

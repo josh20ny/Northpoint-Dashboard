@@ -11,6 +11,7 @@ import type { ScorecardDefinition, ScorecardSheetImportInput, ScorecardTemplate,
 import { useAuth } from "@workspace/replit-auth-web";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/components/kit";
+import { ScorecardWeeklyImport } from "@/components/scorecard-weekly-import";
 import { csrfRequest } from "@/lib/attendance";
 
 const EMPTY_DEFINITION: ScorecardDefinition = {
@@ -403,8 +404,8 @@ export default function ScorecardsAdmin() {
         <div className="border-b border-border p-5"><p className="scorecard-kicker">Evidence provenance</p><h2 className="mt-1 font-display text-xl font-bold">Recent source records</h2><p className="mt-1 text-sm text-muted-foreground">Each file remains an aggregate evidence submission. Row references are preserved as provenance, not expanded into individual survey responses.</p></div>
         {!adminQuery.data?.recentSources.length ? <div className="p-6 text-sm text-muted-foreground">No source submissions are available yet.</div> : <div className="divide-y divide-border/70">{adminQuery.data.recentSources.map((source) => <article key={source.id} className="grid gap-4 p-5 xl:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]" data-testid={`source-record-${source.id}`}>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{source.sourceName ?? "Manual response"}</h3><span className={`scorecard-status ${source.sourceKind === "sheet" ? "" : "scorecard-status-muted"}`}>{source.sourceKind === "sheet" ? "Sheet aggregate" : "Manual"}</span><span className="font-mono text-[10px] text-muted-foreground">{source.responseCount} response{source.responseCount === 1 ? "" : "s"}</span></div>
-            <p className="mt-1 font-mono text-[10px] text-muted-foreground">Template version {source.templateVersionId} · occurrence {source.occurrenceId} · record {source.id}</p>
+            <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{source.sourceName ?? "Manual response"}</h3><span className={`scorecard-status ${source.sourceKind !== "manual" ? "" : "scorecard-status-muted"}`}>{source.sourceKind === "weekly_history" ? "Weekly history" : source.sourceKind === "sheet" ? "Sheet aggregate" : "Manual"}</span><span className="font-mono text-[10px] text-muted-foreground">{source.responseCount} response{source.responseCount === 1 ? "" : "s"}</span></div>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">Template version {source.templateVersionId} · {source.serviceDate ? `${source.serviceDate} · ${source.audienceGroup?.replaceAll("_", " ") ?? "audience"}` : `occurrence ${source.occurrenceId}`} · record {source.id}</p>
             {source.sourceHash && <p className="mt-2 break-all font-mono text-[10px] text-muted-foreground">SHA-256 · {source.sourceHash}</p>}
             <p className="mt-2 text-[11px] text-muted-foreground">Submitted by {source.submittedBy} · {formatDate(source.createdAt)}</p>
           </div>
@@ -412,7 +413,9 @@ export default function ScorecardsAdmin() {
         </article>)}</div>}
       </section>}
 
-      {tab === "import" && <section className="scorecard-panel p-5 sm:p-6">
+      {tab === "import" && <>
+        <ScorecardWeeklyImport templates={templates} onImported={() => refresh("service-programming")} />
+        <section className="scorecard-panel p-5 sm:p-6">
         <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-accent-foreground"><FileSpreadsheet size={18} /></div><div><p className="scorecard-kicker">Normalized workbook evidence</p><h2 className="font-display text-lg font-bold">Import a CSV distribution</h2></div></div>
         <p className="mt-3 max-w-3xl text-sm text-muted-foreground">Required columns: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">questionId,value,count</code>. Bind one file to a specific template version and service occurrence. Counts remain source evidence, not an inferred health score.</p>
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
@@ -456,7 +459,8 @@ export default function ScorecardsAdmin() {
           <button className="scorecard-button scorecard-button-primary" disabled={!parsedImport || !occurrenceId || importSheet.isPending} onClick={submitImport} data-testid="button-import-scorecard-csv"><Upload size={14} />{importSheet.isPending ? "Importing…" : "Import reviewed evidence"}</button>
           <p className="text-[11px] text-muted-foreground">No values are filled in from legacy source labels.</p>
         </div>
-      </section>}
+        </section>
+      </>}
     </main>
   );
 }

@@ -4,6 +4,11 @@ export type ScorecardChoice = {
   label: string;
   scoreValue: number | null;
 };
+export type ScorecardRubricAnchor = {
+  value: number;
+  label: string;
+  description: string;
+};
 export type ScorecardQuestion = {
   id: string;
   prompt: string;
@@ -14,6 +19,7 @@ export type ScorecardQuestion = {
   minimum: number | null;
   maximum: number | null;
   choices: ScorecardChoice[];
+  rubric?: ScorecardRubricAnchor[];
 };
 export type ScorecardDefinition = {
   evidenceMode: "manual" | "sheet";
@@ -72,9 +78,26 @@ export function validateDefinition(definition: ScorecardDefinition): string | nu
           return `Scale question “${question.prompt}” needs an increasing minimum and maximum.`;
         if (question.choices.length)
           return `Scale question “${question.prompt}” cannot include choices.`;
+        if (
+          question.rubric &&
+          (question.rubric.length < 2 ||
+            question.rubric.length > 4 ||
+            new Set(question.rubric.map((anchor) => anchor.value)).size !== question.rubric.length ||
+            question.rubric.some(
+              (anchor) =>
+                !Number.isInteger(anchor.value) ||
+                anchor.value < question.minimum! ||
+                anchor.value > question.maximum! ||
+                !anchor.label.trim() ||
+                !anchor.description.trim(),
+            ))
+        )
+          return `Scale rubric for “${question.prompt}” must use unique in-range values with descriptions.`;
       } else {
         if (question.minimum !== null || question.maximum !== null)
           return `Question “${question.prompt}” cannot include numeric bounds.`;
+        if (question.rubric?.length)
+          return `Question “${question.prompt}” cannot include a scale rubric.`;
       }
       if (question.responseType === "choice") {
         if (question.choices.length < 2)

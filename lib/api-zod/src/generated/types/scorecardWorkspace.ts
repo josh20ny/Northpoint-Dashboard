@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ScorecardHistoricalResult } from './scorecardHistoricalResult';
 import type { ScorecardOccurrence } from './scorecardOccurrence';
 import type { ScorecardTrend } from './scorecardTrend';
 
@@ -13,5 +14,6 @@ export interface ScorecardWorkspace {
   ministryName: string;
   occurrences: ScorecardOccurrence[];
   trends: ScorecardTrend[];
+  historical: ScorecardHistoricalResult[];
   asOf: Date;
 }

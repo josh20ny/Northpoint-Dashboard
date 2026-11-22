@@ -133,6 +133,46 @@ describe("scorecard rubric validation and summary calculations", () => {
     expect(result.quality).toBe("complete");
   });
 
+  it("validates and preserves descriptive scale anchors without inventing a weighted score", () => {
+    const definition: ScorecardDefinition = {
+      evidenceMode: "manual",
+      sections: [{
+        id: "experience",
+        title: "Experience",
+        questions: [{
+          ...scale.sections[0]!.questions[0]!,
+          required: false,
+          weight: null,
+          minimum: 1,
+          rubric: [
+            { value: 1, label: "Negative", description: "Needs significant improvement." },
+            { value: 2, label: "Okay", description: "Meets basic expectations." },
+            { value: 3, label: "Positive", description: "Strong experience." },
+            { value: 4, label: "Wow", description: "Exceptional experience." },
+          ],
+        }],
+      }],
+    };
+    expect(validateDefinition(definition)).toBeNull();
+    const result = summarizeScorecard(definition, [
+      { sourceKind: "manual", responseCount: 1, answers: [{ questionId: "clarity", value: 3 }] },
+    ]);
+    expect(result).toMatchObject({ score: null, quality: "insufficient" });
+    expect(validateDefinition({
+      ...definition,
+      sections: [{
+        ...definition.sections[0]!,
+        questions: [{
+          ...definition.sections[0]!.questions[0]!,
+          rubric: [
+            ...definition.sections[0]!.questions[0]!.rubric!.slice(0, 3),
+            { value: 5, label: "Wow", description: "Out of range." },
+          ],
+        }],
+      }],
+    })).toContain("in-range");
+  });
+
   it("distinguishes a real zero from missing and incomplete evidence", () => {
     const completeZero = summarizeScorecard(scale, [
       { sourceKind: "manual", responseCount: 1, answers: [{ questionId: "clarity", value: 0 }] },

@@ -12,4 +12,5 @@ export type ScorecardSourceRecordSourceKind = typeof ScorecardSourceRecordSource
 export const ScorecardSourceRecordSourceKind = {
   manual: 'manual',
   sheet: 'sheet',
+  weekly_history: 'weekly_history',
 } as const;

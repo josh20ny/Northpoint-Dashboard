@@ -718,6 +718,24 @@ paths:
         "403": { description: Admin and CSRF required }
         "404": { description: Published version or service occurrence not found }
         "409": { description: Import duplicates or conflicts with an existing response }
+  /v1/admin/scorecard-history-imports:
+    post:
+      operationId: importScorecardHistory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScorecardHistoryImportInput" }
+      responses:
+        "201":
+          description: Sunday-dated audience aggregates stored without service-plan links
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorecardHistoryImportResult" }
+        "400": { description: Invalid historical mapping or scorecard evidence }
+        "403": { description: Admin and CSRF required }
+        "404": { description: Published scorecard version not found }
+        "409": { description: Duplicate source or incompatible effective version }
   /v1/admin/workspace:
     get:
       operationId: getAdminWorkspace
@@ -923,6 +941,14 @@ components:
         value: { type: string, minLength: 1, maxLength: 80 }
         label: { type: string, minLength: 1, maxLength: 120 }
         scoreValue: { type: [number, "null"], minimum: 0, maximum: 100 }
+    ScorecardRubricAnchor:
+      type: object
+      additionalProperties: false
+      required: [value, label, description]
+      properties:
+        value: { type: integer, minimum: 1, maximum: 4 }
+        label: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, minLength: 1, maxLength: 2000 }
     ScorecardQuestion:
       type: object
       additionalProperties: false
@@ -940,6 +966,11 @@ components:
           type: array
           maxItems: 20
           items: { $ref: "#/components/schemas/ScorecardChoice" }
+        rubric:
+          type: array
+          minItems: 2
+          maxItems: 4
+          items: { $ref: "#/components/schemas/ScorecardRubricAnchor" }
     ScorecardSection:
       type: object
       additionalProperties: false
@@ -1031,12 +1062,16 @@ components:
         asOf: { type: string, format: date-time }
     ScorecardSourceRecord:
       type: object
-      required: [id, templateVersionId, occurrenceId, sourceKind, sourceName, sourceHash, responseCount, sourceRefs, submittedBy, createdAt]
+      required: [id, templateVersionId, occurrenceId, serviceDate, audienceGroup, sourceKind, sourceName, sourceHash, responseCount, sourceRefs, submittedBy, createdAt]
       properties:
         id: { type: string, format: uuid }
         templateVersionId: { type: string, format: uuid }
-        occurrenceId: { type: string, format: uuid }
-        sourceKind: { type: string, enum: [manual, sheet] }
+        occurrenceId: { type: [string, "null"], format: uuid }
+        serviceDate: { type: [string, "null"], pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        audienceGroup:
+          type: [string, "null"]
+          enum: [online, first_service, second_service, guest_services_or_production_volunteer, null]
+        sourceKind: { type: string, enum: [manual, sheet, weekly_history] }
         sourceName: { type: [string, "null"] }
         sourceHash: { type: [string, "null"] }
         responseCount: { type: integer, minimum: 1 }
@@ -1099,6 +1134,81 @@ components:
           minItems: 1
           maxItems: 10000
           items: { $ref: "#/components/schemas/ScorecardImportValue" }
+    ScorecardAudienceGroup:
+      type: string
+      enum: [online, first_service, second_service, guest_services_or_production_volunteer]
+    ScorecardHistoryDistribution:
+      type: object
+      additionalProperties: false
+      required: [value, count]
+      properties:
+        value: { type: number, minimum: 1, maximum: 4 }
+        count: { type: integer, minimum: 1, maximum: 100000 }
+    ScorecardHistoryAnswer:
+      type: object
+      additionalProperties: false
+      required: [questionId, distribution]
+      properties:
+        questionId: { type: string, pattern: "^[a-z][a-z0-9_]{0,47}$" }
+        distribution:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ScorecardHistoryDistribution" }
+    ScorecardHistoryBatch:
+      type: object
+      additionalProperties: false
+      required: [serviceDate, audienceGroup, responseCount, sourceRows, answers]
+      properties:
+        serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        audienceGroup: { $ref: "#/components/schemas/ScorecardAudienceGroup" }
+        responseCount: { type: integer, minimum: 1, maximum: 100000 }
+        sourceRows:
+          type: array
+          minItems: 1
+          maxItems: 100000
+          items: { type: string, pattern: "^row:[1-9][0-9]{0,5}$" }
+        answers:
+          type: array
+          minItems: 0
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ScorecardHistoryAnswer" }
+    ScorecardHistoryImportInput:
+      type: object
+      additionalProperties: false
+      required: [templateVersionId, sourceName, sourceHash, batches]
+      properties:
+        templateVersionId: { type: string, format: uuid }
+        sourceName: { type: string, minLength: 1, maxLength: 160 }
+        sourceHash: { type: string, pattern: "^[a-f0-9]{64}$" }
+        batches:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: "#/components/schemas/ScorecardHistoryBatch" }
+    ScorecardHistoryImportResult:
+      type: object
+      required: [templateVersionId, sourceHash, importedGroups, totalResponses]
+      properties:
+        templateVersionId: { type: string, format: uuid }
+        sourceHash: { type: string, pattern: "^[a-f0-9]{64}$" }
+        importedGroups: { type: integer, minimum: 1 }
+        totalResponses: { type: integer, minimum: 1 }
+    ScorecardHistoricalResult:
+      type: object
+      required: [id, templateId, templateName, versionId, version, effectiveFrom, serviceDate, audienceGroup, audienceLabel, responseCount, questions]
+      properties:
+        id: { type: string, format: uuid }
+        templateId: { type: string, format: uuid }
+        templateName: { type: string }
+        versionId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        effectiveFrom: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        audienceGroup: { $ref: "#/components/schemas/ScorecardAudienceGroup" }
+        audienceLabel: { type: string }
+        responseCount: { type: integer, minimum: 1 }
+        questions: { type: array, items: { $ref: "#/components/schemas/ScorecardQuestionResult" } }
     ScorecardSheetImportInput:
       type: object
       additionalProperties: false
@@ -1182,12 +1292,13 @@ components:
         templates: { type: array, items: { $ref: "#/components/schemas/ScorecardOccurrenceTemplate" } }
     ScorecardWorkspace:
       type: object
-      required: [ministry, ministryName, occurrences, trends, asOf]
+      required: [ministry, ministryName, occurrences, trends, historical, asOf]
       properties:
         ministry: { type: string }
         ministryName: { type: string }
         occurrences: { type: array, items: { $ref: "#/components/schemas/ScorecardOccurrence" } }
         trends: { type: array, items: { $ref: "#/components/schemas/ScorecardTrend" } }
+        historical: { type: array, items: { $ref: "#/components/schemas/ScorecardHistoricalResult" } }
         asOf: { type: string, format: date-time }
     ScorecardTrendPoint:
       type: object

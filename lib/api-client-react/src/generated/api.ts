@@ -90,6 +90,8 @@ import type {
   Readiness,
   ScorecardAdminWorkspace,
   ScorecardDraftInput,
+  ScorecardHistoryImportInput,
+  ScorecardHistoryImportResult,
   ScorecardPublishInput,
   ScorecardResponseCreated,
   ScorecardResponseInput,
@@ -4999,6 +5001,88 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getImportScorecardSheetMutationOptions(options), queryClient);
+    }
+
+export const getImportScorecardHistoryUrl = () => {
+
+
+
+
+  return `/api/v1/admin/scorecard-history-imports`
+}
+
+export const importScorecardHistory = async (scorecardHistoryImportInput: ScorecardHistoryImportInput, options?: Parameters<typeof customFetch>[1]): Promise<ScorecardHistoryImportResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ScorecardHistoryImportResult>(getImportScorecardHistoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(scorecardHistoryImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportScorecardHistoryMutationKey = () => ['importScorecardHistory'] as const;
+
+export const getImportScorecardHistoryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importScorecardHistory>>, TError,ImportScorecardHistoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importScorecardHistory>>, TError,ImportScorecardHistoryMutationVariables, TContext> => {
+
+const mutationKey = getImportScorecardHistoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importScorecardHistory>>, ImportScorecardHistoryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importScorecardHistory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportScorecardHistoryMutationResult = NonNullable<Awaited<ReturnType<typeof importScorecardHistory>>>
+    export type ImportScorecardHistoryMutationBody = BodyType<ScorecardHistoryImportInput>
+    export type ImportScorecardHistoryMutationError = ErrorType<void>
+    export type ImportScorecardHistoryMutationVariables = {data: BodyType<ScorecardHistoryImportInput>}
+
+    export const useImportScorecardHistory = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importScorecardHistory>>, TError,ImportScorecardHistoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importScorecardHistory>>,
+        TError,
+        ImportScorecardHistoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportScorecardHistoryMutationOptions(options), queryClient);
     }
 
 export const getGetAdminWorkspaceUrl = (params?: GetAdminWorkspaceParams,) => {

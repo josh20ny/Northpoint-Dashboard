@@ -10,6 +10,7 @@ const repo = vi.hoisted(() => ({
   createManualScorecardResponse: vi.fn(),
   createScorecardDraft: vi.fn(),
   createScorecardTemplate: vi.fn(),
+  importScorecardHistory: vi.fn(),
   importScorecardSheet: vi.fn(),
   publishScorecardVersion: vi.fn(),
   readScorecards: vi.fn(),
@@ -64,6 +65,7 @@ beforeEach(() => {
     ministryName: "InsideOut",
     occurrences: [],
     trends: [],
+    historical: [],
     asOf: "2026-11-20T12:00:00.000Z",
   });
   repo.adminScorecardWorkspace.mockResolvedValue({
@@ -87,6 +89,12 @@ beforeEach(() => {
     createdAt: "2026-11-20T12:00:00.000Z",
     supersedesId: null,
   });
+  repo.importScorecardHistory.mockResolvedValue({
+    templateVersionId: versionId,
+    sourceHash: "a".repeat(64),
+    importedGroups: 1,
+    totalResponses: 1,
+  });
 });
 
 describe("scorecard route authorization and validation", () => {
@@ -103,9 +111,14 @@ describe("scorecard route authorization and validation", () => {
     const deniedImport = await request(app("staff", true))
       .post("/v1/admin/scorecard-imports")
       .send({});
+    const deniedHistoryImport = await request(app("staff", true))
+      .post("/v1/admin/scorecard-history-imports")
+      .send({});
     expect(deniedImport.status).toBe(403);
+    expect(deniedHistoryImport.status).toBe(403);
     expect(repo.adminScorecardWorkspace).not.toHaveBeenCalled();
     expect(repo.importScorecardSheet).not.toHaveBeenCalled();
+    expect(repo.importScorecardHistory).not.toHaveBeenCalled();
   });
 
   it("requires CSRF before creating a manual response", async () => {
@@ -138,6 +151,38 @@ describe("scorecard route authorization and validation", () => {
       expect(repo.createManualScorecardResponse).toHaveBeenCalledWith(
         expect.objectContaining({ role: "staff" }),
         expect.objectContaining({ templateVersionId: versionId }),
+      );
+    } finally {
+      if (oldOrigin === undefined) delete process.env.AUTH_ORIGIN;
+      else process.env.AUTH_ORIGIN = oldOrigin;
+    }
+  });
+
+  it("requires Admin plus CSRF for weekly history import", async () => {
+    const oldOrigin = process.env.AUTH_ORIGIN;
+    process.env.AUTH_ORIGIN = "https://northpoint.test";
+    try {
+      const response = await request(app("admin", true))
+        .post("/v1/admin/scorecard-history-imports")
+        .set("Origin", "https://northpoint.test")
+        .set("X-CSRF-Token", "synthetic-csrf")
+        .send({
+          templateVersionId: versionId,
+          sourceName: "weekly.xlsx",
+          sourceHash: "a".repeat(64),
+          batches: [{
+            serviceDate: "2026-11-15",
+            audienceGroup: "online",
+            responseCount: 1,
+            sourceRows: ["row:2"],
+            answers: [],
+          }],
+        });
+      expect(response.status).toBe(201);
+      expect(response.body).toMatchObject({ importedGroups: 1, totalResponses: 1 });
+      expect(repo.importScorecardHistory).toHaveBeenCalledWith(
+        expect.objectContaining({ role: "admin" }),
+        expect.objectContaining({ sourceName: "weekly.xlsx" }),
       );
     } finally {
       if (oldOrigin === undefined) delete process.env.AUTH_ORIGIN;

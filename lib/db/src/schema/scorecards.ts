@@ -159,6 +159,53 @@ export const scorecardResponsesTable = pgTable(
   ],
 ).enableRLS();
 
+export const scorecardHistoryTable = pgTable(
+  "scorecard_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    templateVersionId: uuid("template_version_id")
+      .notNull()
+      .references(() => scorecardTemplateVersionsTable.id),
+    serviceDate: date("service_date", { mode: "string" }).notNull(),
+    audienceGroup: text("audience_group").notNull(),
+    responseCount: integer("response_count").notNull(),
+    answers: jsonb("answers").notNull(),
+    sourceName: text("source_name").notNull(),
+    sourceHash: text("source_hash").notNull(),
+    sourceRefs: text("source_refs").array().notNull(),
+    submittedBy: uuid("submitted_by")
+      .notNull()
+      .references(() => usersTable.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    pgPolicy("scorecard_history_admin_access", {
+      for: "all",
+      using: sql`current_setting('np.role',true)='admin'`,
+      withCheck: sql`current_setting('np.role',true)='admin'`,
+    }),
+    uniqueIndex("scorecard_history_service_group_unique").on(
+      t.templateVersionId,
+      t.serviceDate,
+      t.audienceGroup,
+    ),
+    check(
+      "scorecard_history_audience_group",
+      sql`${t.audienceGroup} IN ('online','first_service','second_service','guest_services_or_production_volunteer')`,
+    ),
+    check("scorecard_history_response_count_positive", sql`${t.responseCount} > 0`),
+    check(
+      "scorecard_history_sunday",
+      sql`EXTRACT(DOW FROM ${t.serviceDate}) = 0`,
+    ),
+    check("scorecard_history_source_hash", sql`${t.sourceHash} ~ '^[a-f0-9]{64}$'`),
+    check(
+      "scorecard_history_source_rows",
+      sql`cardinality(${t.sourceRefs}) = ${t.responseCount} AND array_position(${t.sourceRefs}, NULL) IS NULL`,
+    ),
+  ],
+).enableRLS();
+
 export const insertScorecardTemplateSchema = createInsertSchema(scorecardTemplatesTable).omit({
   id: true,
   createdAt: true,
@@ -171,7 +218,12 @@ export const insertScorecardResponseSchema = createInsertSchema(scorecardRespons
   id: true,
   createdAt: true,
 });
+export const insertScorecardHistorySchema = createInsertSchema(scorecardHistoryTable).omit({
+  id: true,
+  createdAt: true,
+});
 
 export type ScorecardTemplate = typeof scorecardTemplatesTable.$inferSelect;
 export type ScorecardTemplateVersion = typeof scorecardTemplateVersionsTable.$inferSelect;
 export type ScorecardResponse = typeof scorecardResponsesTable.$inferSelect;
+export type ScorecardHistory = typeof scorecardHistoryTable.$inferSelect;
