@@ -34,7 +34,7 @@ function blankVersion(template: ScorecardTemplate): ScorecardTemplateVersion | u
 }
 function SkeletonAdmin() {
   return <>
-    <PageHeader eyebrow="Administration · Phase 06" title="Scorecard governance" />
+    <PageHeader eyebrow="Administration" title="Scorecard governance" />
     <div className="scorecard-shell space-y-5"><Skeleton className="h-72 w-full" /><Skeleton className="h-52 w-full" /></div>
   </>;
 }
@@ -295,13 +295,13 @@ export default function ScorecardsAdmin() {
 
   if (authLoading) return <SkeletonAdmin />;
   if (!enabled)
-    return <><PageHeader eyebrow="Administration · Phase 06" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administration unavailable</h2><p className="mt-1 text-[13px] text-muted-foreground">Invite-only sign-in is not enabled for this workspace.</p></section></>;
+    return <><PageHeader eyebrow="Administration" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administration unavailable</h2><p className="mt-1 text-[13px] text-muted-foreground">Invite-only sign-in is not enabled for this workspace.</p></section></>;
   if (!user)
-    return <><PageHeader eyebrow="Administration · Phase 06" title="Scorecards" /><section className="scorecard-panel p-6" role="status"><h2 className="font-display text-[17px] font-semibold">Sign in to continue</h2><p className="mt-1 text-[13px] text-muted-foreground">Scorecard templates, imports, and audit history are restricted to administrators.</p></section></>;
+    return <><PageHeader eyebrow="Administration" title="Scorecards" /><section className="scorecard-panel p-6" role="status"><h2 className="font-display text-[17px] font-semibold">Sign in to continue</h2><p className="mt-1 text-[13px] text-muted-foreground">Scorecard templates, imports, and audit history are restricted to administrators.</p></section></>;
   if (user.role !== "admin")
-    return <><PageHeader eyebrow="Administration · Phase 06" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administrator access required</h2><p className="mt-1 text-[13px] text-muted-foreground">This page is limited to administrators.</p></section></>;
+    return <><PageHeader eyebrow="Administration" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administrator access required</h2><p className="mt-1 text-[13px] text-muted-foreground">This page is limited to administrators.</p></section></>;
   if (adminQuery.isLoading) return <SkeletonAdmin />;
-  if (adminQuery.isError) return <><PageHeader eyebrow="Administration · Phase 06" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administration data unavailable</h2><p className="mt-1 text-[13px] text-muted-foreground">Scorecard templates and audit history could not be loaded.</p><button onClick={() => adminQuery.refetch()} className="scorecard-button mt-4">Retry</button></section></>;
+  if (adminQuery.isError) return <><PageHeader eyebrow="Administration" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administration data unavailable</h2><p className="mt-1 text-[13px] text-muted-foreground">Scorecard templates and audit history could not be loaded.</p><button onClick={() => adminQuery.refetch()} className="scorecard-button mt-4">Retry</button></section></>;
   const tabs: { id: AdminTab; label: string; icon: typeof BookOpenCheck; count?: number }[] = [
     { id: "versions", label: "Templates & versions", icon: BookOpenCheck, count: templates.length },
     { id: "import", label: "Import evidence", icon: FileSpreadsheet },
@@ -314,7 +314,7 @@ export default function ScorecardsAdmin() {
   return (
     <div className="scorecard-shell space-y-6 pb-12" data-testid="page-admin-scorecards">
       <PageHeader
-        eyebrow="Administration · Phase 06"
+        eyebrow="Administration"
         title="Scorecard governance"
         description="Publish dated, immutable definitions. Keep source evidence reviewable. Workbook labels remain unscored until an owner defines them."
         actions={<p className="text-[11.5px] text-muted-foreground">Workspace as of {adminQuery.data?.asOf ? formatDate(adminQuery.data.asOf) : "—"}</p>}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, AlertCircle, ArrowRight, CalendarDays, Check, ClipboardList, Clock3, LockKeyhole, Save } from "lucide-react";
+import { Activity, AlertCircle, ArrowRight, CalendarDays, Check, ChevronDown, ClipboardList, Clock3, FileSpreadsheet, LockKeyhole, Save } from "lucide-react";
 import {
   getGetScorecardsQueryKey,
   useCreateScorecardResponse,
@@ -86,22 +86,22 @@ function WeeklyResponseTable({
               <table className="min-w-[1200px] w-full border-collapse text-left text-[12px]">
                 <thead className="bg-muted/50 text-muted-foreground">
                   <tr>
-                    <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">Timestamp</th>
-                    <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">Service watched</th>
-                    {questions.map((question) => <th key={question.questionId} scope="col" className="min-w-24 max-w-36 px-3 py-2 font-medium">{question.prompt}</th>)}
-                    <th scope="col" className="min-w-[300px] px-3 py-2 font-medium">Comments</th>
+                    <th scope="col" className="whitespace-nowrap px-3 py-2.5 font-semibold">Timestamp</th>
+                    <th scope="col" className="whitespace-nowrap px-3 py-2.5 font-semibold">Service watched</th>
+                    {questions.map((question) => <th key={question.questionId} scope="col" className="min-w-24 max-w-36 px-3 py-2.5 font-semibold">{question.prompt}</th>)}
+                    <th scope="col" className="min-w-[300px] px-3 py-2.5 font-semibold">Comments</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70">
                   {versionResponses.map((response) => (
                     <tr key={response.id} className="align-top hover:bg-muted/20" data-testid={`weekly-response-${response.id}`}>
-                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-muted-foreground">{localTimestampLabel(response.submittedAtLocal)}</td>
-                      <td className="px-3 py-2">{response.audienceLabel}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-muted-foreground">{localTimestampLabel(response.submittedAtLocal)}</td>
+                      <td className="px-3 py-2.5"><span className="inline-flex rounded-md border border-border/80 bg-background px-2 py-1 text-[11px] font-medium">{response.audienceLabel}</span></td>
                       {questions.map((question) => {
                         const answer = response.answers.find((item) => item.questionId === question.questionId);
-                        return <td key={question.questionId} className="px-3 py-2 text-center font-mono tabular-nums">{answer ? answer.value : "—"}</td>;
+                        return <td key={question.questionId} className="px-3 py-2.5 text-center font-mono tabular-nums">{answer ? answer.value : <span className="text-muted-foreground">—</span>}</td>;
                       })}
-                      <td className="whitespace-pre-wrap break-words px-3 py-2 text-muted-foreground">{response.comment || "—"}</td>
+                      <td className="whitespace-pre-wrap break-words px-3 py-2.5 text-muted-foreground">{response.comment || "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -150,31 +150,44 @@ function WeeklyHistorySunday({
 
   return (
     <details
-      className="group px-5 py-4"
+      className="group overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm"
       data-testid={`weekly-history-${serviceDate}`}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold">{dateLabel(serviceDate)}</span>
-        <span className="font-mono text-[10px] text-muted-foreground">
-          {responseCount} responses · {entries.length} audience groups
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden sm:px-5">
+        <span className="flex min-w-0 items-center gap-3">
+          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-primary">
+            <CalendarDays size={16} />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{dateLabel(serviceDate)}</span>
+            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+              {responseCount} responses · {entries.length} audience groups
+            </span>
+          </span>
         </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="mt-4 space-y-4">
+      <div className="space-y-4 border-t border-border/70 bg-background/40 p-4 sm:p-5">
         {isAdmin ? (
           detailsQuery.isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : detailsQuery.isError ? (
-            <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-3 text-[12px] text-destructive">
-              Individual responses and comments could not be loaded.
-              <button type="button" className="ml-2 underline underline-offset-2" onClick={() => void detailsQuery.refetch()}>Retry</button>
+            <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-[12px] text-destructive">
+              <AlertCircle size={16} aria-hidden />
+              <span>Individual responses and comments could not be loaded.</span>
+              <button type="button" className="ml-auto rounded-md border border-destructive/30 px-2.5 py-1.5 font-medium hover:bg-destructive/10" onClick={() => void detailsQuery.refetch()}>Retry</button>
             </div>
           ) : visibleResponses.length ? (
             <WeeklyResponseTable responses={visibleResponses} entries={entries} />
           ) : (
-            <p className="rounded-md border border-dashed bg-muted/25 px-4 py-3 text-[12px] text-muted-foreground">
-              Individual response details have not been imported yet. Re-upload the weekly workbook in Scorecard administration to add them.
-            </p>
+            <div className="flex items-start gap-3 rounded-lg border border-dashed border-border bg-card px-4 py-3.5 text-[12px]">
+              <span aria-hidden className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground"><FileSpreadsheet size={15} /></span>
+              <span>
+                <span className="block font-medium text-foreground">Individual response details aren’t in the current import.</span>
+                <span className="mt-1 block leading-relaxed text-muted-foreground">The Sunday summary scores are available. An Admin can add the individual ratings, service choices, timestamps, and comments from Administration → Scorecards → Import evidence.</span>
+              </span>
+            </div>
           )
         ) : (
           <>
@@ -418,7 +431,7 @@ export default function ScorecardHistory({ ministry }: { ministry: string }) {
     <section className="scorecard-shell mt-10 space-y-6" aria-labelledby="scorecard-history-heading" data-testid="section-scorecard-history">
       <header className="np-rise mb-0 flex flex-col gap-4 border-b pb-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="scorecard-kicker">Phase 06 · observation record</p>
+          <p className="scorecard-kicker">Observation record</p>
           <h2 id="scorecard-history-heading" className="mt-2 font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">Service scorecards</h2>
           <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">Evidence by dated service. Results stay attached to the exact published version that was in effect.</p>
         </div>
@@ -434,7 +447,7 @@ export default function ScorecardHistory({ ministry }: { ministry: string }) {
               Each Sunday keeps service groups separate. Admins can expand response-level ratings and comments; other viewers see aggregate scores only. Missing ratings stay unreported, not zero.
             </p>
           </div>
-          <div className="divide-y divide-border/70">
+          <div className="space-y-3 bg-muted/20 p-4 sm:p-5">
             {historicalByDate.map(([serviceDate, entries]) => (
               <WeeklyHistorySunday key={serviceDate} ministry={ministry} serviceDate={serviceDate} entries={entries} />
             ))}
