@@ -142,8 +142,8 @@ export function ScorecardWeeklyImport({
         </p>
       )}
       {prepared && (
-        <div className="mt-4 rounded-lg border border-emerald-900/20 bg-emerald-900/[.035] p-4" data-testid="weekly-history-import-preview">
-          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950"><Check size={15} />Workbook ready for review</div>
+        <div className="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 p-4" data-testid="weekly-history-import-preview">
+          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><Check size={15} />Workbook ready for review</div>
           <p className="mt-1 break-words text-xs text-muted-foreground">{prepared.sourceName} · {prepared.firstSunday} to {prepared.lastSunday}</p>
           <p className="mt-2 text-xs text-muted-foreground">
             {prepared.responseCount} dated responses · {prepared.batches.length} Sunday/audience groups · {prepared.excludedRows} incomplete rows excluded
@@ -162,7 +162,7 @@ export function ScorecardWeeklyImport({
         </div>
       )}
       {error && <p role="alert" className="mt-3 flex items-center gap-2 text-xs text-destructive"><AlertCircle size={14} />{error}</p>}
-      {notice && <p role="status" className="mt-3 text-xs font-semibold text-emerald-800">{notice}</p>}
+      {notice && <p role="status" className="mt-3 text-xs font-semibold text-emerald-700">{notice}</p>}
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button
           className="scorecard-button scorecard-button-primary"

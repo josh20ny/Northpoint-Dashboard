@@ -108,7 +108,7 @@ function ResponseEditor({ occurrence, scorecard, ministry }: { occurrence: Score
         ))}
       </div>
       {createResponse.isError && <p role="alert" className="mt-3 text-sm text-destructive">Response could not be saved. Check your connection and try again.</p>}
-      {saved && <p role="status" className="mt-3 text-sm text-emerald-800">Your response is saved against version {scorecard.version}.</p>}
+      {saved && <p role="status" className="mt-3 text-sm text-emerald-700">Your response is saved against version {scorecard.version}.</p>}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" className="scorecard-button scorecard-button-primary" disabled={!completedRequired || !hasAnswer || createResponse.isPending} onClick={submit} data-testid="button-save-scorecard-response">
           <Save size={15} /> {createResponse.isPending ? "Saving…" : scorecard.myResponse ? "Save revision" : "Save observation"}
@@ -220,13 +220,13 @@ export default function ScorecardHistory({ ministry }: { ministry: string }) {
   const versions = Array.from(new Map(workspace.trends.map((trend) => [trend.versionId, trend])).values());
   return (
     <section className="scorecard-shell mt-10 space-y-6" aria-labelledby="scorecard-history-heading" data-testid="section-scorecard-history">
-      <header className="flex flex-col gap-4 border-b border-border/80 pb-5 md:flex-row md:items-end md:justify-between">
+      <header className="np-rise mb-0 flex flex-col gap-4 border-b pb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="scorecard-kicker">Phase 06 · observation record</p>
-          <h2 id="scorecard-history-heading" className="mt-1 font-display text-2xl font-extrabold tracking-tight">Service scorecards</h2>
-          <p className="mt-1 max-w-xl text-sm text-muted-foreground">Evidence by dated service. Results stay attached to the exact published version that was in effect.</p>
+          <h2 id="scorecard-history-heading" className="mt-2 font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">Service scorecards</h2>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">Evidence by dated service. Results stay attached to the exact published version that was in effect.</p>
         </div>
-        <p className="inline-flex items-center gap-2 text-xs text-muted-foreground"><Activity size={14} /> As of {new Date(workspace.asOf).toLocaleString()}</p>
+        <p className="inline-flex items-center gap-2 text-[11.5px] text-muted-foreground"><Activity size={14} /> As of {new Date(workspace.asOf).toLocaleString()}</p>
       </header>
 
       {historicalByDate.length > 0 && (

@@ -10,7 +10,7 @@ import {
 import type { ScorecardDefinition, ScorecardSheetImportInput, ScorecardTemplate, ScorecardTemplateVersion } from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePageTitle } from "@/components/kit";
+import { PageHeader, usePageTitle } from "@/components/kit";
 import { ScorecardWeeklyImport } from "@/components/scorecard-weekly-import";
 import { csrfRequest } from "@/lib/attendance";
 
@@ -33,7 +33,10 @@ function blankVersion(template: ScorecardTemplate): ScorecardTemplateVersion | u
   return template.versions.find((version) => version.status === "draft");
 }
 function SkeletonAdmin() {
-  return <div className="scorecard-shell space-y-5"><Skeleton className="h-28 w-full" /><Skeleton className="h-72 w-full" /><Skeleton className="h-52 w-full" /></div>;
+  return <>
+    <PageHeader eyebrow="Administration · Phase 06" title="Scorecard governance" />
+    <div className="scorecard-shell space-y-5"><Skeleton className="h-72 w-full" /><Skeleton className="h-52 w-full" /></div>
+  </>;
 }
 
 export default function ScorecardsAdmin() {
@@ -292,13 +295,13 @@ export default function ScorecardsAdmin() {
 
   if (authLoading) return <SkeletonAdmin />;
   if (!enabled)
-    return <section className="scorecard-panel p-6" role="alert"><h1 className="font-display text-xl font-bold">Administration unavailable</h1><p className="mt-2 text-sm text-muted-foreground">Invite-only sign-in is not enabled for this workspace.</p></section>;
+    return <><PageHeader eyebrow="Administration · Phase 06" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administration unavailable</h2><p className="mt-1 text-[13px] text-muted-foreground">Invite-only sign-in is not enabled for this workspace.</p></section></>;
   if (!user)
-    return <section className="scorecard-panel p-6" role="status"><h1 className="font-display text-xl font-bold">Sign in to continue</h1><p className="mt-2 text-sm text-muted-foreground">Scorecard templates, imports, and audit history are restricted to administrators.</p></section>;
+    return <><PageHeader eyebrow="Administration · Phase 06" title="Scorecards" /><section className="scorecard-panel p-6" role="status"><h2 className="font-display text-[17px] font-semibold">Sign in to continue</h2><p className="mt-1 text-[13px] text-muted-foreground">Scorecard templates, imports, and audit history are restricted to administrators.</p></section></>;
   if (user.role !== "admin")
-    return <section className="scorecard-panel p-6" role="alert"><h1 className="font-display text-xl font-bold">Administrator access required</h1><p className="mt-2 text-sm text-muted-foreground">This page is limited to administrators.</p></section>;
+    return <><PageHeader eyebrow="Administration · Phase 06" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administrator access required</h2><p className="mt-1 text-[13px] text-muted-foreground">This page is limited to administrators.</p></section></>;
   if (adminQuery.isLoading) return <SkeletonAdmin />;
-  if (adminQuery.isError) return <section className="scorecard-panel p-6" role="alert"><h1 className="font-display text-xl font-bold">Administration data unavailable</h1><p className="mt-2 text-sm text-muted-foreground">Scorecard templates and audit history could not be loaded.</p><button onClick={() => adminQuery.refetch()} className="scorecard-button mt-4">Retry</button></section>;
+  if (adminQuery.isError) return <><PageHeader eyebrow="Administration · Phase 06" title="Scorecards" /><section className="scorecard-panel p-6" role="alert"><h2 className="font-display text-[17px] font-semibold">Administration data unavailable</h2><p className="mt-1 text-[13px] text-muted-foreground">Scorecard templates and audit history could not be loaded.</p><button onClick={() => adminQuery.refetch()} className="scorecard-button mt-4">Retry</button></section></>;
   const tabs: { id: AdminTab; label: string; icon: typeof BookOpenCheck; count?: number }[] = [
     { id: "versions", label: "Templates & versions", icon: BookOpenCheck, count: templates.length },
     { id: "import", label: "Import evidence", icon: FileSpreadsheet },
@@ -309,25 +312,23 @@ export default function ScorecardsAdmin() {
   const busy = createTemplate.isPending || createDraft.isPending || updateVersion.isPending || publishVersion.isPending;
 
   return (
-    <main className="scorecard-shell mx-auto max-w-[1280px] space-y-6 pb-12" data-testid="page-admin-scorecards">
-      <header className="relative overflow-hidden rounded-2xl bg-[hsl(28_31%_22%)] px-6 py-7 text-[hsl(38_37%_98%)] sm:px-8">
-        <div className="absolute right-0 top-0 h-full w-1/3 opacity-20" style={{ backgroundImage: "linear-gradient(135deg, transparent 48%, hsl(164 31% 58%) 49%, transparent 50%)", backgroundSize: "18px 18px" }} />
-        <p className="relative scorecard-kicker !text-[hsl(164_35%_76%)]">Northpoint · Administration / Phase 06</p>
-        <div className="relative mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div><h1 className="font-display text-3xl font-extrabold tracking-tight">Scorecard governance</h1><p className="mt-2 max-w-2xl text-sm text-white/70">Publish dated, immutable definitions. Keep source evidence reviewable. Workbook labels remain unscored until an owner defines them.</p></div>
-          <p className="shrink-0 font-mono text-[10px] text-white/60">Workspace as of {adminQuery.data?.asOf ? formatDate(adminQuery.data.asOf) : "—"}</p>
-        </div>
-      </header>
-      {notice && <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-900/15 bg-emerald-900/5 px-4 py-3 text-sm text-emerald-900"><Check size={15} />{notice}</p>}
+    <div className="scorecard-shell space-y-6 pb-12" data-testid="page-admin-scorecards">
+      <PageHeader
+        eyebrow="Administration · Phase 06"
+        title="Scorecard governance"
+        description="Publish dated, immutable definitions. Keep source evidence reviewable. Workbook labels remain unscored until an owner defines them."
+        actions={<p className="text-[11.5px] text-muted-foreground">Workspace as of {adminQuery.data?.asOf ? formatDate(adminQuery.data.asOf) : "—"}</p>}
+      />
+      {notice && <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-[12.5px] text-emerald-700"><Check size={15} />{notice}</p>}
       <nav className="flex gap-2 overflow-x-auto border-b border-border pb-2" aria-label="Scorecard administration sections">
-        {tabs.map(({ id, label, icon: Icon, count }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => { setTab(id); setNotice(""); }} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${tab === id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"}`} data-testid={`tab-scorecards-${id}`}><Icon size={14} />{label}{count !== undefined && <span className="font-mono opacity-70">{count}</span>}</button>)}
+        {tabs.map(({ id, label, icon: Icon, count }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => { setTab(id); setNotice(""); }} className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-md border px-3 text-[13px] font-medium transition-colors ${tab === id ? "border-primary bg-primary text-primary-foreground" : "border-transparent text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"}`} data-testid={`tab-scorecards-${id}`}><Icon size={14} />{label}{count !== undefined && <span className="font-mono opacity-70">{count}</span>}</button>)}
       </nav>
 
       {tab === "versions" && (
         <div className="grid gap-5 xl:grid-cols-[minmax(250px,.72fr)_minmax(0,1.5fr)]">
           <section className="scorecard-panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-border px-4 py-4"><div><p className="scorecard-kicker">Catalog</p><h2 className="mt-1 font-display font-bold">Templates</h2></div><button className="scorecard-button !px-2.5" onClick={() => { setTemplateId(""); setVersionId(""); setTemplateName(""); setMinistry(""); setDefinitionText(JSON.stringify(EMPTY_DEFINITION, null, 2)); setEditorError(""); setNotice(""); }} aria-label="Create new template" data-testid="button-new-scorecard-template"><Plus size={15} />New</button></div>
-            {templates.length === 0 ? <div className="p-5 text-sm text-muted-foreground">No templates yet. Start with a ministry slug and an explicit definition.</div> : <div className="divide-y divide-border/70">{templates.map((template) => <button key={template.id} onClick={() => pickTemplate(template)} className={`block w-full px-4 py-4 text-left hover:bg-muted/60 ${template.id === activeTemplate?.id ? "bg-accent/50" : ""}`} data-testid={`select-scorecard-template-${template.id}`}><span className="flex items-start justify-between gap-2"><span><span className="block text-sm font-semibold">{template.name}</span><span className="mt-1 block font-mono text-[10px] text-muted-foreground">{template.ministry} · {template.id}</span></span><span className="scorecard-status scorecard-status-muted">{template.versions.length} versions</span></span><span className="mt-2 flex flex-wrap gap-1.5">{template.versions.map((version) => <span key={version.id} className={`rounded px-1.5 py-0.5 font-mono text-[9px] ${version.status === "published" ? "bg-emerald-900/10 text-emerald-900" : "bg-muted text-muted-foreground"}`}>v{version.version} {version.status} · {version.definition.evidenceMode}</span>)}</span></button>)}</div>}
+            {templates.length === 0 ? <div className="p-5 text-sm text-muted-foreground">No templates yet. Start with a ministry slug and an explicit definition.</div> : <div className="divide-y divide-border/70">{templates.map((template) => <button key={template.id} onClick={() => pickTemplate(template)} className={`block w-full px-4 py-4 text-left hover:bg-muted/60 ${template.id === activeTemplate?.id ? "bg-accent/50" : ""}`} data-testid={`select-scorecard-template-${template.id}`}><span className="flex items-start justify-between gap-2"><span><span className="block text-sm font-semibold">{template.name}</span><span className="mt-1 block font-mono text-[10px] text-muted-foreground">{template.ministry} · {template.id}</span></span><span className="scorecard-status scorecard-status-muted">{template.versions.length} versions</span></span><span className="mt-2 flex flex-wrap gap-1.5">{template.versions.map((version) => <span key={version.id} className={`rounded px-1.5 py-0.5 font-mono text-[9px] ${version.status === "published" ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>v{version.version} {version.status} · {version.definition.evidenceMode}</span>)}</span></button>)}</div>}
           </section>
           <div className="space-y-5">
             <section className="scorecard-panel p-5 sm:p-6">
@@ -446,10 +447,10 @@ export default function ScorecardsAdmin() {
         </label>
         {ministryScorecards.isError && <p role="alert" className="mt-3 text-xs text-destructive">Service occurrences could not be loaded. Retry the ministry scorecard query before importing.</p>}
         {filename && <div className="mt-4 grid gap-3 rounded-lg bg-muted/60 p-4 sm:grid-cols-2"><p className="flex items-center gap-2 text-xs"><FileText size={14} /><span><b>Source file</b> · {filename}</span></p><p className="font-mono text-[10px]"><b>SHA-256</b> · {sourceHash || "Calculating…"}</p></div>}
-        {parsedImport && <div className="mt-4 rounded-lg border border-emerald-900/20 bg-emerald-900/[.035] p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950"><Check size={15} />Import is ready for review</div>
+        {parsedImport && <div className="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 p-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><Check size={15} />Import is ready for review</div>
           <p className="mt-1 text-xs text-muted-foreground">{parsedImport.rows} source rows · {parsedImport.input.answers.length} question distributions · each row reference is preserved as row:N.</p>
-          {selectedReplacement && <p className="mt-2 rounded-md border border-amber-900/15 bg-amber-900/[.035] px-3 py-2 text-xs text-amber-950">This will append a correction to <b>{selectedReplacement.sourceName ?? "the selected sheet"}</b> ({selectedReplacement.id}). The previous source entry will not be overwritten or deleted.</p>}
+          {selectedReplacement && <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">This will append a correction to <b>{selectedReplacement.sourceName ?? "the selected sheet"}</b> ({selectedReplacement.id}). The previous source entry will not be overwritten or deleted.</p>}
           <label className="mt-3 block max-w-xs text-xs font-semibold">Response count <input type="number" min="1" className="scorecard-input mt-1" value={responseCount} onChange={(event) => setResponseCount(event.target.value)} data-testid="input-import-response-count" /></label>
           <div className="mt-3 max-h-56 overflow-auto rounded border border-border bg-background">{parsedImport.input.answers.map((answer) => <div key={answer.questionId} className="border-b border-border/70 px-3 py-2 last:border-0"><p className="font-mono text-[11px] font-semibold">{answer.questionId}</p><div className="mt-1 flex flex-wrap gap-1.5">{answer.distribution.map((item, index) => <span key={`${item.sourceRef}-${index}`} className="rounded bg-muted px-2 py-1 font-mono text-[9px]">{String(item.value)} × {item.count} · {item.sourceRef}</span>)}</div></div>)}</div>
           <p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground"><ShieldAlert size={13} />Confirm the CSV source, version, and occurrence before importing. This action records evidence.</p>
@@ -461,6 +462,6 @@ export default function ScorecardsAdmin() {
         </div>
         </section>
       </>}
-    </main>
+    </div>
   );
 }
