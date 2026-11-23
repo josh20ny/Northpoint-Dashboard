@@ -1,5 +1,8 @@
 import * as XLSX from "xlsx";
-import type { ScorecardHistoryBatch } from "@workspace/api-client-react";
+import type {
+  ScorecardHistoryBatch,
+  ScorecardHistoryImportInput,
+} from "@workspace/api-client-react";
 
 const AUDIENCE_GROUPS = {
   online: "online",
@@ -20,6 +23,7 @@ const QUESTION_HEADERS = [
 type AudienceGroup = ScorecardHistoryBatch["audienceGroup"];
 type QuestionId = (typeof QUESTION_HEADERS)[number][1];
 type RatingMap = Map<QuestionId, Map<number, number>>;
+type ResponseDetail = NonNullable<ScorecardHistoryImportInput["responses"]>[number];
 type MutableBatch = {
   serviceDate: string;
   audienceGroup: AudienceGroup;
@@ -30,6 +34,7 @@ type MutableBatch = {
 
 export type WeeklyHistoryPreview = {
   batches: ScorecardHistoryBatch[];
+  responses: ResponseDetail[];
   responseCount: number;
   excludedRows: number;
   firstSunday: string;
@@ -40,14 +45,61 @@ function normalizeHeader(value: unknown) {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ").toLowerCase() : "";
 }
 
-function excelDate(value: unknown): string | null {
+function timestampParts(value: unknown): { date: string; local: string } | null {
+  let year: number;
+  let month: number;
+  let day: number;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+
   if (typeof value === "number" && Number.isFinite(value)) {
     const parsed = XLSX.SSF.parse_date_code(value);
-    if (!parsed || !parsed.y || !parsed.m || !parsed.d) return null;
-    return `${String(parsed.y).padStart(4, "0")}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`;
+    if (!parsed) return null;
+    ({ y: year, m: month, d: day, H: hour, M: minute } = parsed);
+    second = Math.floor(parsed.S);
+  } else if (typeof value === "string") {
+    const text = value.trim();
+    const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
+    if (iso) {
+      year = Number(iso[1]);
+      month = Number(iso[2]);
+      day = Number(iso[3]);
+      hour = Number(iso[4] ?? 0);
+      minute = Number(iso[5] ?? 0);
+      second = Number(iso[6] ?? 0);
+    } else {
+      const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i.exec(text);
+      if (!us) return null;
+      month = Number(us[1]);
+      day = Number(us[2]);
+      year = Number(us[3]);
+      hour = Number(us[4] ?? 0);
+      minute = Number(us[5] ?? 0);
+      second = Number(us[6] ?? 0);
+      if (us[7]) {
+        const meridiem = us[7].toUpperCase();
+        hour = hour % 12 + (meridiem === "PM" ? 12 : 0);
+      }
+    }
+  } else {
+    return null;
   }
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return value.trim();
-  return null;
+
+  const parsedDate = new Date(Date.UTC(year!, month! - 1, day!));
+  if (
+    !Number.isFinite(parsedDate.getTime()) ||
+    parsedDate.getUTCFullYear() !== year ||
+    parsedDate.getUTCMonth() + 1 !== month ||
+    parsedDate.getUTCDate() !== day ||
+    hour! < 0 || hour! > 23 ||
+    minute! < 0 || minute! > 59 ||
+    second! < 0 || second! > 59
+  ) return null;
+
+  const date = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const local = `${date}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")}`;
+  return { date, local };
 }
 
 function mostRecentSunday(value: string) {
@@ -70,11 +122,13 @@ export function normalizeWeeklyHistoryRows(rows: unknown[][]): WeeklyHistoryPrev
   const headers = rows[headerIndex]!.map(normalizeHeader);
   const timestampIndex = headers.indexOf("timestamp");
   const audienceIndex = headers.indexOf("did you watch online or attend in person?");
+  const commentsIndex = headers.findIndex((header) => header.startsWith("comments,"));
   const questionIndexes = QUESTION_HEADERS.map(([title, questionId]) => ({
     index: headers.indexOf(normalizeHeader(title)),
     questionId,
   }));
   const batches = new Map<string, MutableBatch>();
+  const responses: ResponseDetail[] = [];
   let excludedRows = 0;
   let responseCount = 0;
 
@@ -84,18 +138,20 @@ export function normalizeWeeklyHistoryRows(rows: unknown[][]): WeeklyHistoryPrev
       .map((index) => row[index]);
     if (relevantValues.every((value) => value === undefined || value === null || value === "")) continue;
 
-    const timestampDate = excelDate(row[timestampIndex]);
+    const timestamp = timestampParts(row[timestampIndex]);
     const audienceText = normalizeHeader(row[audienceIndex]);
     const audienceGroup = AUDIENCE_GROUPS[audienceText as keyof typeof AUDIENCE_GROUPS];
     if (audienceText && !audienceGroup)
       throw new Error(`Unrecognized audience on source row ${rowIndex + 1}.`);
-    if (!timestampDate || !audienceGroup) {
+    if (!timestamp || !audienceGroup) {
       excludedRows += 1;
       continue;
     }
 
-    const serviceDate = mostRecentSunday(timestampDate);
+    const serviceDate = mostRecentSunday(timestamp.date);
     const key = `${serviceDate}:${audienceGroup}`;
+    const sourceRef = `row:${rowIndex + 1}`;
+    const responseAnswers: ResponseDetail["answers"] = [];
     const batch = batches.get(key) ?? {
       serviceDate,
       audienceGroup,
@@ -104,7 +160,7 @@ export function normalizeWeeklyHistoryRows(rows: unknown[][]): WeeklyHistoryPrev
       ratings: new Map<QuestionId, Map<number, number>>(),
     };
     batch.responseCount += 1;
-    batch.sourceRows.push(`row:${rowIndex + 1}`);
+    batch.sourceRows.push(sourceRef);
     responseCount += 1;
 
     for (const { index, questionId } of questionIndexes) {
@@ -116,7 +172,18 @@ export function normalizeWeeklyHistoryRows(rows: unknown[][]): WeeklyHistoryPrev
       const distribution = batch.ratings.get(questionId) ?? new Map<number, number>();
       distribution.set(value, (distribution.get(value) ?? 0) + 1);
       batch.ratings.set(questionId, distribution);
+      responseAnswers.push({ questionId, value });
     }
+    const commentValue = row[commentsIndex];
+    const comment = typeof commentValue === "string" ? commentValue : commentValue == null ? "" : String(commentValue);
+    responses.push({
+      serviceDate,
+      audienceGroup,
+      sourceRef,
+      submittedAtLocal: timestamp.local,
+      answers: responseAnswers,
+      comment: comment.trim() ? comment : null,
+    });
     batches.set(key, batch);
   }
 
@@ -144,6 +211,11 @@ export function normalizeWeeklyHistoryRows(rows: unknown[][]): WeeklyHistoryPrev
   const sundays = result.map((batch) => batch.serviceDate);
   return {
     batches: result,
+    responses: responses.sort((a, b) =>
+      a.serviceDate.localeCompare(b.serviceDate) ||
+      a.submittedAtLocal.localeCompare(b.submittedAtLocal) ||
+      a.sourceRef.localeCompare(b.sourceRef),
+    ),
     responseCount,
     excludedRows,
     firstSunday: sundays[0]!,

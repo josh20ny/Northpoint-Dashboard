@@ -346,6 +346,33 @@ export interface ScorecardHistoryAnswer {
   distribution: ScorecardHistoryDistribution[];
 }
 
+export interface ScorecardHistoryResponseAnswer {
+  /** @pattern ^[a-z][a-z0-9_]{0,47}$ */
+  questionId: string;
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  value: number;
+}
+
+export interface ScorecardHistoryResponseDetailInput {
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  serviceDate: string;
+  audienceGroup: ScorecardAudienceGroup;
+  /** @pattern ^row:[1-9][0-9]{0,5}$ */
+  sourceRef: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ */
+  submittedAtLocal: string;
+  /** @maxItems 100 */
+  answers: ScorecardHistoryResponseAnswer[];
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  comment: string | null;
+}
+
 export interface ScorecardHistoryBatch {
   /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
   serviceDate: string;
@@ -382,16 +409,45 @@ export interface ScorecardHistoryImportInput {
      * @maxItems 500
      */
   batches: ScorecardHistoryBatch[];
+  /** @maxItems 100000 */
+  responses?: ScorecardHistoryResponseDetailInput[];
 }
 
 export interface ScorecardHistoryImportResult {
   templateVersionId: string;
   /** @pattern ^[a-f0-9]{64}$ */
   sourceHash: string;
-  /** @minimum 1 */
+  /** @minimum 0 */
   importedGroups: number;
   /** @minimum 1 */
   totalResponses: number;
+  /** @minimum 0 */
+  importedResponseDetails: number;
+}
+
+export interface ScorecardHistoryResponseDetail {
+  id: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  serviceDate: string;
+  templateVersionId: string;
+  templateName: string;
+  /** @minimum 1 */
+  version: number;
+  audienceGroup: ScorecardAudienceGroup;
+  audienceLabel: string;
+  /** @pattern ^row:[1-9][0-9]{0,5}$ */
+  sourceRef: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ */
+  submittedAtLocal: string;
+  answers: ScorecardHistoryResponseAnswer[];
+  /** @nullable */
+  comment: string | null;
+}
+
+export interface AdminScorecardHistoryDetailsResult {
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  serviceDate: string;
+  responses: ScorecardHistoryResponseDetail[];
 }
 
 export type ScorecardQuestionResultResponseType = typeof ScorecardQuestionResultResponseType[keyof typeof ScorecardQuestionResultResponseType];

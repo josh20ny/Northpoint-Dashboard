@@ -7,6 +7,8 @@ import {
   CreateScorecardResponseResponse,
   CreateScorecardTemplateBody,
   CreateScorecardTemplateResponse,
+  GetAdminScorecardHistoryDetailsParams,
+  GetAdminScorecardHistoryDetailsResponse,
   GetAdminScorecardsResponse,
   GetScorecardsParams,
   GetScorecardsResponse,
@@ -32,6 +34,7 @@ import {
   importScorecardHistory,
   importScorecardSheet,
   publishScorecardVersion,
+  readScorecardHistoryDetails,
   readScorecards,
   updateScorecardVersion,
 } from "../lib/scorecards";
@@ -136,6 +139,21 @@ export function createScorecardsRouter(provider: AuthProvider = sessionAuthProvi
           await importScorecardHistory(res.locals.principal, body.data),
         ),
       );
+    },
+  );
+  r.get(
+    "/v1/admin/scorecard-history-details/:ministry/:serviceDate",
+    requirePermission("system:manage", provider),
+    async (req, res) => {
+      const params = GetAdminScorecardHistoryDetailsParams.safeParse(req.params);
+      if (!params.success) throw new AccessError(400, "Invalid historical scorecard detail request");
+      res.json(GetAdminScorecardHistoryDetailsResponse.parse(
+        await readScorecardHistoryDetails(
+          res.locals.principal,
+          params.data.ministry,
+          params.data.serviceDate,
+        ),
+      ));
     },
   );
   return r;

@@ -1,8 +1,20 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Activity, AlertCircle, ArrowRight, CalendarDays, Check, ClipboardList, Clock3, LockKeyhole, Save } from "lucide-react";
-import { getGetScorecardsQueryKey, useCreateScorecardResponse, useGetScorecards } from "@workspace/api-client-react";
-import type { ScorecardAnswerInput, ScorecardOccurrence, ScorecardOccurrenceTemplate, ScorecardQuestion } from "@workspace/api-client-react";
+import {
+  getGetScorecardsQueryKey,
+  useCreateScorecardResponse,
+  useGetAdminScorecardHistoryDetails,
+  useGetScorecards,
+} from "@workspace/api-client-react";
+import type {
+  ScorecardAnswerInput,
+  ScorecardHistoricalResult,
+  ScorecardHistoryResponseDetail,
+  ScorecardOccurrence,
+  ScorecardOccurrenceTemplate,
+  ScorecardQuestion,
+} from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Skeleton } from "@/components/ui/skeleton";
 import { csrfRequest } from "@/lib/attendance";
@@ -17,6 +29,190 @@ function shortDate(value: string) {
 }
 function qualityLabel(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+type WeeklyHistoryEntry = ScorecardHistoricalResult;
+
+function localTimestampLabel(value: string) {
+  const [date, time] = value.split("T");
+  const [year, month, day] = date!.split("-").map(Number);
+  const [hour, minute, second] = time!.split(":").map(Number);
+  const hour12 = hour! % 12 || 12;
+  return `${month}/${day}/${year} ${hour12}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")} ${hour! >= 12 ? "PM" : "AM"}`;
+}
+
+function WeeklyResponseTable({
+  responses,
+  entries,
+}: {
+  responses: ScorecardHistoryResponseDetail[];
+  entries: WeeklyHistoryEntry[];
+}) {
+  const groups = useMemo(() => {
+    const byVersion = new Map<string, ScorecardHistoryResponseDetail[]>();
+    for (const response of responses) {
+      const current = byVersion.get(response.templateVersionId) ?? [];
+      current.push(response);
+      byVersion.set(response.templateVersionId, current);
+    }
+    return [...byVersion.entries()];
+  }, [responses]);
+
+  return (
+    <div className="space-y-4" data-testid="weekly-history-response-details">
+      {groups.map(([versionId, versionResponses]) => {
+        const template = versionResponses[0]!;
+        const questions = entries
+          .filter((entry) => entry.versionId === versionId)
+          .flatMap((entry) => entry.questions)
+          .filter((question, index, all) => all.findIndex((item) => item.questionId === question.questionId) === index);
+        const totals = new Map<string, { sum: number; count: number }>();
+        for (const response of versionResponses) {
+          for (const answer of response.answers) {
+            const total = totals.get(answer.questionId) ?? { sum: 0, count: 0 };
+            total.sum += answer.value;
+            total.count += 1;
+            totals.set(answer.questionId, total);
+          }
+        }
+
+        return (
+          <section key={versionId} className="overflow-hidden rounded-lg border bg-card" aria-label={`${template.templateName} version ${template.version}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+              <h5 className="font-display text-[13px] font-semibold">{template.templateName} · Version {template.version}</h5>
+              <span className="text-[11.5px] text-muted-foreground">{versionResponses.length} individual responses</span>
+            </div>
+            <div className="overflow-x-auto" role="region" aria-label="Historical responses table" tabIndex={0}>
+              <table className="min-w-[1200px] w-full border-collapse text-left text-[12px]">
+                <thead className="bg-muted/50 text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">Timestamp</th>
+                    <th scope="col" className="whitespace-nowrap px-3 py-2 font-medium">Service watched</th>
+                    {questions.map((question) => <th key={question.questionId} scope="col" className="min-w-24 max-w-36 px-3 py-2 font-medium">{question.prompt}</th>)}
+                    <th scope="col" className="min-w-[300px] px-3 py-2 font-medium">Comments</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/70">
+                  {versionResponses.map((response) => (
+                    <tr key={response.id} className="align-top hover:bg-muted/20" data-testid={`weekly-response-${response.id}`}>
+                      <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-muted-foreground">{localTimestampLabel(response.submittedAtLocal)}</td>
+                      <td className="px-3 py-2">{response.audienceLabel}</td>
+                      {questions.map((question) => {
+                        const answer = response.answers.find((item) => item.questionId === question.questionId);
+                        return <td key={question.questionId} className="px-3 py-2 text-center font-mono tabular-nums">{answer ? answer.value : "—"}</td>;
+                      })}
+                      <td className="whitespace-pre-wrap break-words px-3 py-2 text-muted-foreground">{response.comment || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot className="border-t-2 border-border bg-muted/40 font-semibold">
+                  <tr>
+                    <th scope="row" colSpan={2} className="whitespace-nowrap px-3 py-3">Average of visible responses</th>
+                    {questions.map((question) => {
+                      const total = totals.get(question.questionId);
+                      return (
+                        <td key={question.questionId} className="px-3 py-3 text-center font-mono tabular-nums">
+                          {total ? <>{(total.sum / total.count).toFixed(2)}<span className="block text-[10px] font-normal text-muted-foreground">{total.count} ratings</span></> : "—"}
+                        </td>
+                      );
+                    })}
+                    <td className="px-3 py-3 text-muted-foreground">{versionResponses.filter((response) => response.comment).length} comments</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function WeeklyHistorySunday({
+  ministry,
+  serviceDate,
+  entries,
+}: {
+  ministry: string;
+  serviceDate: string;
+  entries: WeeklyHistoryEntry[];
+}) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const [open, setOpen] = useState(false);
+  const detailsQuery = useGetAdminScorecardHistoryDetails(ministry, serviceDate, {
+    query: { enabled: isAdmin && open, staleTime: 30000 },
+  });
+  const visibleResponses = detailsQuery.data?.responses.filter(
+    (response) => entries.some((entry) => entry.versionId === response.templateVersionId),
+  ) ?? [];
+  const responseCount = entries.reduce((sum, entry) => sum + entry.responseCount, 0);
+
+  return (
+    <details
+      className="group px-5 py-4"
+      data-testid={`weekly-history-${serviceDate}`}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold">{dateLabel(serviceDate)}</span>
+        <span className="font-mono text-[10px] text-muted-foreground">
+          {responseCount} responses · {entries.length} audience groups
+        </span>
+      </summary>
+      <div className="mt-4 space-y-4">
+        {isAdmin ? (
+          detailsQuery.isLoading ? (
+            <Skeleton className="h-40 w-full" />
+          ) : detailsQuery.isError ? (
+            <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-3 text-[12px] text-destructive">
+              Individual responses and comments could not be loaded.
+              <button type="button" className="ml-2 underline underline-offset-2" onClick={() => void detailsQuery.refetch()}>Retry</button>
+            </div>
+          ) : visibleResponses.length ? (
+            <WeeklyResponseTable responses={visibleResponses} entries={entries} />
+          ) : (
+            <p className="rounded-md border border-dashed bg-muted/25 px-4 py-3 text-[12px] text-muted-foreground">
+              Individual response details have not been imported yet. Re-upload the weekly workbook in Scorecard administration to add them.
+            </p>
+          )
+        ) : (
+          <>
+            <p className="text-[11px] text-muted-foreground">Individual ratings and comments are available to Admins only.</p>
+            <div className="grid gap-3 xl:grid-cols-2">
+              {entries.map((entry) => (
+                <article key={entry.id} className="rounded-lg border border-border/80 bg-background/60 p-4">
+                  <header className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-sm font-bold">{entry.audienceLabel}</h4>
+                    <span className="scorecard-status scorecard-status-muted">{entry.responseCount} responses</span>
+                  </header>
+                  <div className="mt-4 space-y-3">
+                    {entry.questions.filter((question) => question.responses > 0).map((question) => (
+                      <div key={question.questionId} className="border-l-2 border-accent pl-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <p className="text-xs font-semibold">{question.prompt}</p>
+                          <p className="font-mono text-[10px] text-muted-foreground">
+                            {question.average === null ? "No average" : `Mean ${question.average.toFixed(2)}`} · {question.responses} ratings
+                          </p>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {question.distribution.map((value) => (
+                            <span key={`${String(value.value)}-${value.count}`} className="rounded border border-border/80 bg-muted/40 px-2 py-1 text-[10px]">
+                              {value.label} <span className="font-mono text-muted-foreground">× {value.count}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </details>
+  );
 }
 
 function ResponseEditor({ occurrence, scorecard, ministry }: { occurrence: ScorecardOccurrence; scorecard: ScorecardOccurrenceTemplate; ministry: string }) {
@@ -235,48 +431,12 @@ export default function ScorecardHistory({ ministry }: { ministry: string }) {
             <p className="scorecard-kicker">Historical survey · audience groups stay separate</p>
             <h3 id="weekly-survey-history-heading" className="mt-1 font-display text-lg font-bold">Weekly Sunday evaluation</h3>
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-              Ratings are grouped by the most recent Sunday and reported by audience. Free-text comments were not imported. Missing ratings stay unreported; they are not zero.
+              Each Sunday keeps service groups separate. Admins can expand response-level ratings and comments; other viewers see aggregate scores only. Missing ratings stay unreported, not zero.
             </p>
           </div>
           <div className="divide-y divide-border/70">
             {historicalByDate.map(([serviceDate, entries]) => (
-              <details key={serviceDate} className="group px-5 py-4" data-testid={`weekly-history-${serviceDate}`}>
-                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">{dateLabel(serviceDate)}</span>
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {entries.reduce((sum, entry) => sum + entry.responseCount, 0)} responses · {entries.length} audience groups
-                  </span>
-                </summary>
-                <div className="mt-4 grid gap-3 xl:grid-cols-2">
-                  {entries.map((entry) => (
-                    <article key={entry.id} className="rounded-lg border border-border/80 bg-background/60 p-4">
-                      <header className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="text-sm font-bold">{entry.audienceLabel}</h4>
-                        <span className="scorecard-status scorecard-status-muted">{entry.responseCount} responses</span>
-                      </header>
-                      <div className="mt-4 space-y-3">
-                        {entry.questions.filter((question) => question.responses > 0).map((question) => (
-                          <div key={question.questionId} className="border-l-2 border-accent pl-3">
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                              <p className="text-xs font-semibold">{question.prompt}</p>
-                              <p className="font-mono text-[10px] text-muted-foreground">
-                                {question.average === null ? "No average" : `Mean ${question.average.toFixed(2)}`} · {question.responses} ratings
-                              </p>
-                            </div>
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                              {question.distribution.map((value) => (
-                                <span key={`${String(value.value)}-${value.count}`} className="rounded border border-border/80 bg-muted/40 px-2 py-1 text-[10px]">
-                                  {value.label} <span className="font-mono text-muted-foreground">× {value.count}</span>
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </details>
+              <WeeklyHistorySunday key={serviceDate} ministry={ministry} serviceDate={serviceDate} entries={entries} />
             ))}
           </div>
         </section>

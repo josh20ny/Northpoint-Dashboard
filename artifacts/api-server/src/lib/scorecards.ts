@@ -6,6 +6,7 @@ import {
   CreateScorecardResponseResponse,
   CreateScorecardTemplateBody,
   CreateScorecardTemplateResponse,
+  GetAdminScorecardHistoryDetailsResponse,
   GetAdminScorecardsResponse,
   GetScorecardsResponse,
   ImportScorecardHistoryBody,
@@ -46,12 +47,14 @@ type TemplateInput = z.infer<typeof CreateScorecardTemplateBody>;
 type ManualInput = z.infer<typeof CreateScorecardResponseBody>;
 type SheetInput = z.infer<typeof ImportScorecardSheetBody>;
 type HistoryInput = z.infer<typeof ImportScorecardHistoryBody>;
+type HistoryResponseDetailInput = NonNullable<HistoryInput["responses"]>[number];
 type VersionUpdate = z.infer<typeof UpdateScorecardVersionBody>;
 type PublishInput = z.infer<typeof PublishScorecardVersionBody>;
 type ApiVersion = z.infer<typeof UpdateScorecardVersionResponse>;
 type ApiManualResult = z.infer<typeof CreateScorecardResponseResponse>;
 type ApiSheetResult = z.infer<typeof ImportScorecardSheetResponse>;
 type ApiHistoryResult = z.infer<typeof ImportScorecardHistoryResponse>;
+type ApiHistoryDetails = z.infer<typeof GetAdminScorecardHistoryDetailsResponse>;
 
 type VersionRow = {
   id: string;
@@ -84,6 +87,18 @@ type HistoryRow = {
   submittedBy: string;
   createdAt: Date | string;
 };
+type HistoryResponseRow = {
+  id: string;
+  serviceDate: string;
+  templateVersionId: string;
+  templateName: string;
+  version: number;
+  audienceGroup: HistoryInput["batches"][number]["audienceGroup"];
+  sourceRef: string;
+  submittedAtLocal: string;
+  answers: unknown;
+  comment: string | null;
+};
 
 const audienceGroupLabels: Record<HistoryRow["audienceGroup"], string> = {
   online: "Online",
@@ -91,6 +106,49 @@ const audienceGroupLabels: Record<HistoryRow["audienceGroup"], string> = {
   second_service: "2nd Service · In Person",
   guest_services_or_production_volunteer: "Guest Services or Production Volunteer",
 };
+
+function localTimestampIsValid(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(value);
+  if (!match || !validCalendarDate(value.slice(0, 10))) return false;
+  const [, , , , hours, minutes, seconds] = match;
+  return Number(hours) <= 23 && Number(minutes) <= 59 && Number(seconds) <= 59;
+}
+
+function sundayForLocalTimestamp(value: string) {
+  const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - date.getUTCDay());
+  return date.toISOString().slice(0, 10);
+}
+
+function historyAnswerSignature(answers: Array<{ questionId: string; distribution: Array<{ value: number; count: number }> }>) {
+  return answers
+    .map((answer) => ({
+      questionId: answer.questionId,
+      distribution: [...answer.distribution]
+        .map(({ value, count }) => ({ value, count }))
+        .sort((a, b) => a.value - b.value),
+    }))
+    .sort((a, b) => a.questionId.localeCompare(b.questionId));
+}
+
+function responseAnswerSignature(responses: HistoryResponseDetailInput[]) {
+  const counts = new Map<string, Map<number, number>>();
+  for (const response of responses) {
+    for (const answer of response.answers) {
+      const byValue = counts.get(answer.questionId) ?? new Map<number, number>();
+      byValue.set(answer.value, (byValue.get(answer.value) ?? 0) + 1);
+      counts.set(answer.questionId, byValue);
+    }
+  }
+  return [...counts.entries()]
+    .map(([questionId, byValue]) => ({
+      questionId,
+      distribution: [...byValue.entries()]
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => a.value - b.value),
+    }))
+    .sort((a, b) => a.questionId.localeCompare(b.questionId));
+}
 
 const legacyCandidates = [
   {
@@ -481,6 +539,9 @@ export async function importScorecardHistory(p: Principal, raw: unknown) {
   if (!parsed.success) throw new AccessError(400, "Invalid weekly scorecard history import");
   const input: HistoryInput = parsed.data;
   const cleanName = sourceName(input.sourceName);
+  const totalResponses = input.batches.reduce((sum, batch) => sum + batch.responseCount, 0);
+  const responseDetails = input.responses ?? [];
+  const detailsByGroup = new Map<string, HistoryResponseDetailInput[]>();
   const groups = new Set<string>();
   for (const batch of input.batches) {
     if (!validCalendarDate(batch.serviceDate))
@@ -501,6 +562,42 @@ export async function importScorecardHistory(p: Principal, raw: unknown) {
         throw new AccessError(400, "Combine repeated ratings into one value count");
       if (answer.distribution.reduce((sum, item) => sum + item.count, 0) > batch.responseCount)
         throw new AccessError(400, "A rating count cannot exceed its audience response count");
+    }
+  }
+  if (input.responses !== undefined && responseDetails.length !== totalResponses)
+    throw new AccessError(400, "Provide one individual detail row for every imported response");
+  const batchByGroup = new Map(
+    input.batches.map((batch) => [`${batch.serviceDate}:${batch.audienceGroup}`, batch]),
+  );
+  const seenSourceRows = new Set<string>();
+  for (const detail of responseDetails) {
+    if (!validCalendarDate(detail.serviceDate) || new Date(`${detail.serviceDate}T00:00:00Z`).getUTCDay() !== 0)
+      throw new AccessError(400, "Individual historical responses must reference a Sunday");
+    if (!localTimestampIsValid(detail.submittedAtLocal) ||
+      sundayForLocalTimestamp(detail.submittedAtLocal) !== detail.serviceDate)
+      throw new AccessError(400, "Each response timestamp must map to its assigned Sunday");
+    const key = `${detail.serviceDate}:${detail.audienceGroup}`;
+    const batch = batchByGroup.get(key);
+    if (!batch || !batch.sourceRows.includes(detail.sourceRef))
+      throw new AccessError(400, "Each individual response must match a source row in its Sunday group");
+    if (seenSourceRows.has(detail.sourceRef))
+      throw new AccessError(400, "A source row can only be included once in the individual response details");
+    seenSourceRows.add(detail.sourceRef);
+    const groupDetails = detailsByGroup.get(key) ?? [];
+    groupDetails.push(detail);
+    detailsByGroup.set(key, groupDetails);
+    const answerIds = detail.answers.map((answer) => answer.questionId);
+    if (new Set(answerIds).size !== answerIds.length)
+      throw new AccessError(400, "A response can only contain one rating per question");
+  }
+  if (input.responses !== undefined) {
+    for (const batch of input.batches) {
+      const key = `${batch.serviceDate}:${batch.audienceGroup}`;
+      const details = detailsByGroup.get(key) ?? [];
+      if (details.length !== batch.responseCount ||
+        JSON.stringify([...batch.sourceRows].sort()) !==
+          JSON.stringify(details.map((detail) => detail.sourceRef).sort()))
+        throw new AccessError(400, "Individual response rows must match the Sunday group source references");
     }
   }
 
@@ -550,57 +647,148 @@ export async function importScorecardHistory(p: Principal, raw: unknown) {
       });
       const answerError = validateImportedAnswers(definition, normalizedAnswers, batch.responseCount);
       if (answerError) throw new AccessError(400, answerError);
+      if (input.responses !== undefined) {
+        const detailAnswers = (detailsByGroup.get(`${batch.serviceDate}:${batch.audienceGroup}`) ?? [])
+          .flatMap((detail) => detail.answers);
+        for (const answer of detailAnswers) {
+          const question = questionMap.get(answer.questionId);
+          if (!question || question.responseType === "text")
+            throw new AccessError(400, `Question “${answer.questionId}” is not a numeric scorecard field`);
+        }
+        if (JSON.stringify(responseAnswerSignature(detailsByGroup.get(`${batch.serviceDate}:${batch.audienceGroup}`) ?? [])) !==
+          JSON.stringify(historyAnswerSignature(batch.answers)))
+          throw new AccessError(400, "Individual response ratings must match the aggregate rating distributions");
+      }
     }
 
-    const duplicate = await c.query(
-      "SELECT 1 FROM scorecard_history WHERE template_version_id=$1 AND source_hash=$2 LIMIT 1",
+    const existingHistory = await c.query<{
+      id: string;
+      serviceDate: string;
+      audienceGroup: HistoryInput["batches"][number]["audienceGroup"];
+      responseCount: number;
+      answers: Array<{ questionId: string; distribution: Array<{ value: number; count: number }> }>;
+      sourceRefs: string[];
+    }>(
+      `SELECT id,service_date::text AS "serviceDate",audience_group AS "audienceGroup",
+        response_count AS "responseCount",answers,source_refs AS "sourceRefs"
+       FROM scorecard_history WHERE template_version_id=$1 AND source_hash=$2`,
       [input.templateVersionId, input.sourceHash],
     );
-    if (duplicate.rowCount)
-      throw new AccessError(409, "This workbook was already imported for this scorecard version");
 
-    const insertedIds: string[] = [];
-    try {
+    const historyByGroup = new Map<string, string>();
+    let importedGroups = 0;
+    if (existingHistory.rowCount) {
+      if (input.responses === undefined || !input.responses.length)
+        throw new AccessError(409, "This workbook was already imported for this scorecard version");
+      if (existingHistory.rows.length !== input.batches.length)
+        throw new AccessError(409, "The existing workbook groups do not match the response details");
       for (const batch of input.batches) {
-        const result = await c.query<{ id: string }>(
-          `INSERT INTO scorecard_history
-            (template_version_id,service_date,audience_group,response_count,answers,
-             source_name,source_hash,source_refs,submitted_by)
-           VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9)
-           RETURNING id`,
-          [
-            input.templateVersionId,
-            batch.serviceDate,
-            batch.audienceGroup,
-            batch.responseCount,
-            JSON.stringify(batch.answers),
-            cleanName,
-            input.sourceHash,
-            batch.sourceRows,
-            p.userId,
-          ],
+        const existing = existingHistory.rows.find(
+          (row) => row.serviceDate === batch.serviceDate && row.audienceGroup === batch.audienceGroup,
         );
-        insertedIds.push(result.rows[0]!.id);
+        if (!existing ||
+          existing.responseCount !== batch.responseCount ||
+          JSON.stringify([...existing.sourceRefs].sort()) !== JSON.stringify([...batch.sourceRows].sort()) ||
+          JSON.stringify(historyAnswerSignature(existing.answers)) !== JSON.stringify(historyAnswerSignature(batch.answers)))
+          throw new AccessError(409, "The existing aggregate history does not match these response details");
+        historyByGroup.set(`${batch.serviceDate}:${batch.audienceGroup}`, existing.id);
       }
-    } catch (error) {
-      if (isUniqueViolation(error))
-        throw new AccessError(409, "This Sunday audience group already has history in this version");
-      throw error;
+    } else {
+      try {
+        for (const batch of input.batches) {
+          const normalizedAnswers: ImportedAnswer[] = batch.answers.map((answer) => ({
+            questionId: answer.questionId,
+            distribution: answer.distribution.map((item) => ({
+              ...item,
+              sourceRef: batch.sourceRows[0]!,
+            })),
+          }));
+          const result = await c.query<{ id: string }>(
+            `INSERT INTO scorecard_history
+              (template_version_id,service_date,audience_group,response_count,answers,
+               source_name,source_hash,source_refs,submitted_by)
+             VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9)
+             RETURNING id`,
+            [
+              input.templateVersionId,
+              batch.serviceDate,
+              batch.audienceGroup,
+              batch.responseCount,
+              JSON.stringify(normalizedAnswers),
+              cleanName,
+              input.sourceHash,
+              batch.sourceRows,
+              p.userId,
+            ],
+          );
+          historyByGroup.set(`${batch.serviceDate}:${batch.audienceGroup}`, result.rows[0]!.id);
+          importedGroups += 1;
+        }
+      } catch (error) {
+        if (isUniqueViolation(error))
+          throw new AccessError(409, "This Sunday audience group already has history in this version");
+        throw error;
+      }
     }
 
-    await recordAudit(
-      p.userId!,
-      "scorecard.history.imported",
-      "scorecard_history",
-      insertedIds[0] ?? null,
-      "success",
-      c,
-    );
+    let importedResponseDetails = 0;
+    if (responseDetails.length) {
+      const parentIds = [...historyByGroup.values()];
+      const existingDetails = await c.query<{ count: string }>(
+        "SELECT count(*)::text AS count FROM scorecard_history_responses WHERE history_id=ANY($1::uuid[])",
+        [parentIds],
+      );
+      if (Number(existingDetails.rows[0]?.count ?? 0) > 0)
+        throw new AccessError(409, "Individual responses were already imported for this workbook");
+      try {
+        for (const detail of responseDetails) {
+          const historyId = historyByGroup.get(`${detail.serviceDate}:${detail.audienceGroup}`);
+          if (!historyId) throw new AccessError(409, "A response detail has no matching Sunday history group");
+          await c.query(
+            `INSERT INTO scorecard_history_responses
+              (history_id,source_ref,submitted_at_local,answers,comment)
+             VALUES($1,$2,$3,$4::jsonb,$5)`,
+            [
+              historyId,
+              detail.sourceRef,
+              detail.submittedAtLocal,
+              JSON.stringify(detail.answers),
+              detail.comment,
+            ],
+          );
+          importedResponseDetails += 1;
+        }
+      } catch (error) {
+        if (isUniqueViolation(error))
+          throw new AccessError(409, "A source row already exists in the individual response history");
+        throw error;
+      }
+    }
+
+    if (importedGroups)
+      await recordAudit(
+        p.userId!,
+        "scorecard.history.imported",
+        "scorecard_history",
+        historyByGroup.values().next().value ?? null,
+        "success",
+        c,
+      );
+    if (importedResponseDetails)
+      await recordAudit(
+        p.userId!,
+        "scorecard.history.response_details_imported",
+        "scorecard_history",
+        historyByGroup.values().next().value ?? null,
+        "success",
+        c,
+      );
     return ImportScorecardHistoryResponse.parse({
       templateVersionId: input.templateVersionId,
       sourceHash: input.sourceHash,
-      importedGroups: insertedIds.length,
-      totalResponses: input.batches.reduce((sum, batch) => sum + batch.responseCount, 0),
+      importedGroups,
+      totalResponses,
+      importedResponseDetails,
     });
   });
 }
@@ -684,6 +872,46 @@ export async function adminScorecardWorkspace(p: Principal) {
       asOf: new Date().toISOString(),
     };
     return GetAdminScorecardsResponse.parse(jsonValue(result));
+  });
+}
+
+export async function readScorecardHistoryDetails(
+  p: Principal,
+  ministry: string,
+  serviceDate: string,
+): Promise<ApiHistoryDetails> {
+  if (ministry !== "service-programming")
+    throw new AccessError(404, "Historical scorecard details not found");
+  if (!validCalendarDate(serviceDate) || new Date(`${serviceDate}T00:00:00Z`).getUTCDay() !== 0)
+    throw new AccessError(400, "Choose a valid Sunday service date");
+  return attendanceTransaction(p, true, false, async (c) => {
+    await c.query("SELECT set_config('np.role','admin',true)");
+    const result = await c.query<HistoryResponseRow>(
+      `SELECT r.id,h.service_date::text AS "serviceDate",h.template_version_id AS "templateVersionId",
+        t.name AS "templateName",v.version,h.audience_group AS "audienceGroup",
+        r.source_ref AS "sourceRef",r.submitted_at_local AS "submittedAtLocal",
+        r.answers,r.comment
+       FROM scorecard_history_responses r
+       JOIN scorecard_history h ON h.id=r.history_id
+       JOIN scorecard_template_versions v ON v.id=h.template_version_id
+       JOIN scorecard_templates t ON t.id=v.template_id
+       JOIN ministries m ON m.id=t.ministry_id
+       WHERE m.code=$1 AND h.service_date=$2
+         AND t.archived_at IS NULL AND v.status='published'
+         AND v.effective_from <= h.service_date
+       ORDER BY h.template_version_id,h.audience_group,r.submitted_at_local,r.source_ref
+       LIMIT 20001`,
+      [ministry, serviceDate],
+    );
+    if (result.rows.length > 20000)
+      throw new AccessError(409, "Narrow the date range before viewing individual survey responses");
+    return GetAdminScorecardHistoryDetailsResponse.parse(jsonValue({
+      serviceDate,
+      responses: result.rows.map((row) => ({
+        ...row,
+        audienceLabel: audienceGroupLabels[row.audienceGroup],
+      })),
+    }));
   });
 }
 

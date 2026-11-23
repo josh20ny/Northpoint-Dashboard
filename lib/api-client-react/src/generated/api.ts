@@ -26,6 +26,7 @@ import type {
 
 import type {
   AccessUserUpdate,
+  AdminScorecardHistoryDetailsResult,
   AdminWorkspace,
   AttendanceDefinition,
   AttendanceDefinitionInput,
@@ -5084,6 +5085,109 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getImportScorecardHistoryMutationOptions(options), queryClient);
     }
+
+export const getGetAdminScorecardHistoryDetailsUrl = (ministry: string,
+    serviceDate: string,) => {
+
+
+
+
+  return `/api/v1/admin/scorecard-history-details/${ministry}/${serviceDate}`
+}
+
+export const getAdminScorecardHistoryDetails = async (ministry: string,
+    serviceDate: string, options?: Parameters<typeof customFetch>[1]): Promise<AdminScorecardHistoryDetailsResult> => {
+
+  return customFetch<AdminScorecardHistoryDetailsResult>(getGetAdminScorecardHistoryDetailsUrl(ministry,serviceDate),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminScorecardHistoryDetailsQueryKey = (ministry: string,
+    serviceDate: string,) => {
+    return [
+    `/api/v1/admin/scorecard-history-details/${ministry}/${serviceDate}`
+    ] as const;
+    }
+
+
+export const getGetAdminScorecardHistoryDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError = ErrorType<void>>(ministry: string,
+    serviceDate: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminScorecardHistoryDetailsQueryKey(ministry,serviceDate);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>> = ({ signal }) => getAdminScorecardHistoryDetails(ministry,serviceDate, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ministry !== null && ministry !== undefined && serviceDate !== null && serviceDate !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminScorecardHistoryDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>>
+export type GetAdminScorecardHistoryDetailsQueryError = ErrorType<void>
+
+
+export function useGetAdminScorecardHistoryDetails<TData = Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError = ErrorType<void>>(
+ ministry: string,
+    serviceDate: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminScorecardHistoryDetails<TData = Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError = ErrorType<void>>(
+ ministry: string,
+    serviceDate: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminScorecardHistoryDetails<TData = Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError = ErrorType<void>>(
+ ministry: string,
+    serviceDate: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAdminScorecardHistoryDetails<TData = Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError = ErrorType<void>>(
+ ministry: string,
+    serviceDate: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminScorecardHistoryDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminScorecardHistoryDetailsQueryOptions(ministry,serviceDate,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetAdminWorkspaceUrl = (params?: GetAdminWorkspaceParams,) => {
   const normalizedParams = new URLSearchParams();

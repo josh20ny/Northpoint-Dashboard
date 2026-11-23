@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check, FileSpreadsheet, Upload } from "lucide-react";
 import {
   useImportScorecardHistory,
@@ -21,6 +22,7 @@ export function ScorecardWeeklyImport({
   templates: ScorecardTemplate[];
   onImported: () => void;
 }) {
+  const queryClient = useQueryClient();
   const { csrfToken } = useAuth();
   const importHistory = useImportScorecardHistory(csrfRequest(csrfToken));
   const [versionId, setVersionId] = useState("");
@@ -74,13 +76,22 @@ export function ScorecardWeeklyImport({
       sourceName: prepared.sourceName,
       sourceHash: prepared.sourceHash,
       batches: prepared.batches,
+      responses: prepared.responses,
     };
     importHistory.mutate(
       { data: input },
       {
         onSuccess: (result) => {
-          setNotice(`Imported ${result.totalResponses} responses across ${result.importedGroups} Sunday audience groups.`);
+          const groups = result.importedGroups
+            ? `Imported ${result.importedGroups} Sunday audience groups`
+            : "Weekly aggregates were already present";
+          setNotice(`${groups}; added ${result.importedResponseDetails} Admin-only response details.`);
           setPrepared(null);
+          void queryClient.invalidateQueries({
+            predicate: (query) =>
+              typeof query.queryKey[0] === "string" &&
+              query.queryKey[0].startsWith("/api/v1/admin/scorecard-history-details/"),
+          });
           onImported();
         },
         onError: () => setError("The workbook was not imported. Check the version, source, and prior-import status."),
@@ -103,7 +114,7 @@ export function ScorecardWeeklyImport({
         </div>
       </div>
       <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
-        Monday and Tuesday submissions map to the prior Sunday. Audience groups remain separate, comments are never uploaded, and the original workbook is not stored.
+        Monday and Tuesday submissions map to the prior Sunday. The original workbook is not stored. Individual ratings, timestamps, and comments are available to Admins only.
       </p>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -148,6 +159,9 @@ export function ScorecardWeeklyImport({
           <p className="mt-2 text-xs text-muted-foreground">
             {prepared.responseCount} dated responses · {prepared.batches.length} Sunday/audience groups · {prepared.excludedRows} incomplete rows excluded
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {prepared.responses.length} individual responses · {prepared.responses.filter((response) => response.comment !== null).length} with comments
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {Object.entries(audienceTotals ?? {}).map(([group, count]) => (
               <span key={group} className="rounded-md border border-border bg-background px-2 py-1 text-[10px]">
@@ -157,7 +171,7 @@ export function ScorecardWeeklyImport({
           </div>
           <p className="mt-3 break-all font-mono text-[10px] text-muted-foreground">SHA-256 · {prepared.sourceHash}</p>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            Only date, audience, numeric ratings, and source row references are imported. Free-text comments are excluded.
+            Only timestamp, service choice, numeric ratings, comments, and source row references are imported. Comments and response-level details are Admin-only.
           </p>
         </div>
       )}
@@ -171,9 +185,9 @@ export function ScorecardWeeklyImport({
           onClick={submitImport}
           data-testid="button-import-weekly-scorecard-history"
         >
-          <Upload size={14} />{importHistory.isPending ? "Importing…" : "Import reviewed history"}
+          <Upload size={14} />{importHistory.isPending ? "Importing…" : "Import reviewed history and details"}
         </button>
-        <span className="text-[11px] text-muted-foreground">A workbook can be imported only once per version.</span>
+        <span className="text-[11px] text-muted-foreground">If its aggregates already exist, this adds the missing response details without duplicating them.</span>
       </div>
     </section>
   );

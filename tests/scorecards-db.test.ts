@@ -45,6 +45,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       await client.query(`CREATE ROLE "${rlsTestRole}" NOLOGIN NOSUPERUSER NOBYPASSRLS`);
       await client.query(`GRANT SELECT ON scorecard_responses TO "${rlsTestRole}"`);
       await client.query(`GRANT SELECT ON scorecard_history TO "${rlsTestRole}"`);
+      await client.query(`GRANT SELECT ON scorecard_history_responses TO "${rlsTestRole}"`);
       vi.spyOn(db.pool, "connect").mockImplementation(
         async () =>
           ({
@@ -107,6 +108,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       if (client) {
         await client.query(`REVOKE SELECT ON scorecard_responses FROM "${rlsTestRole}"`);
         await client.query(`REVOKE SELECT ON scorecard_history FROM "${rlsTestRole}"`);
+        await client.query(`REVOKE SELECT ON scorecard_history_responses FROM "${rlsTestRole}"`);
         await client.query(`DROP ROLE "${rlsTestRole}"`);
       }
       client?.release();
@@ -374,7 +376,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
         ],
       };
       const imported = await repo.importScorecardHistory(admin, historyImport);
-      expect(imported).toMatchObject({ importedGroups: 2, totalResponses: 3 });
+      expect(imported).toMatchObject({ importedGroups: 2, totalResponses: 3, importedResponseDetails: 0 });
 
       const workspace = await repo.readScorecards(staff, "service-programming");
       expect(workspace.occurrences).toHaveLength(0);
@@ -395,8 +397,57 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
           }),
         ]),
       );
+      expect(JSON.stringify(workspace.historical)).not.toMatch(/comment|sourceRef|submittedAtLocal/);
+
+      const responseImport = {
+        ...historyImport,
+        responses: [
+          {
+            serviceDate: "2026-11-15",
+            audienceGroup: "online",
+            sourceRef: "row:2",
+            submittedAtLocal: "2026-11-16T12:00:00",
+            answers: [{ questionId: "welcome", value: 3.3 }],
+            comment: "Clear experience",
+          },
+          {
+            serviceDate: "2026-11-15",
+            audienceGroup: "second_service",
+            sourceRef: "row:3",
+            submittedAtLocal: "2026-11-17T12:00:00",
+            answers: [{ questionId: "welcome", value: 2 }],
+            comment: null,
+          },
+          {
+            serviceDate: "2026-11-15",
+            audienceGroup: "second_service",
+            sourceRef: "row:4",
+            submittedAtLocal: "2026-11-15T12:00:00",
+            answers: [{ questionId: "welcome", value: 3.5 }],
+            comment: "Good music",
+          },
+        ],
+      };
+      const enriched = await repo.importScorecardHistory(admin, responseImport);
+      expect(enriched).toMatchObject({ importedGroups: 0, totalResponses: 3, importedResponseDetails: 3 });
+      const details = await repo.readScorecardHistoryDetails(admin, "service-programming", "2026-11-15");
+      expect(details.responses).toHaveLength(3);
+      expect(details.responses).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            audienceLabel: "Online",
+            submittedAtLocal: "2026-11-16T12:00:00",
+            comment: "Clear experience",
+          }),
+          expect.objectContaining({
+            audienceLabel: "2nd Service · In Person",
+            submittedAtLocal: "2026-11-17T12:00:00",
+            comment: null,
+          }),
+        ]),
+      );
       await expect(
-        repo.importScorecardHistory(admin, historyImport),
+        repo.importScorecardHistory(admin, responseImport),
       ).rejects.toMatchObject({ status: 409 });
 
       await client.query(
@@ -406,6 +457,8 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "1")(
       await client.query(`SET LOCAL ROLE "${rlsTestRole}"`);
       const protectedRows = await client.query("SELECT id FROM scorecard_history");
       expect(protectedRows.rows).toHaveLength(0);
+      const protectedDetails = await client.query("SELECT id FROM scorecard_history_responses");
+      expect(protectedDetails.rows).toHaveLength(0);
       await client.query("RESET ROLE");
       await client.query("SELECT set_config('np.role','admin',true)");
 

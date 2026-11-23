@@ -13,6 +13,7 @@ const repo = vi.hoisted(() => ({
   importScorecardHistory: vi.fn(),
   importScorecardSheet: vi.fn(),
   publishScorecardVersion: vi.fn(),
+  readScorecardHistoryDetails: vi.fn(),
   readScorecards: vi.fn(),
   updateScorecardVersion: vi.fn(),
 }));
@@ -94,6 +95,11 @@ beforeEach(() => {
     sourceHash: "a".repeat(64),
     importedGroups: 1,
     totalResponses: 1,
+    importedResponseDetails: 0,
+  });
+  repo.readScorecardHistoryDetails.mockResolvedValue({
+    serviceDate: "2026-11-15",
+    responses: [],
   });
 });
 
@@ -188,6 +194,21 @@ describe("scorecard route authorization and validation", () => {
       if (oldOrigin === undefined) delete process.env.AUTH_ORIGIN;
       else process.env.AUTH_ORIGIN = oldOrigin;
     }
+  });
+
+  it("limits individual historical response details to Admins", async () => {
+    expect(
+      (await request(app("staff")).get("/v1/admin/scorecard-history-details/service-programming/2026-11-15")).status,
+    ).toBe(403);
+    const response = await request(app("admin"))
+      .get("/v1/admin/scorecard-history-details/service-programming/2026-11-15");
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ serviceDate: "2026-11-15", responses: [] });
+    expect(repo.readScorecardHistoryDetails).toHaveBeenCalledWith(
+      expect.objectContaining({ role: "admin" }),
+      "service-programming",
+      "2026-11-15",
+    );
   });
 
   it("preserves the ministry not-found response for unsupported scorecard paths", async () => {

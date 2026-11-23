@@ -206,6 +206,42 @@ export const scorecardHistoryTable = pgTable(
   ],
 ).enableRLS();
 
+export const scorecardHistoryResponsesTable = pgTable(
+  "scorecard_history_responses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    historyId: uuid("history_id")
+      .notNull()
+      .references(() => scorecardHistoryTable.id, { onDelete: "cascade" }),
+    sourceRef: text("source_ref").notNull(),
+    submittedAtLocal: text("submitted_at_local").notNull(),
+    answers: jsonb("answers").notNull(),
+    comment: text("comment"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    pgPolicy("scorecard_history_responses_admin_access", {
+      for: "all",
+      using: sql`current_setting('np.role',true)='admin'`,
+      withCheck: sql`current_setting('np.role',true)='admin'`,
+    }),
+    uniqueIndex("scorecard_history_responses_source_unique").on(t.historyId, t.sourceRef),
+    check("scorecard_history_responses_source_ref", sql`${t.sourceRef} ~ '^row:[1-9][0-9]{0,5}$'`),
+    check(
+      "scorecard_history_responses_timestamp_local",
+      sql`${t.submittedAtLocal} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$'`,
+    ),
+    check(
+      "scorecard_history_responses_answers_array",
+      sql`jsonb_typeof(${t.answers})='array'`,
+    ),
+    check(
+      "scorecard_history_responses_comment_length",
+      sql`${t.comment} IS NULL OR length(${t.comment}) <= 2000`,
+    ),
+  ],
+).enableRLS();
+
 export const insertScorecardTemplateSchema = createInsertSchema(scorecardTemplatesTable).omit({
   id: true,
   createdAt: true,

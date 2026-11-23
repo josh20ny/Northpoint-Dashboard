@@ -10,8 +10,10 @@ export interface ScorecardHistoryImportResult {
   templateVersionId: string;
   /** @pattern ^[a-f0-9]{64}$ */
   sourceHash: string;
-  /** @minimum 1 */
+  /** @minimum 0 */
   importedGroups: number;
   /** @minimum 1 */
   totalResponses: number;
+  /** @minimum 0 */
+  importedResponseDetails: number;
 }

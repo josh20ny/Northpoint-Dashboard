@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ScorecardHistoryBatch } from './scorecardHistoryBatch';
+import type { ScorecardHistoryResponseDetailInput } from './scorecardHistoryResponseDetailInput';
 
 export interface ScorecardHistoryImportInput {
   templateVersionId: string;
@@ -21,4 +22,6 @@ export interface ScorecardHistoryImportInput {
      * @maxItems 500
      */
   batches: ScorecardHistoryBatch[];
+  /** @maxItems 100000 */
+  responses?: ScorecardHistoryResponseDetailInput[];
 }

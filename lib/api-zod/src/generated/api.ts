@@ -2368,6 +2368,18 @@ export const importScorecardHistoryBodyBatchesItemAnswersMax = 100;
 
 export const importScorecardHistoryBodyBatchesMax = 500;
 
+export const importScorecardHistoryBodyResponsesItemServiceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const importScorecardHistoryBodyResponsesItemSourceRefRegExp = new RegExp('^row:[1-9][0-9]{0,5}$');
+export const importScorecardHistoryBodyResponsesItemSubmittedAtLocalRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$');
+export const importScorecardHistoryBodyResponsesItemAnswersItemQuestionIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const importScorecardHistoryBodyResponsesItemAnswersItemValueMax = 4;
+
+export const importScorecardHistoryBodyResponsesItemAnswersMax = 100;
+
+export const importScorecardHistoryBodyResponsesItemCommentMax = 2000;
+
+export const importScorecardHistoryBodyResponsesMax = 100000;
+
 
 
 export const ImportScorecardHistoryBody = zod.object({
@@ -2386,19 +2398,75 @@ export const ImportScorecardHistoryBody = zod.object({
   "count": zod.number().int().min(1).max(importScorecardHistoryBodyBatchesItemAnswersItemDistributionItemCountMax)
 })).min(1).max(importScorecardHistoryBodyBatchesItemAnswersItemDistributionMax)
 })).min(importScorecardHistoryBodyBatchesItemAnswersMin).max(importScorecardHistoryBodyBatchesItemAnswersMax)
-})).min(1).max(importScorecardHistoryBodyBatchesMax)
+})).min(1).max(importScorecardHistoryBodyBatchesMax),
+  "responses": zod.array(zod.object({
+  "serviceDate": zod.string().regex(importScorecardHistoryBodyResponsesItemServiceDateRegExp),
+  "audienceGroup": zod.enum(['online', 'first_service', 'second_service', 'guest_services_or_production_volunteer']),
+  "sourceRef": zod.string().regex(importScorecardHistoryBodyResponsesItemSourceRefRegExp),
+  "submittedAtLocal": zod.string().regex(importScorecardHistoryBodyResponsesItemSubmittedAtLocalRegExp),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string().regex(importScorecardHistoryBodyResponsesItemAnswersItemQuestionIdRegExp),
+  "value": zod.number().min(1).max(importScorecardHistoryBodyResponsesItemAnswersItemValueMax)
+})).max(importScorecardHistoryBodyResponsesItemAnswersMax),
+  "comment": zod.string().max(importScorecardHistoryBodyResponsesItemCommentMax).nullable()
+})).max(importScorecardHistoryBodyResponsesMax).optional()
 })
 
 export const importScorecardHistoryResponseSourceHashRegExp = new RegExp('^[a-f0-9]{64}$');
+export const importScorecardHistoryResponseImportedGroupsMin = 0;
 
+
+export const importScorecardHistoryResponseImportedResponseDetailsMin = 0;
 
 
 
 export const ImportScorecardHistoryResponse = zod.object({
   "templateVersionId": zod.string().uuid(),
   "sourceHash": zod.string().regex(importScorecardHistoryResponseSourceHashRegExp),
-  "importedGroups": zod.number().int().min(1),
-  "totalResponses": zod.number().int().min(1)
+  "importedGroups": zod.number().int().min(importScorecardHistoryResponseImportedGroupsMin),
+  "totalResponses": zod.number().int().min(1),
+  "importedResponseDetails": zod.number().int().min(importScorecardHistoryResponseImportedResponseDetailsMin)
+})
+
+
+export const getAdminScorecardHistoryDetailsPathMinistryMax = 64;
+
+export const getAdminScorecardHistoryDetailsPathServiceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+
+export const GetAdminScorecardHistoryDetailsParams = zod.object({
+  "ministry": zod.coerce.string().min(1).max(getAdminScorecardHistoryDetailsPathMinistryMax),
+  "serviceDate": zod.coerce.string().regex(getAdminScorecardHistoryDetailsPathServiceDateRegExp)
+})
+
+export const getAdminScorecardHistoryDetailsResponseServiceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getAdminScorecardHistoryDetailsResponseResponsesItemServiceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+export const getAdminScorecardHistoryDetailsResponseResponsesItemSourceRefRegExp = new RegExp('^row:[1-9][0-9]{0,5}$');
+export const getAdminScorecardHistoryDetailsResponseResponsesItemSubmittedAtLocalRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$');
+export const getAdminScorecardHistoryDetailsResponseResponsesItemAnswersItemQuestionIdRegExp = new RegExp('^[a-z][a-z0-9_]{0,47}$');
+export const getAdminScorecardHistoryDetailsResponseResponsesItemAnswersItemValueMax = 4;
+
+
+
+export const GetAdminScorecardHistoryDetailsResponse = zod.object({
+  "serviceDate": zod.string().regex(getAdminScorecardHistoryDetailsResponseServiceDateRegExp),
+  "responses": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "serviceDate": zod.string().regex(getAdminScorecardHistoryDetailsResponseResponsesItemServiceDateRegExp),
+  "templateVersionId": zod.string().uuid(),
+  "templateName": zod.string(),
+  "version": zod.number().int().min(1),
+  "audienceGroup": zod.enum(['online', 'first_service', 'second_service', 'guest_services_or_production_volunteer']),
+  "audienceLabel": zod.string(),
+  "sourceRef": zod.string().regex(getAdminScorecardHistoryDetailsResponseResponsesItemSourceRefRegExp),
+  "submittedAtLocal": zod.string().regex(getAdminScorecardHistoryDetailsResponseResponsesItemSubmittedAtLocalRegExp),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string().regex(getAdminScorecardHistoryDetailsResponseResponsesItemAnswersItemQuestionIdRegExp),
+  "value": zod.number().min(1).max(getAdminScorecardHistoryDetailsResponseResponsesItemAnswersItemValueMax)
+})),
+  "comment": zod.string().nullable()
+}))
 })
 
 

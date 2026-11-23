@@ -24,10 +24,15 @@ Every version explicitly accepts one evidence mode:
   evaluation workbook into a separate, protected history table. Sunday
   submissions stay on that Sunday; Monday and Tuesday submissions map to the
   preceding Sunday. Online, first-service, second-service and volunteer
-  audiences remain distinct. The import stores only response counts, numeric
-  distributions, workbook digest and source-row references; free-text comments
-  are not read or stored. These records are not linked to invented service
-  occurrences or Planning Center plans.
+  audiences remain distinct. The import stores group counts and numeric
+  distributions plus individual timestamps, service choices, ratings, comments
+  and source-row references. The original workbook is not stored, and no
+  respondent identity is inferred. Individual response details and comments
+  have a separate Admin-only API and row-level security policy; the general
+  scorecard summary remains aggregate-only. An already imported aggregate
+  workbook can be uploaded again once to add its individual details without
+  duplicating its Sunday groups. These records are not linked to invented
+  service occurrences or Planning Center plans.
 
 The evidence mode is fixed within each version. Manual observations and imported
 survey distributions must use separate versions, so unlike populations are not
@@ -52,9 +57,10 @@ unreported in historical views, not zero. Ratings retain fractional values.
 
 The approved weekly mapping groups each response by the most recent Sunday and
 its audience label. Rows without a valid date or recognized audience are
-excluded. Source comments are never imported. Historical workbook evidence is
-kept separate from the manual-entry version, with no automatic overall score or
-weights inferred from descriptive labels.
+excluded. Blank ratings stay blank and are excluded from their section average;
+fractional ratings are retained. Comments are preserved for Admin review only.
+Historical workbook evidence is kept separate from the manual-entry version,
+with no automatic overall score or weights inferred from descriptive labels.
 
 ## Scope and remaining gates
 

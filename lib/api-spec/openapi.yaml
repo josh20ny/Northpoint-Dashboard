@@ -736,6 +736,28 @@ paths:
         "403": { description: Admin and CSRF required }
         "404": { description: Published scorecard version not found }
         "409": { description: Duplicate source or incompatible effective version }
+  /v1/admin/scorecard-history-details/{ministry}/{serviceDate}:
+    get:
+      operationId: getAdminScorecardHistoryDetails
+      parameters:
+        - in: path
+          name: ministry
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 64 }
+        - in: path
+          name: serviceDate
+          required: true
+          schema: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+      responses:
+        "200":
+          description: Admin-only individual historical responses and comments for one Sunday
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminScorecardHistoryDetailsResult" }
+        "400": { description: Invalid ministry or Sunday date }
+        "401": { description: Sign-in required }
+        "403": { description: Admin required }
+        "404": { description: Ministry not found }
   /v1/admin/workspace:
     get:
       operationId: getAdminWorkspace
@@ -1155,6 +1177,27 @@ components:
           minItems: 1
           maxItems: 20
           items: { $ref: "#/components/schemas/ScorecardHistoryDistribution" }
+    ScorecardHistoryResponseAnswer:
+      type: object
+      additionalProperties: false
+      required: [questionId, value]
+      properties:
+        questionId: { type: string, pattern: "^[a-z][a-z0-9_]{0,47}$" }
+        value: { type: number, minimum: 1, maximum: 4 }
+    ScorecardHistoryResponseDetailInput:
+      type: object
+      additionalProperties: false
+      required: [serviceDate, audienceGroup, sourceRef, submittedAtLocal, answers, comment]
+      properties:
+        serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        audienceGroup: { $ref: "#/components/schemas/ScorecardAudienceGroup" }
+        sourceRef: { type: string, pattern: "^row:[1-9][0-9]{0,5}$" }
+        submittedAtLocal: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$" }
+        answers:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/ScorecardHistoryResponseAnswer" }
+        comment: { type: ["string", "null"], maxLength: 2000 }
     ScorecardHistoryBatch:
       type: object
       additionalProperties: false
@@ -1186,14 +1229,46 @@ components:
           minItems: 1
           maxItems: 500
           items: { $ref: "#/components/schemas/ScorecardHistoryBatch" }
+        responses:
+          type: array
+          maxItems: 100000
+          items: { $ref: "#/components/schemas/ScorecardHistoryResponseDetailInput" }
     ScorecardHistoryImportResult:
       type: object
-      required: [templateVersionId, sourceHash, importedGroups, totalResponses]
+      required: [templateVersionId, sourceHash, importedGroups, totalResponses, importedResponseDetails]
       properties:
         templateVersionId: { type: string, format: uuid }
         sourceHash: { type: string, pattern: "^[a-f0-9]{64}$" }
-        importedGroups: { type: integer, minimum: 1 }
+        importedGroups: { type: integer, minimum: 0 }
         totalResponses: { type: integer, minimum: 1 }
+        importedResponseDetails: { type: integer, minimum: 0 }
+    ScorecardHistoryResponseDetail:
+      type: object
+      additionalProperties: false
+      required: [id, serviceDate, templateVersionId, templateName, version, audienceGroup, audienceLabel, sourceRef, submittedAtLocal, answers, comment]
+      properties:
+        id: { type: string, format: uuid }
+        serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        templateVersionId: { type: string, format: uuid }
+        templateName: { type: string }
+        version: { type: integer, minimum: 1 }
+        audienceGroup: { $ref: "#/components/schemas/ScorecardAudienceGroup" }
+        audienceLabel: { type: string }
+        sourceRef: { type: string, pattern: "^row:[1-9][0-9]{0,5}$" }
+        submittedAtLocal: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$" }
+        answers:
+          type: array
+          items: { $ref: "#/components/schemas/ScorecardHistoryResponseAnswer" }
+        comment: { type: ["string", "null"] }
+    AdminScorecardHistoryDetailsResult:
+      type: object
+      additionalProperties: false
+      required: [serviceDate, responses]
+      properties:
+        serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        responses:
+          type: array
+          items: { $ref: "#/components/schemas/ScorecardHistoryResponseDetail" }
     ScorecardHistoricalResult:
       type: object
       required: [id, templateId, templateName, versionId, version, effectiveFrom, serviceDate, audienceGroup, audienceLabel, responseCount, questions]
