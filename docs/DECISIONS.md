@@ -58,6 +58,15 @@ Phase 5B classified publication coverage at read time, extended the missing PCO 
 
 The owner approved closing Phase 5B for development. Phase 6 may proceed. This approval accepts the implemented development scope and the documented source-quality limitations; it does not approve production deployment, production writes, unattended scheduling or production privacy/retention rules. See the [closeout evidence](PHASE_5B.md#acceptance-walkthrough).
 
+### Phase 6 development closeout — 2026-11-22
+
+**APPROVED by the product owner.** Close the implemented configurable scorecard
+scope for development after reviewing the signed-in SPD scorecard and successful
+weekly-history import. The development database contains 298 individual response
+details across 144 Sunday/audience groups. This does not approve production
+deployment or writes, unattended processing, or production privacy and retention
+policy. See the [Phase 6 closeout](PHASE_6.md).
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without

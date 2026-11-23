@@ -1,10 +1,12 @@
 # Documentation Index
 
-**Phase 5B closeout and next phase**
+**Phase 6 closeout and next phase**
 
+- [Phase 6 scorecard closeout](PHASE_6.md) — owner-approved development closeout and separate production gates.
+- [Phase 6 scorecard workflow](SCORECARDS.md) — templates, manual observations, imports, and SPD history rules.
 - [Phase 5B brief and closeout](PHASE_5B.md) — approved feedback, PCO-first policy, development signoff and known verification limits.
 - [Phase 5B code audit](PHASE_5B_AUDIT.md) — original findings, implementation results and verification.
-- [Roadmap](ROADMAP.md) — Phase 6 is next; production remains a separate gate.
+- [Roadmap](ROADMAP.md) — Phase 6 is closed for development; Phase 7 is next.
 - [Historical coding-agent kickoff](AGENT_TASK_PROMPTS.md#phase-5b).
 
 - `docs/PHASE_4_RECONCILIATION.md` — completed adult-attendance development reconciliation and limits.

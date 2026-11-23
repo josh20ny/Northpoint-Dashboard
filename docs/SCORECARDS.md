@@ -1,6 +1,12 @@
 # Ministry Scorecards
 
-## Phase 6 development workflow
+## Phase 6 development closeout
+
+The scorecard development scope was closed with owner approval on November 22,
+2026. See the [Phase 6 closeout record](PHASE_6.md). This approval is for
+development only and is not a production release or production-data approval.
+
+### Delivered workflow
 
 The scorecard workflow is available on the ministry pages for Service Programming,
 Waumba Land, UpStreet, Transit and InsideOut. Admins create a template and its
@@ -62,7 +68,7 @@ fractional ratings are retained. Comments are preserved for Admin review only.
 Historical workbook evidence is kept separate from the manual-entry version,
 with no automatic overall score or weights inferred from descriptive labels.
 
-## Scope and remaining gates
+### Scope boundaries and later gates
 
 Phase 6 does not add health thresholds, registry rules, attendance correlation,
 cross-version blending or automatic scoring from descriptive labels; those
@@ -70,6 +76,6 @@ require separate approved definitions. The Admin screen includes the template
 catalog, draft and publish controls, CSV and weekly XLSX importers, source
 register and audit history.
 
-The signed-in workflow still needs owner review after the development import.
-This implementation and database update are for development only, not
-production approval.
+The owner reviewed the signed-in scorecard result after the development import.
+Production deployment, production data changes, and production privacy and
+retention decisions remain separate release gates.

@@ -3,14 +3,15 @@
 ## Current implementation status
 
 Phase 5 closed for development on November 18, and **Phase 5B was closed by the owner for development on November 20, 2026**. PCO-first selection, ministry comparisons and charts, historical views, and the related screen/operations updates are implemented. Stored development PCO aggregates were reconciled and republished where needed without starting a new provider scan. The owner reviewed the dashboard through supplied signed-in screenshots and approved closing the phase. Automated screenshot capture remains unauthenticated; the closeout records that limitation and the exact test evidence. Production release, production writes and unattended scheduling remain separate gates. The paragraphs below record earlier milestone outcomes.
-Phase 6's SPD workflow is implemented in development: the owner-approved 2026
-rubric, separate manual and aggregate versions, Admin XLSX import, Sunday and
-audience grouping, provenance, and protected history. The supplied workbook now
-contributes 298 numeric survey responses across 144 Sunday/audience groups
-(2025-11-02 through 2026-11-15); one incomplete response was excluded. The import
-does not create service occurrences, attendance or plan links. Signed-in owner
-review remains open; this is not a production release or Phase 6 closeout.
-See [scorecards](SCORECARDS.md).
+**Phase 6 is closed for development as of November 22, 2026, with owner
+approval.** Configurable scorecards, manual forms, dated service occurrences,
+and the owner-approved SPD rubric/history workflow are implemented and reviewed
+in development. The supplied workbook contributes 298 individual responses
+across 144 Sunday/audience groups (2025-11-02 through 2026-11-15), with one
+incomplete row excluded. The scorecard shows an existing linked service plan
+when present; it does not create or infer plan links. This is not a production
+release or production-data approval. See the [Phase 6 closeout](PHASE_6.md) and
+[scorecard details](SCORECARDS.md).
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and
 append-only audit history. See `PHASE_1_IMPLEMENTATION.md` for scope, verification
@@ -62,7 +63,7 @@ or full-project historical acceptance.
 | 4 | Adult attendance complete vertical slice and basic home | Met for development: 80 source counts/40 weeks reconciled, plus manual counts and comparisons |
 | 5 | Giving restricted models, groups, serving, child/student modules | Development closeout approved November 18, 2026. See [decisions](DECISIONS.md). |
 | **5B** | PCO-first reporting, usable ministry KPIs, trend charts and simpler administration | **Closed for development November 20, 2026** by owner approval. See [closeout evidence](PHASE_5B.md#acceptance-walkthrough). Production release is not authorized. |
-| 6 | Configurable scorecards, manual forms, service-plan links | SPD rubric and weekly history implemented in development; signed-in review and production release remain |
+| **6** | Configurable scorecards, manual forms, service-plan links | **Closed for development November 22, 2026** by owner approval. See [closeout evidence](PHASE_6.md). Production release and data changes are separate gates. |
 | 7 | Metric registry, thresholds and health cards, ministry pages | Definition changes replay safely |
 | 8 | Four-part engagement and journeys | Denominators/rules approved, cohorts validated |
 | 9 | ClickUp weekly reports and notifications | Preview, approval/dedup, safe delivery |
@@ -77,7 +78,7 @@ or full-project historical acceptance.
 
 The Phase 5 development record documents the expandable provider interface and improvements to per-product PCO processing, including checkpoints where the underlying product supports them. Groups keeps full-history reconciliation. See [Phase 5 status](PHASE5_STATUS.md) for actual implementation and remaining operational gates. Phase 5B keeps the Integrations controls, clarifies sync wording and simplifies the Admin landing page and directory.
 
-**Phase 6 development is ready for signed-in review.** Phase 5B is closed for development; use its [brief and closeout](PHASE_5B.md) and [audit](PHASE_5B_AUDIT.md) as historical implementation evidence and ongoing reporting requirements.
+**Phase 7 is next.** Phase 6 scorecard development is closed; production release remains a separate gate. See the [Phase 6 closeout](PHASE_6.md), [scorecard record](SCORECARDS.md), and Phase 5B [brief and closeout](PHASE_5B.md) and [audit](PHASE_5B_AUDIT.md).
 
 ## Original foundation tasks
 

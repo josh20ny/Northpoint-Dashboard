@@ -1,6 +1,6 @@
 # Northpoint Dashboard 2.0
 
-**Phase 5B closed for development on November 20, 2026.** The owner-approved PCO-first reporting, ministry dashboard revisions and stored-data reconciliation are recorded in the [Phase 5B closeout](docs/PHASE_5B.md). Phase 6 scorecards are the next roadmap phase; production release remains a separate gate.
+**Phase 6 closed for development on November 22, 2026.** The owner-approved scorecard work and SPD history import are recorded in the [Phase 6 closeout](docs/PHASE_6.md). Phase 5B reporting and reconciliation remain documented in its [closeout](docs/PHASE_5B.md). Production release remains a separate gate.
 
 Use the [Phase 5B brief and closeout](docs/PHASE_5B.md) and [code audit](docs/PHASE_5B_AUDIT.md) as the reporting contract and implementation record. Planning Center is primary wherever it records a measure; the accepted workbook fills documented, comparable gaps and supports reconciliation. Development signoff does not approve production release.
 
@@ -130,7 +130,7 @@ application mechanism per database. No production release is authorized by this 
 
 ## Current roadmap slice
 
-The [roadmap](docs/ROADMAP.md) records Phase 5B as closed and Phase 6 scorecards as next. The [Phase 5 status record](docs/PHASE5_STATUS.md), [Phase 5B closeout](docs/PHASE_5B.md) and [adult attendance reconciliation](docs/PHASE_4_RECONCILIATION.md) document shipped work and its limits.
+The [roadmap](docs/ROADMAP.md) records Phase 6 as closed for development and Phase 7 as next. The [Phase 6 closeout](docs/PHASE_6.md), [Phase 5 status record](docs/PHASE5_STATUS.md), [Phase 5B closeout](docs/PHASE_5B.md) and [adult attendance reconciliation](docs/PHASE_4_RECONCILIATION.md) document shipped work and its limits.
 
 ## Non-negotiable standards
 
