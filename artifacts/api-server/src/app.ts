@@ -36,6 +36,9 @@ app.use((_req, res, next) => {
   next();
 });
 // Same-origin API; no permissive cross-origin credential access.
+// Weekly response details exceed the default small JSON limit; keep the larger
+// bound scoped to this Admin-only import route.
+app.use("/api/v1/admin/scorecard-history-imports", express.json({ limit: "1mb" }));
 app.use(express.json({ limit: "64kb" }));
 app.use(express.urlencoded({ extended: true, limit: "64kb" }));
 app.use(cookieParser());
