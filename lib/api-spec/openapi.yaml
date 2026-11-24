@@ -58,6 +58,100 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MinistryDataWorkspace" }
+  /v1/ministry-health/{ministry}:
+    get:
+      operationId: getMinistryHealth
+      parameters:
+        - { name: ministry, in: path, required: true, schema: { type: string } }
+        - { name: start, in: query, schema: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" } }
+        - { name: end, in: query, schema: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" } }
+      responses:
+        "200":
+          description: Permission-safe health evaluations from the selected ministry aggregates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MinistryHealthResponse" }
+  /v1/admin/metric-health-rules:
+    get:
+      operationId: getMetricHealthRules
+      responses:
+        "200":
+          description: Admin registry, including drafts and immutable published versions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricHealthRuleList" }
+    post:
+      operationId: createMetricHealthRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MetricHealthRuleInput" }
+      responses:
+        "201":
+          description: New unconfigured health rule draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricHealthRuleRecord" }
+  /v1/admin/metric-health-rules/{ruleId}/draft:
+    post:
+      operationId: createMetricHealthRuleDraft
+      parameters:
+        - { name: ruleId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201":
+          description: Editable copy of the latest published rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricHealthRuleRecord" }
+  /v1/admin/metric-health-rules/{ruleId}:
+    patch:
+      operationId: updateMetricHealthRule
+      parameters:
+        - { name: ruleId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MetricHealthRuleInput" }
+      responses:
+        "200":
+          description: Updated rule draft; published versions are immutable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricHealthRuleRecord" }
+  /v1/admin/metric-health-rules/{ruleId}/preview:
+    post:
+      operationId: previewMetricHealthRule
+      parameters:
+        - { name: ruleId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MetricHealthPreviewInput" }
+      responses:
+        "200":
+          description: Deterministic historical impact preview for 12 or 52 weeks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricHealthPreview" }
+  /v1/admin/metric-health-rules/{ruleId}/publish:
+    post:
+      operationId: publishMetricHealthRule
+      parameters:
+        - { name: ruleId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MetricHealthPublishInput" }
+      responses:
+        "200":
+          description: Immutable effective-dated published health-rule version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricHealthRuleRecord" }
   /v1/admin/ministry-data:
     get:
       operationId: getMinistryDataAdmin
@@ -1498,6 +1592,104 @@ components:
         charts:
           type: array
           items: { $ref: "#/components/schemas/MinistryChartSeries" }
+    MetricHealthRuleInput:
+      type: object
+      additionalProperties: false
+      required: [ministry, measure, scope, direction, referenceMode, targetValue, greenThreshold, yellowThreshold, minimumEvidence]
+      properties:
+        ministry: { type: string, minLength: 1, maxLength: 80 }
+        measure: { type: string, minLength: 1, maxLength: 100 }
+        scope: { type: string, minLength: 1, maxLength: 80 }
+        direction: { type: string, enum: [higher, lower, target] }
+        referenceMode: { type: string, enum: [previous_week, target] }
+        targetValue: { type: [number, "null"] }
+        greenThreshold: { type: number }
+        yellowThreshold: { type: number }
+        minimumEvidence: { type: integer, minimum: 0 }
+    MetricHealthRuleRecord:
+      allOf:
+        - { $ref: "#/components/schemas/MetricHealthRuleInput" }
+        - type: object
+          required: [id, ruleKey, version, status, effectiveFrom, createdBy, createdAt, publishedBy, publishedAt, publishNote]
+          properties:
+            id: { type: string, format: uuid }
+            ruleKey: { type: string, format: uuid }
+            version: { type: integer, minimum: 1 }
+            status: { type: string, enum: [draft, published] }
+            effectiveFrom: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+            createdBy: { type: string, format: uuid }
+            createdAt: { type: string, format: date-time }
+            publishedBy: { type: [string, "null"], format: uuid }
+            publishedAt: { type: [string, "null"], format: date-time }
+            publishNote: { type: [string, "null"] }
+    MetricHealthRuleList:
+      type: object
+      required: [rules, asOf]
+      properties:
+        rules: { type: array, items: { $ref: "#/components/schemas/MetricHealthRuleRecord" } }
+        asOf: { type: string, format: date-time }
+    MetricHealthPublishInput:
+      type: object
+      additionalProperties: false
+      required: [effectiveFrom, note]
+      properties:
+        effectiveFrom: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        note: { type: string, minLength: 3, maxLength: 1000 }
+    MetricHealthPreviewInput:
+      type: object
+      additionalProperties: false
+      required: [weeks]
+      properties:
+        weeks: { type: integer, enum: [12, 52] }
+    MetricHealthEvaluation:
+      type: object
+      required: [ministry, measure, title, scope, unit, week, currentValue, referenceValue, difference, status, reason, freshness, ruleId, ruleVersion, effectiveFrom, whatChanged]
+      properties:
+        ministry: { type: string }
+        measure: { type: string }
+        title: { type: string }
+        scope: { type: string }
+        unit: { type: string }
+        week: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        currentValue: { type: [number, "null"] }
+        referenceValue: { type: [number, "null"] }
+        difference: { type: [number, "null"] }
+        status: { type: string, enum: [unconfigured, healthy, watch, at_risk, insufficient_data, missing, partial, stale] }
+        reason: { type: string }
+        freshness: { type: [string, "null"], format: date-time }
+        ruleId: { type: [string, "null"], format: uuid }
+        ruleVersion: { type: [integer, "null"] }
+        effectiveFrom: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        whatChanged: { type: [string, "null"] }
+    MinistryHealthResponse:
+      type: object
+      required: [ministry, start, end, latestCompletedWeek, evaluations]
+      properties:
+        ministry: { type: string }
+        start: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        end: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        latestCompletedWeek: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        evaluations: { type: array, items: { $ref: "#/components/schemas/MetricHealthEvaluation" } }
+    MetricHealthPreview:
+      type: object
+      required: [rule, start, end, weeks, evaluations, counts]
+      properties:
+        rule: { $ref: "#/components/schemas/MetricHealthRuleRecord" }
+        start: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        end: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        weeks: { type: integer, enum: [12, 52] }
+        evaluations: { type: array, items: { $ref: "#/components/schemas/MetricHealthEvaluation" } }
+        counts:
+          type: object
+          required: [healthy, watch, atRisk, insufficient, missing, partial, stale]
+          properties:
+            healthy: { type: integer }
+            watch: { type: integer }
+            atRisk: { type: integer }
+            insufficient: { type: integer }
+            missing: { type: integer }
+            partial: { type: integer }
+            stale: { type: integer }
     MinistryComparison:
       type: object
       required:

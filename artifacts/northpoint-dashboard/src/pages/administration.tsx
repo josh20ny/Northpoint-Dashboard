@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyRecord, FormError, InvitationRow, RestrictedState, SectionHeading, SelectField, SubmitButton, TextField } from "@/components/admin-controls";
 import { AuditTable, UserTable } from "@/components/admin-record-tables";
 import { MinistryCheckInReview } from "@/components/ministry-checkin-review";
+import { MetricHealthAdmin } from "@/components/metric-health-admin";
 
 const WORKSPACE_PREFIX = ["/api/v1/admin/workspace"];
 const ROLES = ["staff", "leadership", "admin"] as const;
@@ -117,6 +118,7 @@ export default function Administration() {
               <FormError error={revokeMutation.error} />
             </Panel>
             <MinistryCheckInReview csrfToken={csrfToken} />
+            <MetricHealthAdmin />
             <Panel className="p-5 sm:p-6">
               <SectionHeading icon={ClipboardList} title="Audit" detail="Read-only activity log. Personal data snapshots are not shown." />
               {workspace.audit.length === 0 ? <EmptyRecord>No audit entries on this page.</EmptyRecord> : <AuditTable records={workspace.audit} users={workspace.users} />}

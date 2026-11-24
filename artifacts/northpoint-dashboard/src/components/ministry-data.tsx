@@ -15,7 +15,6 @@ import { AverageWeeksControl, DEFAULT_AVERAGE_WEEKS } from "@/components/attenda
 import { MinistryTrendChart } from "@/components/ministry-trend-chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Panel, QueryError, formatDate } from "@/components/kit";
-import { MinistryHealthSection } from "@/components/ministry-health-section";
 import { YoYBadge } from "@/components/yoy-badge";
 import {
   SERVING_MEASURES,
@@ -629,7 +628,6 @@ export function MinistryDataView({ ministry, mode = "full" }: { ministry: string
           </div>
         </Panel>
       )}
-      {ministry === "connection" && <MinistryHealthSection ministry={ministry} />}
       <section className="space-y-4" aria-label="Ministry history">
         {rangeControl}
         {historyQuery.isRefetchError && historyWs && (

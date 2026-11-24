@@ -132,6 +132,9 @@ export default function Ministry() {
           <section className="mb-8" aria-label="Ministry data" data-testid="section-ministry-data">
             <MinistryDataView ministry={slug} />
           </section>
+          <section className="mb-8" aria-label="Ministry health" data-testid="section-ministry-health">
+            <MinistryHealthSection ministry={slug} />
+          </section>
           {slug === "giving" && user?.role === "admin" && (
             <section aria-label="Giving administration" data-testid="section-giving-policy">
               <CollapsibleSection

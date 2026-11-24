@@ -31,10 +31,14 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
 
 ## Reserved for later phases or pre-production
 
-- Health/engagement thresholds, score weights, ministry scorecards, and
-  configurable evaluation workflows belong to later phases. Giving's first
-  gift, cadence, lapse and Admin-adjustable formula are already defined;
-  those signals are not themselves a health score.
+- Exact health thresholds, minimum evidence choices, composite weights and
+  which measures should receive live rules still require owner approval. Phase
+  7 provides the versioned registry and Admin preview but seeds no rules or
+  fabricated values. Giving's first-gift/cadence/lapse signals are not health
+  scores and person-linked Giving signals stay out of non-Admin health results.
+- No age-based stale threshold is approved. Current health results show source
+  freshness and preserve explicit stale/invalidated quality, but do not infer
+  staleness from an invented number of days.
 - Cross-domain household identity, return windows, cohort maturity, and
   engagement denominators belong to later engagement work. Do not infer them
   from matching provider IDs or aggregate workbook counts.

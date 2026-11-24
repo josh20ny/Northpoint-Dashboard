@@ -218,6 +218,20 @@
       "when": 1795403497746,
       "tag": "0030_rainy_firebrand",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795528367703,
+      "tag": "0031_gifted_trauma",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795528401090,
+      "tag": "0032_shiny_roughhouse",
+      "breakpoints": true
     }
   ]
 }

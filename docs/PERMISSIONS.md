@@ -7,7 +7,8 @@
 | View group/serving person-level data in development | No | No | Yes, audited |
 | View broad Giving aggregates in development | Yes | Yes | Yes |
 | View person-level giving/donor attribution/transactions | **No** | **No** | **Yes, audited** |
-| View/modify health and engagement rule definitions | No | Read | Yes |
+| Read safe aggregate health outcomes and applied versions | Yes | Yes | Yes |
+| Manage metric health rules, drafts and audit | No | No | Yes |
 | Enter manual attendance/scorecards | Yes | Yes | Yes |
 | View scorecard aggregates and own manual response | Yes | Yes | Yes |
 | Manage scorecard templates, import scorecard evidence, view source register/audit | No | No | Yes |

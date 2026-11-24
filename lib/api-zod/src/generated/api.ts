@@ -211,6 +211,382 @@ export const GetMinistryDataResponse = zod.object({
 })
 
 
+export const GetMinistryHealthParams = zod.object({
+  "ministry": zod.coerce.string()
+})
+
+export const getMinistryHealthQueryStartRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthQueryEndRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetMinistryHealthQueryParams = zod.object({
+  "start": zod.coerce.string().regex(getMinistryHealthQueryStartRegExp).optional(),
+  "end": zod.coerce.string().regex(getMinistryHealthQueryEndRegExp).optional()
+})
+
+export const getMinistryHealthResponseStartRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseEndRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseLatestCompletedWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseEvaluationsItemWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseEvaluationsItemEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetMinistryHealthResponse = zod.object({
+  "ministry": zod.string(),
+  "start": zod.string().regex(getMinistryHealthResponseStartRegExp),
+  "end": zod.string().regex(getMinistryHealthResponseEndRegExp),
+  "latestCompletedWeek": zod.string().regex(getMinistryHealthResponseLatestCompletedWeekRegExp),
+  "evaluations": zod.array(zod.object({
+  "ministry": zod.string(),
+  "measure": zod.string(),
+  "title": zod.string(),
+  "scope": zod.string(),
+  "unit": zod.string(),
+  "week": zod.string().regex(getMinistryHealthResponseEvaluationsItemWeekRegExp),
+  "currentValue": zod.number().nullable(),
+  "referenceValue": zod.number().nullable(),
+  "difference": zod.number().nullable(),
+  "status": zod.enum(['unconfigured', 'healthy', 'watch', 'at_risk', 'insufficient_data', 'missing', 'partial', 'stale']),
+  "reason": zod.string(),
+  "freshness": zod.coerce.date().nullable(),
+  "ruleId": zod.string().uuid().nullable(),
+  "ruleVersion": zod.number().int().nullable(),
+  "effectiveFrom": zod.string().regex(getMinistryHealthResponseEvaluationsItemEffectiveFromRegExp).nullable(),
+  "whatChanged": zod.string().nullable()
+}))
+})
+
+
+export const getMetricHealthRulesResponseRulesItemOneMinistryMax = 80;
+
+export const getMetricHealthRulesResponseRulesItemOneMeasureMax = 100;
+
+export const getMetricHealthRulesResponseRulesItemOneScopeMax = 80;
+
+export const getMetricHealthRulesResponseRulesItemOneMinimumEvidenceMin = 0;
+
+
+export const getMetricHealthRulesResponseRulesItemTwoEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetMetricHealthRulesResponse = zod.object({
+  "rules": zod.array(zod.object({
+  "ministry": zod.string().min(1).max(getMetricHealthRulesResponseRulesItemOneMinistryMax),
+  "measure": zod.string().min(1).max(getMetricHealthRulesResponseRulesItemOneMeasureMax),
+  "scope": zod.string().min(1).max(getMetricHealthRulesResponseRulesItemOneScopeMax),
+  "direction": zod.enum(['higher', 'lower', 'target']),
+  "referenceMode": zod.enum(['previous_week', 'target']),
+  "targetValue": zod.number().nullable(),
+  "greenThreshold": zod.number(),
+  "yellowThreshold": zod.number(),
+  "minimumEvidence": zod.number().int().min(getMetricHealthRulesResponseRulesItemOneMinimumEvidenceMin)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "ruleKey": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(getMetricHealthRulesResponseRulesItemTwoEffectiveFromRegExp).nullable(),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+}))),
+  "asOf": zod.coerce.date()
+})
+
+
+export const createMetricHealthRuleBodyMinistryMax = 80;
+
+export const createMetricHealthRuleBodyMeasureMax = 100;
+
+export const createMetricHealthRuleBodyScopeMax = 80;
+
+export const createMetricHealthRuleBodyMinimumEvidenceMin = 0;
+
+
+
+export const CreateMetricHealthRuleBody = zod.object({
+  "ministry": zod.string().min(1).max(createMetricHealthRuleBodyMinistryMax),
+  "measure": zod.string().min(1).max(createMetricHealthRuleBodyMeasureMax),
+  "scope": zod.string().min(1).max(createMetricHealthRuleBodyScopeMax),
+  "direction": zod.enum(['higher', 'lower', 'target']),
+  "referenceMode": zod.enum(['previous_week', 'target']),
+  "targetValue": zod.number().nullable(),
+  "greenThreshold": zod.number(),
+  "yellowThreshold": zod.number(),
+  "minimumEvidence": zod.number().int().min(createMetricHealthRuleBodyMinimumEvidenceMin)
+})
+
+export const createMetricHealthRuleResponseOneMinistryMax = 80;
+
+export const createMetricHealthRuleResponseOneMeasureMax = 100;
+
+export const createMetricHealthRuleResponseOneScopeMax = 80;
+
+export const createMetricHealthRuleResponseOneMinimumEvidenceMin = 0;
+
+
+export const createMetricHealthRuleResponseTwoEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const CreateMetricHealthRuleResponse = zod.object({
+  "ministry": zod.string().min(1).max(createMetricHealthRuleResponseOneMinistryMax),
+  "measure": zod.string().min(1).max(createMetricHealthRuleResponseOneMeasureMax),
+  "scope": zod.string().min(1).max(createMetricHealthRuleResponseOneScopeMax),
+  "direction": zod.enum(['higher', 'lower', 'target']),
+  "referenceMode": zod.enum(['previous_week', 'target']),
+  "targetValue": zod.number().nullable(),
+  "greenThreshold": zod.number(),
+  "yellowThreshold": zod.number(),
+  "minimumEvidence": zod.number().int().min(createMetricHealthRuleResponseOneMinimumEvidenceMin)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "ruleKey": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(createMetricHealthRuleResponseTwoEffectiveFromRegExp).nullable(),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+}))
+
+
+export const CreateMetricHealthRuleDraftParams = zod.object({
+  "ruleId": zod.coerce.string().uuid()
+})
+
+export const createMetricHealthRuleDraftResponseOneMinistryMax = 80;
+
+export const createMetricHealthRuleDraftResponseOneMeasureMax = 100;
+
+export const createMetricHealthRuleDraftResponseOneScopeMax = 80;
+
+export const createMetricHealthRuleDraftResponseOneMinimumEvidenceMin = 0;
+
+
+export const createMetricHealthRuleDraftResponseTwoEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const CreateMetricHealthRuleDraftResponse = zod.object({
+  "ministry": zod.string().min(1).max(createMetricHealthRuleDraftResponseOneMinistryMax),
+  "measure": zod.string().min(1).max(createMetricHealthRuleDraftResponseOneMeasureMax),
+  "scope": zod.string().min(1).max(createMetricHealthRuleDraftResponseOneScopeMax),
+  "direction": zod.enum(['higher', 'lower', 'target']),
+  "referenceMode": zod.enum(['previous_week', 'target']),
+  "targetValue": zod.number().nullable(),
+  "greenThreshold": zod.number(),
+  "yellowThreshold": zod.number(),
+  "minimumEvidence": zod.number().int().min(createMetricHealthRuleDraftResponseOneMinimumEvidenceMin)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "ruleKey": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(createMetricHealthRuleDraftResponseTwoEffectiveFromRegExp).nullable(),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+}))
+
+
+export const UpdateMetricHealthRuleParams = zod.object({
+  "ruleId": zod.coerce.string().uuid()
+})
+
+export const updateMetricHealthRuleBodyMinistryMax = 80;
+
+export const updateMetricHealthRuleBodyMeasureMax = 100;
+
+export const updateMetricHealthRuleBodyScopeMax = 80;
+
+export const updateMetricHealthRuleBodyMinimumEvidenceMin = 0;
+
+
+
+export const UpdateMetricHealthRuleBody = zod.object({
+  "ministry": zod.string().min(1).max(updateMetricHealthRuleBodyMinistryMax),
+  "measure": zod.string().min(1).max(updateMetricHealthRuleBodyMeasureMax),
+  "scope": zod.string().min(1).max(updateMetricHealthRuleBodyScopeMax),
+  "direction": zod.enum(['higher', 'lower', 'target']),
+  "referenceMode": zod.enum(['previous_week', 'target']),
+  "targetValue": zod.number().nullable(),
+  "greenThreshold": zod.number(),
+  "yellowThreshold": zod.number(),
+  "minimumEvidence": zod.number().int().min(updateMetricHealthRuleBodyMinimumEvidenceMin)
+})
+
+export const updateMetricHealthRuleResponseOneMinistryMax = 80;
+
+export const updateMetricHealthRuleResponseOneMeasureMax = 100;
+
+export const updateMetricHealthRuleResponseOneScopeMax = 80;
+
+export const updateMetricHealthRuleResponseOneMinimumEvidenceMin = 0;
+
+
+export const updateMetricHealthRuleResponseTwoEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const UpdateMetricHealthRuleResponse = zod.object({
+  "ministry": zod.string().min(1).max(updateMetricHealthRuleResponseOneMinistryMax),
+  "measure": zod.string().min(1).max(updateMetricHealthRuleResponseOneMeasureMax),
+  "scope": zod.string().min(1).max(updateMetricHealthRuleResponseOneScopeMax),
+  "direction": zod.enum(['higher', 'lower', 'target']),
+  "referenceMode": zod.enum(['previous_week', 'target']),
+  "targetValue": zod.number().nullable(),
+  "greenThreshold": zod.number(),
+  "yellowThreshold": zod.number(),
+  "minimumEvidence": zod.number().int().min(updateMetricHealthRuleResponseOneMinimumEvidenceMin)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "ruleKey": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(updateMetricHealthRuleResponseTwoEffectiveFromRegExp).nullable(),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+}))
+
+
+export const PreviewMetricHealthRuleParams = zod.object({
+  "ruleId": zod.coerce.string().uuid()
+})
+
+export const PreviewMetricHealthRuleBody = zod.object({
+  "weeks": zod.union([zod.literal(12),zod.literal(52)])
+})
+
+export const previewMetricHealthRuleResponseRuleOneMinistryMax = 80;
+
+export const previewMetricHealthRuleResponseRuleOneMeasureMax = 100;
+
+export const previewMetricHealthRuleResponseRuleOneScopeMax = 80;
+
+export const previewMetricHealthRuleResponseRuleOneMinimumEvidenceMin = 0;
+
+
+export const previewMetricHealthRuleResponseRuleTwoEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewMetricHealthRuleResponseStartRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewMetricHealthRuleResponseEndRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewMetricHealthRuleResponseEvaluationsItemWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewMetricHealthRuleResponseEvaluationsItemEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const PreviewMetricHealthRuleResponse = zod.object({
+  "rule": zod.object({
+  "ministry": zod.string().min(1).max(previewMetricHealthRuleResponseRuleOneMinistryMax),
+  "measure": zod.string().min(1).max(previewMetricHealthRuleResponseRuleOneMeasureMax),
+  "scope": zod.string().min(1).max(previewMetricHealthRuleResponseRuleOneScopeMax),
+  "direction": zod.enum(['higher', 'lower', 'target']),
+  "referenceMode": zod.enum(['previous_week', 'target']),
+  "targetValue": zod.number().nullable(),
+  "greenThreshold": zod.number(),
+  "yellowThreshold": zod.number(),
+  "minimumEvidence": zod.number().int().min(previewMetricHealthRuleResponseRuleOneMinimumEvidenceMin)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "ruleKey": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(previewMetricHealthRuleResponseRuleTwoEffectiveFromRegExp).nullable(),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+})),
+  "start": zod.string().regex(previewMetricHealthRuleResponseStartRegExp),
+  "end": zod.string().regex(previewMetricHealthRuleResponseEndRegExp),
+  "weeks": zod.union([zod.literal(12),zod.literal(52)]),
+  "evaluations": zod.array(zod.object({
+  "ministry": zod.string(),
+  "measure": zod.string(),
+  "title": zod.string(),
+  "scope": zod.string(),
+  "unit": zod.string(),
+  "week": zod.string().regex(previewMetricHealthRuleResponseEvaluationsItemWeekRegExp),
+  "currentValue": zod.number().nullable(),
+  "referenceValue": zod.number().nullable(),
+  "difference": zod.number().nullable(),
+  "status": zod.enum(['unconfigured', 'healthy', 'watch', 'at_risk', 'insufficient_data', 'missing', 'partial', 'stale']),
+  "reason": zod.string(),
+  "freshness": zod.coerce.date().nullable(),
+  "ruleId": zod.string().uuid().nullable(),
+  "ruleVersion": zod.number().int().nullable(),
+  "effectiveFrom": zod.string().regex(previewMetricHealthRuleResponseEvaluationsItemEffectiveFromRegExp).nullable(),
+  "whatChanged": zod.string().nullable()
+})),
+  "counts": zod.object({
+  "healthy": zod.number().int(),
+  "watch": zod.number().int(),
+  "atRisk": zod.number().int(),
+  "insufficient": zod.number().int(),
+  "missing": zod.number().int(),
+  "partial": zod.number().int(),
+  "stale": zod.number().int()
+})
+})
+
+
+export const PublishMetricHealthRuleParams = zod.object({
+  "ruleId": zod.coerce.string().uuid()
+})
+
+export const publishMetricHealthRuleBodyEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const publishMetricHealthRuleBodyNoteMin = 3;
+export const publishMetricHealthRuleBodyNoteMax = 1000;
+
+
+
+export const PublishMetricHealthRuleBody = zod.object({
+  "effectiveFrom": zod.string().regex(publishMetricHealthRuleBodyEffectiveFromRegExp),
+  "note": zod.string().min(publishMetricHealthRuleBodyNoteMin).max(publishMetricHealthRuleBodyNoteMax)
+})
+
+export const publishMetricHealthRuleResponseOneMinistryMax = 80;
+
+export const publishMetricHealthRuleResponseOneMeasureMax = 100;
+
+export const publishMetricHealthRuleResponseOneScopeMax = 80;
+
+export const publishMetricHealthRuleResponseOneMinimumEvidenceMin = 0;
+
+
+export const publishMetricHealthRuleResponseTwoEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const PublishMetricHealthRuleResponse = zod.object({
+  "ministry": zod.string().min(1).max(publishMetricHealthRuleResponseOneMinistryMax),
+  "measure": zod.string().min(1).max(publishMetricHealthRuleResponseOneMeasureMax),
+  "scope": zod.string().min(1).max(publishMetricHealthRuleResponseOneScopeMax),
+  "direction": zod.enum(['higher', 'lower', 'target']),
+  "referenceMode": zod.enum(['previous_week', 'target']),
+  "targetValue": zod.number().nullable(),
+  "greenThreshold": zod.number(),
+  "yellowThreshold": zod.number(),
+  "minimumEvidence": zod.number().int().min(publishMetricHealthRuleResponseOneMinimumEvidenceMin)
+}).and(zod.object({
+  "id": zod.string().uuid(),
+  "ruleKey": zod.string().uuid(),
+  "version": zod.number().int().min(1),
+  "status": zod.enum(['draft', 'published']),
+  "effectiveFrom": zod.string().regex(publishMetricHealthRuleResponseTwoEffectiveFromRegExp).nullable(),
+  "createdBy": zod.string().uuid(),
+  "createdAt": zod.coerce.date(),
+  "publishedBy": zod.string().uuid().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "publishNote": zod.string().nullable()
+}))
+
+
 export const getMinistryDataAdminResponseMappingsItemOneExternalIdRegExp = new RegExp('^[0-9]{1,30}$');
 export const getMinistryDataAdminResponseMappingsItemOneScopeMax = 80;
 

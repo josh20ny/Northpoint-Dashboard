@@ -2,6 +2,22 @@
 
 Phase 5B retains immutable source records, workbook lineage, manual revisions and role restrictions. First inspect the existing publication and metric-value tables. Add versioned derived coverage or aggregates only where the existing schema cannot represent a requested measure. See [Phase 5B](PHASE_5B.md#source-selection).
 
+## Phase 7 metric health
+
+Additive migrations 0031/0032 add `metric_health_rules`, an effective-dated
+version registry with separate drafts and immutable publications. Forced RLS
+permits Admin rule management; Staff/Leadership see published versions only
+through safe health outcomes. A database guard prevents published edits/deletes
+and truncation, and fixes rule identity across versions. Publication actions
+write append-only audit events. No health snapshots or source copies are stored:
+health is calculated deterministically from existing read paths, preserving
+PCO-first selection and source observations. Phase 5B ministry aggregates use
+`ministry_metric_values`; Service Programming adult attendance uses the approved
+Phase 4 attendance aggregate. Historical previews and cards replay the rule
+version effective for each Sunday. Do not seed thresholds or weights; D-022
+remains open. Age-based stale policy is also undecided; explicit
+stale/invalidated quality and freshness timestamps remain separate.
+
 ## Phase 4 implementation note
 
 Comparison migrations 0016/0017 add

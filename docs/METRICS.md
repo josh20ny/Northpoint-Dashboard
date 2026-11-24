@@ -76,7 +76,43 @@ Count eligible active groups and distinct active participants from dated PCO Gro
 Current workbook mixes numerical 1–4 evaluations and student 'Double/Triple/Homerun' labels. Store raw original response/rubric and versioned mapped numeric value only where approved. Weighted average must record source and missing-response rules. Volunteer evaluation averages should not be represented as raw individual survey scores when only aggregates exist.
 
 ## Health
-Rule registry per metric/ministry with config effective date and green/yellow/red bands, numerator/denominator and reference target. Never hardcode 98% etc. A metric is `gray/insufficient_data` if sample size/completeness insufficient. Composite health score/weights **TBD**.
+
+Phase 7 implements an Admin-managed, versioned rule registry for supported
+existing aggregate measures. It consumes the same resolved ministry values as
+Phase 5B, after PCO-first selection; it does not redefine the source metric.
+Rules are effective-dated and published versions are immutable. No threshold,
+minimum-evidence value, or composite weight is preloaded. Unconfigured measures
+do not receive a score.
+
+The safe registry includes Giving's USD General Giving total, aggregate Giving
+units and active recurring-schedule count; it excludes first-time/lapsed donor
+signals and currency-mixed all-fund/refund/fund totals until a unit-aware rule
+key exists. Service Programming adult attendance uses its existing two-service
+aggregate and completeness rule; other ministries use the weekly aggregates
+listed in the existing data contract.
+
+The explicit rule directions are `higher`, `lower`, or `target`. Higher rules
+are healthy at/above the configured healthy threshold and watch at/above the
+watch threshold; lower rules reverse those comparisons. Target rules compare
+absolute distance from the configured target to the healthy/watch tolerances.
+The previous-week reference or target value supplies the displayed reference;
+the difference remains current minus reference. These are rule mechanics, not
+approved business thresholds.
+
+Evaluation precedence keeps evidence states separate: unconfigured, missing,
+partial, stale/invalidated, and insufficient evidence are not red by default.
+The Admin-configured minimum evidence is checked against the available
+denominator; if it is absent or too small the result is `insufficient_data`.
+Only complete/verified values with sufficient evidence are compared with
+thresholds. Missing is never zero. Cards display current, reference,
+difference, status, reason, freshness, effective version and rule-change
+markers. Historical previews cover 12 or 52 Sundays and replay the current
+resolved aggregates without mutating source observations.
+
+Freshness timestamps are shown without source identifiers. There is no
+approved age-based stale threshold yet; `stale` is used only when the selected
+source quality is explicitly stale or invalidated. Composite health
+score/weights and exact thresholds remain **TBD** under D-022.
 
 ## Forecast
 Actual vs target vs statistical forecast shown independently. Always expose model and training window, uncertainty bands, errors and 'forecast vs target' comparisons. See `FORECASTING.md`.

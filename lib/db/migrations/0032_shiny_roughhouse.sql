@@ -1,0 +1,3 @@
+ALTER TABLE "metric_health_rules" DROP CONSTRAINT "metric_health_rule_reference";--> statement-breakpoint
+ALTER TABLE "metric_health_rules" ADD CONSTRAINT "metric_health_rule_reference" CHECK ((("metric_health_rules"."direction"='target' AND "metric_health_rules"."reference_mode"='target' AND "metric_health_rules"."target_value" IS NOT NULL) OR
+        ("metric_health_rules"."direction" IN ('higher','lower') AND "metric_health_rules"."reference_mode"='previous_week' AND "metric_health_rules"."target_value" IS NULL)));

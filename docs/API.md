@@ -4,6 +4,26 @@
 
 The authenticated `GET /api/v1/ministry-data/{ministry}` read supplies Home and ministry detail with the reporting Sunday, weekly measures, service and Sunday totals, source quality, selected averaging, aligned comparisons, and year-to-date chart data where applicable. `GET /api/v1/attendance` supplies the adult attendance summary and history. Schemas remain defined in `lib/api-spec/openapi.yaml`; regenerate clients and validators after contract changes. Staff aggregate responses do not expose person-linked source lineage. The [brief and closeout](PHASE_5B.md) record the reporting contract and evidence.
 
+## Phase 7 health registry
+
+`GET /api/v1/ministry-health/{ministry}` is available to signed-in Staff,
+Leadership and Admin. Optional `start`/`end` Sunday dates bound the returned
+health history. Results use the existing PCO-first selected aggregates and
+include current/reference/difference, status/reason, source freshness timestamp,
+effective rule version and rule-change markers. They reuse existing aggregate
+reads (PCO-first where applicable, with the approved adult attendance aggregate
+for Service Programming). Responses contain no source IDs,
+donor identities, person-linked giving signals or raw records.
+
+Metric-rule management is Admin-only under `/api/v1/admin/metric-health-rules`:
+`GET` lists drafts and published versions; `POST` creates a draft;
+`POST /{ruleId}/draft` copies a published version; `PATCH /{ruleId}` edits a
+draft; `POST /{ruleId}/preview` accepts `weeks: 12|52`; and
+`POST /{ruleId}/publish` requires an effective Sunday and change note. Mutations
+require the normal Origin/CSRF checks. Published versions cannot be edited or
+deleted. No default rule values are created. See `HEALTH_SCORING.md` and
+`METRICS.md` for comparison semantics and unresolved freshness/threshold policy.
+
 ## Phase 4 implemented surface
 
 `GET /api/v1/attendance` additionally accepts `averageWeeks` (integer 1–52,

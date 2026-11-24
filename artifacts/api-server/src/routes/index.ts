@@ -8,6 +8,7 @@ import planningCenterRouter from "./planning-center";
 import attendanceRouter from "./attendance";
 import ministryDataRouter from "./ministry-data";
 import scorecardsRouter from "./scorecards";
+import metricHealthRouter from "./metric-health";
 
 const router: IRouter = Router();
 
@@ -19,6 +20,7 @@ router.use(planningCenterRouter);
 router.use(attendanceRouter);
 router.use(ministryDataRouter);
 router.use(scorecardsRouter);
+router.use(metricHealthRouter);
 router.use(operationsRouter);
 
 export default router;

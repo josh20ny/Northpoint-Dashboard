@@ -885,6 +885,190 @@ export interface MinistryDataWorkspace {
   charts: MinistryChartSeries[];
 }
 
+export type MetricHealthRuleInputDirection = typeof MetricHealthRuleInputDirection[keyof typeof MetricHealthRuleInputDirection];
+
+
+export const MetricHealthRuleInputDirection = {
+  higher: 'higher',
+  lower: 'lower',
+  target: 'target',
+} as const;
+
+export type MetricHealthRuleInputReferenceMode = typeof MetricHealthRuleInputReferenceMode[keyof typeof MetricHealthRuleInputReferenceMode];
+
+
+export const MetricHealthRuleInputReferenceMode = {
+  previous_week: 'previous_week',
+  target: 'target',
+} as const;
+
+export interface MetricHealthRuleInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  ministry: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  measure: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  scope: string;
+  direction: MetricHealthRuleInputDirection;
+  referenceMode: MetricHealthRuleInputReferenceMode;
+  /** @nullable */
+  targetValue: number | null;
+  greenThreshold: number;
+  yellowThreshold: number;
+  /** @minimum 0 */
+  minimumEvidence: number;
+}
+
+export type MetricHealthRuleRecordStatus = typeof MetricHealthRuleRecordStatus[keyof typeof MetricHealthRuleRecordStatus];
+
+
+export const MetricHealthRuleRecordStatus = {
+  draft: 'draft',
+  published: 'published',
+} as const;
+
+export type MetricHealthRuleRecord = MetricHealthRuleInput & ({
+  id: string;
+  ruleKey: string;
+  /** @minimum 1 */
+  version: number;
+  status: MetricHealthRuleRecordStatus;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  effectiveFrom: string | null;
+  createdBy: string;
+  createdAt: string;
+  /** @nullable */
+  publishedBy: string | null;
+  /** @nullable */
+  publishedAt: string | null;
+  /** @nullable */
+  publishNote: string | null;
+});
+
+export interface MetricHealthRuleList {
+  rules: MetricHealthRuleRecord[];
+  asOf: string;
+}
+
+export interface MetricHealthPublishInput {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  effectiveFrom: string;
+  /**
+     * @minLength 3
+     * @maxLength 1000
+     */
+  note: string;
+}
+
+export type MetricHealthPreviewInputWeeks = typeof MetricHealthPreviewInputWeeks[keyof typeof MetricHealthPreviewInputWeeks];
+
+
+export const MetricHealthPreviewInputWeeks = {
+  NUMBER_12: 12,
+  NUMBER_52: 52,
+} as const;
+
+export interface MetricHealthPreviewInput {
+  weeks: MetricHealthPreviewInputWeeks;
+}
+
+export type MetricHealthEvaluationStatus = typeof MetricHealthEvaluationStatus[keyof typeof MetricHealthEvaluationStatus];
+
+
+export const MetricHealthEvaluationStatus = {
+  unconfigured: 'unconfigured',
+  healthy: 'healthy',
+  watch: 'watch',
+  at_risk: 'at_risk',
+  insufficient_data: 'insufficient_data',
+  missing: 'missing',
+  partial: 'partial',
+  stale: 'stale',
+} as const;
+
+export interface MetricHealthEvaluation {
+  ministry: string;
+  measure: string;
+  title: string;
+  scope: string;
+  unit: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  week: string;
+  /** @nullable */
+  currentValue: number | null;
+  /** @nullable */
+  referenceValue: number | null;
+  /** @nullable */
+  difference: number | null;
+  status: MetricHealthEvaluationStatus;
+  reason: string;
+  /** @nullable */
+  freshness: string | null;
+  /** @nullable */
+  ruleId: string | null;
+  /** @nullable */
+  ruleVersion: number | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  effectiveFrom: string | null;
+  /** @nullable */
+  whatChanged: string | null;
+}
+
+export interface MinistryHealthResponse {
+  ministry: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  start: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  end: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  latestCompletedWeek: string;
+  evaluations: MetricHealthEvaluation[];
+}
+
+export type MetricHealthPreviewWeeks = typeof MetricHealthPreviewWeeks[keyof typeof MetricHealthPreviewWeeks];
+
+
+export const MetricHealthPreviewWeeks = {
+  NUMBER_12: 12,
+  NUMBER_52: 52,
+} as const;
+
+export type MetricHealthPreviewCounts = {
+  healthy: number;
+  watch: number;
+  atRisk: number;
+  insufficient: number;
+  missing: number;
+  partial: number;
+  stale: number;
+};
+
+export interface MetricHealthPreview {
+  rule: MetricHealthRuleRecord;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  start: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  end: string;
+  weeks: MetricHealthPreviewWeeks;
+  evaluations: MetricHealthEvaluation[];
+  counts: MetricHealthPreviewCounts;
+}
+
 export type MinistrySourceMappingInputProduct = typeof MinistrySourceMappingInputProduct[keyof typeof MinistrySourceMappingInputProduct];
 
 
@@ -2327,6 +2511,17 @@ end?: string;
  * @maximum 52
  */
 averageWeeks?: number;
+};
+
+export type GetMinistryHealthParams = {
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+start?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+end?: string;
 };
 
 export type GetCheckInReviewParams = {

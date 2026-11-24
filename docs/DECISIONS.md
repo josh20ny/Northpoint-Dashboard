@@ -24,7 +24,7 @@
 | D-019 | APPROVED | OAuth-first integration administration | Exceptions require review, never collect provider passwords inside app |
 | D-020 | APPROVED | Signed-in Staff and Leadership may see broad aggregate Giving. Person-linked financial data is Admin-only. | See the November 10 Giving decision and November 18 development privacy boundary. |
 | D-021 | OPEN | Exact regularity criteria & denominator for engaged levels | Rule registry and backtests |
-| D-022 | OPEN | Health thresholds and weekly summary destination and auto-send gate | Seed draft only |
+| D-022 | OPEN | Health thresholds and weekly summary destination and auto-send gate | Registry is implemented with no seeded rules; owner approval of thresholds and a separate report-delivery decision remain open. |
 | D-023 | APPROVED | Use Planning Center wherever it records the measure. Use the accepted workbook for genuine gaps and comparison. | Phase 5B applies this per metric, population, scope and period. |
 | D-024 | APPROVED | Preserve source history; separate explicit lifecycle markers from completed-scan absence; no automatic purge in development | Missing is not deleted; retention/privacy deletion require pre-production decisions |
 | D-025 | APPROVED | Close Phase 3 for development with explicit live-verification deferrals; proceed to Phase 4 | Not production acceptance; do not wait for long rescans or claim deferred checks passed |

@@ -470,6 +470,7 @@ export async function readMinistryData(
   start?: string,
   end?: string,
   averageWeeks = 4,
+  includeSafeAggregateFreshness = false,
 ): Promise<MinistryDataWorkspace> {
   if (!MINISTRY_SLUGS.some((s) => s === ministry))
     throw new AccessError(404, "Ministry data not available");
@@ -562,7 +563,10 @@ export async function readMinistryData(
       title: MEASURES[r.measure]?.title ?? "Unrecognized measure",
       flags: includeLineage ? r.flags : [],
       source: includeLineage ? r.source : null,
-      sourceAsOf: includeLineage ? new Date(r.sourceAsOf).toISOString() : null,
+      sourceAsOf:
+        includeLineage || includeSafeAggregateFreshness
+          ? new Date(r.sourceAsOf).toISOString()
+          : null,
       definitionVersion: includeLineage ? r.definitionVersion : null,
       }));
     const comparisonMeasures = COMPARISON_MEASURES[ministry] ?? [];

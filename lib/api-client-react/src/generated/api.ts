@@ -53,6 +53,7 @@ import type {
   GetImportCellsParams,
   GetImportRowsParams,
   GetMinistryDataParams,
+  GetMinistryHealthParams,
   GivingHealthPage,
   GivingPolicy,
   GivingPolicyInput,
@@ -71,8 +72,15 @@ import type {
   InvitationInput,
   ListImportUploadsParams,
   MappingReviewInput,
+  MetricHealthPreview,
+  MetricHealthPreviewInput,
+  MetricHealthPublishInput,
+  MetricHealthRuleInput,
+  MetricHealthRuleList,
+  MetricHealthRuleRecord,
   MinistryDataAdmin,
   MinistryDataWorkspace,
+  MinistryHealthResponse,
   MinistryHistoryInput,
   MinistryInput,
   MinistryPublicationInput,
@@ -522,6 +530,610 @@ export function useGetMinistryData<TData = Awaited<ReturnType<typeof getMinistry
 
 
 
+
+export const getGetMinistryHealthUrl = (ministry: string,
+    params?: GetMinistryHealthParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/ministry-health/${ministry}?${stringifiedParams}` : `/api/v1/ministry-health/${ministry}`
+}
+
+export const getMinistryHealth = async (ministry: string,
+    params?: GetMinistryHealthParams, options?: Parameters<typeof customFetch>[1]): Promise<MinistryHealthResponse> => {
+
+  return customFetch<MinistryHealthResponse>(getGetMinistryHealthUrl(ministry,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMinistryHealthQueryKey = (ministry: string,
+    params?: GetMinistryHealthParams,) => {
+    return [
+    `/api/v1/ministry-health/${ministry}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMinistryHealthQueryOptions = <TData = Awaited<ReturnType<typeof getMinistryHealth>>, TError = ErrorType<unknown>>(ministry: string,
+    params?: GetMinistryHealthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMinistryHealth>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMinistryHealthQueryKey(ministry,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMinistryHealth>>> = ({ signal }) => getMinistryHealth(ministry,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: ministry !== null && ministry !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMinistryHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMinistryHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getMinistryHealth>>>
+export type GetMinistryHealthQueryError = ErrorType<unknown>
+
+
+export function useGetMinistryHealth<TData = Awaited<ReturnType<typeof getMinistryHealth>>, TError = ErrorType<unknown>>(
+ ministry: string,
+    params: undefined |  GetMinistryHealthParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMinistryHealth>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMinistryHealth>>,
+          TError,
+          Awaited<ReturnType<typeof getMinistryHealth>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMinistryHealth<TData = Awaited<ReturnType<typeof getMinistryHealth>>, TError = ErrorType<unknown>>(
+ ministry: string,
+    params?: GetMinistryHealthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMinistryHealth>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMinistryHealth>>,
+          TError,
+          Awaited<ReturnType<typeof getMinistryHealth>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMinistryHealth<TData = Awaited<ReturnType<typeof getMinistryHealth>>, TError = ErrorType<unknown>>(
+ ministry: string,
+    params?: GetMinistryHealthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMinistryHealth>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMinistryHealth<TData = Awaited<ReturnType<typeof getMinistryHealth>>, TError = ErrorType<unknown>>(
+ ministry: string,
+    params?: GetMinistryHealthParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMinistryHealth>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMinistryHealthQueryOptions(ministry,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMetricHealthRulesUrl = () => {
+
+
+
+
+  return `/api/v1/admin/metric-health-rules`
+}
+
+export const getMetricHealthRules = async ( options?: Parameters<typeof customFetch>[1]): Promise<MetricHealthRuleList> => {
+
+  return customFetch<MetricHealthRuleList>(getGetMetricHealthRulesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMetricHealthRulesQueryKey = () => {
+    return [
+    `/api/v1/admin/metric-health-rules`
+    ] as const;
+    }
+
+
+export const getGetMetricHealthRulesQueryOptions = <TData = Awaited<ReturnType<typeof getMetricHealthRules>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMetricHealthRules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMetricHealthRulesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMetricHealthRules>>> = ({ signal }) => getMetricHealthRules({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMetricHealthRules>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMetricHealthRulesQueryResult = NonNullable<Awaited<ReturnType<typeof getMetricHealthRules>>>
+export type GetMetricHealthRulesQueryError = ErrorType<unknown>
+
+
+export function useGetMetricHealthRules<TData = Awaited<ReturnType<typeof getMetricHealthRules>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMetricHealthRules>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMetricHealthRules>>,
+          TError,
+          Awaited<ReturnType<typeof getMetricHealthRules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMetricHealthRules<TData = Awaited<ReturnType<typeof getMetricHealthRules>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMetricHealthRules>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMetricHealthRules>>,
+          TError,
+          Awaited<ReturnType<typeof getMetricHealthRules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMetricHealthRules<TData = Awaited<ReturnType<typeof getMetricHealthRules>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMetricHealthRules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMetricHealthRules<TData = Awaited<ReturnType<typeof getMetricHealthRules>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMetricHealthRules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMetricHealthRulesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateMetricHealthRuleUrl = () => {
+
+
+
+
+  return `/api/v1/admin/metric-health-rules`
+}
+
+export const createMetricHealthRule = async (metricHealthRuleInput: MetricHealthRuleInput, options?: Parameters<typeof customFetch>[1]): Promise<MetricHealthRuleRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MetricHealthRuleRecord>(getCreateMetricHealthRuleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(metricHealthRuleInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMetricHealthRuleMutationKey = () => ['createMetricHealthRule'] as const;
+
+export const getCreateMetricHealthRuleMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMetricHealthRule>>, TError,CreateMetricHealthRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMetricHealthRule>>, TError,CreateMetricHealthRuleMutationVariables, TContext> => {
+
+const mutationKey = getCreateMetricHealthRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMetricHealthRule>>, CreateMetricHealthRuleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMetricHealthRule(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMetricHealthRuleMutationResult = NonNullable<Awaited<ReturnType<typeof createMetricHealthRule>>>
+    export type CreateMetricHealthRuleMutationBody = BodyType<MetricHealthRuleInput>
+    export type CreateMetricHealthRuleMutationError = ErrorType<unknown>
+    export type CreateMetricHealthRuleMutationVariables = {data: BodyType<MetricHealthRuleInput>}
+
+    export const useCreateMetricHealthRule = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMetricHealthRule>>, TError,CreateMetricHealthRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMetricHealthRule>>,
+        TError,
+        CreateMetricHealthRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMetricHealthRuleMutationOptions(options), queryClient);
+    }
+
+export const getCreateMetricHealthRuleDraftUrl = (ruleId: string,) => {
+
+
+
+
+  return `/api/v1/admin/metric-health-rules/${ruleId}/draft`
+}
+
+export const createMetricHealthRuleDraft = async (ruleId: string, options?: Parameters<typeof customFetch>[1]): Promise<MetricHealthRuleRecord> => {
+
+  return customFetch<MetricHealthRuleRecord>(getCreateMetricHealthRuleDraftUrl(ruleId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCreateMetricHealthRuleDraftMutationKey = () => ['createMetricHealthRuleDraft'] as const;
+
+export const getCreateMetricHealthRuleDraftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMetricHealthRuleDraft>>, TError,CreateMetricHealthRuleDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMetricHealthRuleDraft>>, TError,CreateMetricHealthRuleDraftMutationVariables, TContext> => {
+
+const mutationKey = getCreateMetricHealthRuleDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMetricHealthRuleDraft>>, CreateMetricHealthRuleDraftMutationVariables> = (props) => {
+          const {ruleId} = props ?? {};
+
+          return  createMetricHealthRuleDraft(ruleId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMetricHealthRuleDraftMutationResult = NonNullable<Awaited<ReturnType<typeof createMetricHealthRuleDraft>>>
+
+    export type CreateMetricHealthRuleDraftMutationError = ErrorType<unknown>
+    export type CreateMetricHealthRuleDraftMutationVariables = {ruleId: string}
+
+    export const useCreateMetricHealthRuleDraft = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMetricHealthRuleDraft>>, TError,CreateMetricHealthRuleDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMetricHealthRuleDraft>>,
+        TError,
+        CreateMetricHealthRuleDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMetricHealthRuleDraftMutationOptions(options), queryClient);
+    }
+
+export const getUpdateMetricHealthRuleUrl = (ruleId: string,) => {
+
+
+
+
+  return `/api/v1/admin/metric-health-rules/${ruleId}`
+}
+
+export const updateMetricHealthRule = async (ruleId: string,
+    metricHealthRuleInput: MetricHealthRuleInput, options?: Parameters<typeof customFetch>[1]): Promise<MetricHealthRuleRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MetricHealthRuleRecord>(getUpdateMetricHealthRuleUrl(ruleId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(metricHealthRuleInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateMetricHealthRuleMutationKey = () => ['updateMetricHealthRule'] as const;
+
+export const getUpdateMetricHealthRuleMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMetricHealthRule>>, TError,UpdateMetricHealthRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMetricHealthRule>>, TError,UpdateMetricHealthRuleMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMetricHealthRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMetricHealthRule>>, UpdateMetricHealthRuleMutationVariables> = (props) => {
+          const {ruleId,data} = props ?? {};
+
+          return  updateMetricHealthRule(ruleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMetricHealthRuleMutationResult = NonNullable<Awaited<ReturnType<typeof updateMetricHealthRule>>>
+    export type UpdateMetricHealthRuleMutationBody = BodyType<MetricHealthRuleInput>
+    export type UpdateMetricHealthRuleMutationError = ErrorType<unknown>
+    export type UpdateMetricHealthRuleMutationVariables = {ruleId: string;data: BodyType<MetricHealthRuleInput>}
+
+    export const useUpdateMetricHealthRule = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMetricHealthRule>>, TError,UpdateMetricHealthRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMetricHealthRule>>,
+        TError,
+        UpdateMetricHealthRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMetricHealthRuleMutationOptions(options), queryClient);
+    }
+
+export const getPreviewMetricHealthRuleUrl = (ruleId: string,) => {
+
+
+
+
+  return `/api/v1/admin/metric-health-rules/${ruleId}/preview`
+}
+
+export const previewMetricHealthRule = async (ruleId: string,
+    metricHealthPreviewInput: MetricHealthPreviewInput, options?: Parameters<typeof customFetch>[1]): Promise<MetricHealthPreview> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MetricHealthPreview>(getPreviewMetricHealthRuleUrl(ruleId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(metricHealthPreviewInput)
+  }
+);}
+
+
+
+
+
+export const getPreviewMetricHealthRuleMutationKey = () => ['previewMetricHealthRule'] as const;
+
+export const getPreviewMetricHealthRuleMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewMetricHealthRule>>, TError,PreviewMetricHealthRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewMetricHealthRule>>, TError,PreviewMetricHealthRuleMutationVariables, TContext> => {
+
+const mutationKey = getPreviewMetricHealthRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewMetricHealthRule>>, PreviewMetricHealthRuleMutationVariables> = (props) => {
+          const {ruleId,data} = props ?? {};
+
+          return  previewMetricHealthRule(ruleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewMetricHealthRuleMutationResult = NonNullable<Awaited<ReturnType<typeof previewMetricHealthRule>>>
+    export type PreviewMetricHealthRuleMutationBody = BodyType<MetricHealthPreviewInput>
+    export type PreviewMetricHealthRuleMutationError = ErrorType<unknown>
+    export type PreviewMetricHealthRuleMutationVariables = {ruleId: string;data: BodyType<MetricHealthPreviewInput>}
+
+    export const usePreviewMetricHealthRule = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewMetricHealthRule>>, TError,PreviewMetricHealthRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewMetricHealthRule>>,
+        TError,
+        PreviewMetricHealthRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewMetricHealthRuleMutationOptions(options), queryClient);
+    }
+
+export const getPublishMetricHealthRuleUrl = (ruleId: string,) => {
+
+
+
+
+  return `/api/v1/admin/metric-health-rules/${ruleId}/publish`
+}
+
+export const publishMetricHealthRule = async (ruleId: string,
+    metricHealthPublishInput: MetricHealthPublishInput, options?: Parameters<typeof customFetch>[1]): Promise<MetricHealthRuleRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MetricHealthRuleRecord>(getPublishMetricHealthRuleUrl(ruleId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(metricHealthPublishInput)
+  }
+);}
+
+
+
+
+
+export const getPublishMetricHealthRuleMutationKey = () => ['publishMetricHealthRule'] as const;
+
+export const getPublishMetricHealthRuleMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishMetricHealthRule>>, TError,PublishMetricHealthRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishMetricHealthRule>>, TError,PublishMetricHealthRuleMutationVariables, TContext> => {
+
+const mutationKey = getPublishMetricHealthRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishMetricHealthRule>>, PublishMetricHealthRuleMutationVariables> = (props) => {
+          const {ruleId,data} = props ?? {};
+
+          return  publishMetricHealthRule(ruleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishMetricHealthRuleMutationResult = NonNullable<Awaited<ReturnType<typeof publishMetricHealthRule>>>
+    export type PublishMetricHealthRuleMutationBody = BodyType<MetricHealthPublishInput>
+    export type PublishMetricHealthRuleMutationError = ErrorType<unknown>
+    export type PublishMetricHealthRuleMutationVariables = {ruleId: string;data: BodyType<MetricHealthPublishInput>}
+
+    export const usePublishMetricHealthRule = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishMetricHealthRule>>, TError,PublishMetricHealthRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishMetricHealthRule>>,
+        TError,
+        PublishMetricHealthRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishMetricHealthRuleMutationOptions(options), queryClient);
+    }
 
 export const getGetMinistryDataAdminUrl = () => {
 
