@@ -75,20 +75,98 @@ const MEASURES: Record<string, Array<[string, string]>> = {
   ],
 };
 const SCOPES = [
-  ["all", "Sunday total / all"],
-  ["service-1", "First service"],
-  ["service-2", "Second service"],
-  ["service-3", "Third service"],
-  ["guest-services", "Guest Services"],
-  ["safety-team", "Safety"],
-  ["kids-checkin", "Kids' Check-In"],
-  ["rally", "Rally"],
-  ["large-group", "Large group"],
-  ["small-group", "Small group"],
+  ["all", "All / ministry-wide"],
+  ["service-1", "First service only"],
+  ["service-2", "Second service only"],
+  ["service-3", "Third service only"],
+  ["guest-services", "Guest Services only"],
+  ["safety-team", "Safety team only"],
+  ["kids-checkin", "Kids' Check-In only"],
+  ["rally", "Rally only"],
+  ["large-group", "Large group only"],
+  ["small-group", "Small group only"],
 ] as const;
 const MINISTRY_SCOPES: Record<string, Array<[string, string]>> = {
   giving: [["all", "All giving"]],
   "service-programming": [["all", "All services"]],
+};
+const MEASURE_DETAILS: Record<string, { option: string; help: string }> = {
+  giving_total: {
+    option: "weekly USD amount",
+    help: "Weekly received gifts designated to the mapped General Giving fund. Thresholds use cents: 100 = $1.00.",
+  },
+  giving_units: {
+    option: "distinct people",
+    help: "Counts each person with a qualifying General Giving gift once per week, regardless of repeat gifts.",
+  },
+  recurring_schedules: {
+    option: "active plans, not dollars",
+    help: "Counts recurring donation schedules observed as active; it does not count dollars received or historical donors.",
+  },
+  group_participants: {
+    option: "unique group members",
+    help: "Counts each person once across eligible active groups. This is a roster snapshot, not meeting attendance.",
+  },
+  group_count: {
+    option: "active groups",
+    help: "Counts non-archived groups at scan time; it is not a reconstructed weekly history.",
+  },
+  group_attendance: {
+    option: "attended meetings",
+    help: "Counts explicit attended event/person pairs at eligible meetings. Memberships and RSVPs are not attendance.",
+  },
+  group_memberships: {
+    option: "membership count",
+    help: "Counts observed membership records; one person may have multiple memberships. This is not meeting attendance.",
+  },
+  group_leaders: {
+    option: "leader records",
+    help: "Counts observed group memberships whose recorded PCO role is leader.",
+  },
+  coaches: {
+    option: "workbook coach count",
+    help: "Uses the accepted workbook's coach count; a PCO leader role is not automatically treated as a coach.",
+  },
+  guest_services_volunteers: {
+    option: "workbook count",
+    help: "Uses the accepted workbook's Guest Services volunteer count; it is not inferred from a schedule.",
+  },
+  total_volunteers: {
+    option: "workbook total",
+    help: "Uses the accepted workbook total. Component ministry counts are not added unless the source defines deduplication.",
+  },
+  attendance: {
+    option: "unique check-in people",
+    help: "Counts distinct people with eligible Sunday check-ins for this ministry and scope.",
+  },
+  first_known: {
+    option: "first seen in history",
+    help: "Counts participants first observed in the available imported history; it does not claim their first-ever visit.",
+  },
+  scheduled: {
+    option: "scheduled, not served",
+    help: "Counts people on dated plans, including unconfirmed or declined schedules. It is not actual serving.",
+  },
+  accepted: {
+    option: "accepted, not served",
+    help: "Counts people who accepted a serving assignment; acceptance is not proof they served.",
+  },
+  adult_in_person_attendance: {
+    option: "two-service total",
+    help: "Combines the two approved adult in-person service counts. A complete total requires both service slots.",
+  },
+};
+const SCOPE_DETAILS: Record<string, string> = {
+  all: "Includes all eligible data for the selected measure and ministry.",
+  "service-1": "Includes only the first service.",
+  "service-2": "Includes only the second service.",
+  "service-3": "Includes only the third service.",
+  "guest-services": "Includes only Guest Services.",
+  "safety-team": "Includes only the Safety team.",
+  "kids-checkin": "Includes only Kids' Check-In.",
+  rally: "Includes only Rally.",
+  "large-group": "Includes only Large group.",
+  "small-group": "Includes only Small group.",
 };
 const UNIT_LABELS: Record<string, string> = {
   giving_total: "USD minor units (100 = $1.00)",
@@ -232,6 +310,26 @@ function RuleEditor({
   formError: string;
 }) {
   const options = useMemo(() => MEASURES[form.ministry] ?? [], [form.ministry]);
+  const measureDetail = MEASURE_DETAILS[form.measure];
+  const scopeOptions = MINISTRY_SCOPES[form.ministry] ?? SCOPES;
+  const scopeDetail =
+    form.ministry === "giving" && form.scope === "all"
+      ? "Uses the General Giving aggregate, not all-fund totals or donor-level data."
+      : form.ministry === "service-programming" && form.scope === "all"
+        ? "Uses the complete supported service scope for this measure."
+        : (SCOPE_DETAILS[form.scope] ?? "Limits the rule to the selected scope.");
+  const directionDetail =
+    form.direction === "higher"
+      ? "Rates this week's value: at or above the healthy boundary is healthy; at or above the watch boundary is watch. The previous week is shown for comparison but does not set the rating."
+      : form.direction === "lower"
+        ? "Rates this week's value: at or below the healthy boundary is healthy; at or below the watch boundary is watch. The previous week is shown for comparison but does not set the rating."
+        : form.direction === "target"
+          ? "Rates how far this week's value is from the target. The thresholds are maximum distances: healthy distance first, then watch distance."
+          : "Choose whether larger values, smaller values, or closeness to a target should count as healthier.";
+  const referenceDetail =
+    form.referenceMode === "target"
+      ? "The target is the benchmark. Health is based on distance from it, not whether the value is above or below it. This choice follows the Target direction."
+      : "Shows the prior week's value and the change. For higher/lower rules, thresholds still rate this week's value. This choice follows the direction.";
   const update = (key: keyof FormState, value: string) => {
     if (key === "direction") {
       setForm({
@@ -262,9 +360,10 @@ function RuleEditor({
         {isDraft ? `Edit draft · v${savedDraft.version}` : "New health rule"}
       </h3>
       <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-        These settings apply only to existing server-calculated aggregates. Enter approved
-        thresholds; no example values are prefilled. “Target” thresholds are maximum distances from
-        the target value.
+        Choose an existing metric and define how its current value is rated. Direction and
+        thresholds determine the status; the reference controls the comparison shown. This rule does
+        not change the metric or its source. Enter approved thresholds; no example values are
+        prefilled.
       </p>
       <p className="mt-1 text-[11px] text-muted-foreground">
         Threshold and target units:{" "}
@@ -275,6 +374,7 @@ function RuleEditor({
         <SelectField
           name="health-ministry"
           label="Ministry"
+          hint="Choose which ministry this rule belongs to. Available measures and scopes change with this selection."
           value={form.ministry}
           onChange={(value) => update("ministry", value)}
         >
@@ -287,22 +387,27 @@ function RuleEditor({
         <SelectField
           name="health-measure"
           label="Existing measure"
+          hint={
+            measureDetail?.help ??
+            "Choose an existing server-calculated measure. This rule does not create or change the underlying metric."
+          }
           value={form.measure}
           onChange={(value) => update("measure", value)}
         >
           {options.map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {MEASURE_DETAILS[value] ? `${label} — ${MEASURE_DETAILS[value].option}` : label}
             </option>
           ))}
         </SelectField>
         <SelectField
           name="health-scope"
           label="Scope"
+          hint={scopeDetail}
           value={form.scope}
           onChange={(value) => update("scope", value)}
         >
-          {(MINISTRY_SCOPES[form.ministry] ?? SCOPES).map(([value, label]) => (
+          {scopeOptions.map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
@@ -311,23 +416,25 @@ function RuleEditor({
         <SelectField
           name="health-direction"
           label="Direction"
+          hint={directionDetail}
           value={form.direction}
           onChange={(value) => update("direction", value)}
         >
-          <option value="higher">Higher is better</option>
-          <option value="lower">Lower is better</option>
-          <option value="target">Closer to target is better</option>
+          <option value="higher">Higher is better — healthy above the limit</option>
+          <option value="lower">Lower is better — healthy below the limit</option>
+          <option value="target">Closer to target — healthy near the goal</option>
         </SelectField>
         <SelectField
           name="health-reference"
           label="Reference"
+          hint={referenceDetail}
           value={form.referenceMode}
           onChange={(value) => update("referenceMode", value)}
         >
           {form.direction === "target" ? (
-            <option value="target">Target value</option>
+            <option value="target">Target value — fixed benchmark</option>
           ) : (
-            <option value="previous_week">Previous week</option>
+            <option value="previous_week">Previous week — comparison only</option>
           )}
         </SelectField>
         {form.referenceMode === "target" && (
@@ -337,10 +444,18 @@ function RuleEditor({
               type="number"
               step="any"
               required
+              aria-describedby="health-target-hint"
               value={form.targetValue}
               onChange={(event) => update("targetValue", event.target.value)}
               className="h-10 w-full rounded-md border bg-background px-3"
             />
+            <span
+              id="health-target-hint"
+              data-testid="help-health-target"
+              className="block text-[10.5px] font-normal text-muted-foreground"
+            >
+              Enter the approved benchmark in the measure’s units.
+            </span>
           </label>
         )}
         <label className="block space-y-1.5 text-[12px] font-medium">
@@ -354,7 +469,9 @@ function RuleEditor({
             className="h-10 w-full rounded-md border bg-background px-3"
           />
           <span className="block text-[10.5px] font-normal text-muted-foreground">
-            For target rules, this is the maximum healthy distance from target.
+            {form.direction === "target"
+              ? "For target rules, this is the largest distance from target that still counts as healthy."
+              : `This boundary applies to this week's value (${UNIT_LABELS[form.measure] ?? "measure units"}), not its change from the reference.`}
           </span>
         </label>
         <label className="block space-y-1.5 text-[12px] font-medium">
@@ -368,22 +485,31 @@ function RuleEditor({
             className="h-10 w-full rounded-md border bg-background px-3"
           />
           <span className="block text-[10.5px] font-normal text-muted-foreground">
-            The boundary between watch and at risk; ordering follows direction.
+            {form.direction === "target"
+              ? "For target rules, values farther than the healthy distance but within this distance are watch."
+              : `This boundary separates watch from at risk (${UNIT_LABELS[form.measure] ?? "measure units"}). Higher rules need healthy ≥ watch; lower rules need healthy ≤ watch.`}
           </span>
         </label>
         <label className="block space-y-1.5 text-[12px] font-medium">
-          Minimum evidence
+          Minimum evidence count
           <input
             type="number"
             min="0"
             step="1"
             required
+            aria-describedby="health-evidence-hint"
             value={form.minimumEvidence}
             onChange={(event) => update("minimumEvidence", event.target.value)}
             className="h-10 w-full rounded-md border bg-background px-3"
           />
-          <span className="block text-[10.5px] font-normal text-muted-foreground">
-            Enter 0 only when evidence count is not required for this rule.
+          <span
+            id="health-evidence-hint"
+            data-testid="help-health-evidence"
+            className="block text-[10.5px] font-normal text-muted-foreground"
+          >
+            Requires this many source-denominator items. If preview says the denominator is
+            unavailable, any positive value leaves the week insufficient. Use 0 only when no
+            evidence-count floor is required.
           </span>
         </label>
       </div>
@@ -434,8 +560,16 @@ function RuleEditor({
               type="date"
               value={publishDate}
               onChange={(event) => onPublishDate(event.target.value)}
+              aria-describedby="health-effective-date-hint"
               className="h-10 w-full rounded-md border bg-background px-3"
             />
+            <span
+              id="health-effective-date-hint"
+              data-testid="help-health-effective-date"
+              className="block text-[10.5px] font-normal text-muted-foreground"
+            >
+              The first Sunday this published version applies. Earlier weeks keep their prior rule.
+            </span>
           </label>
           <label className="block space-y-1.5 text-[12px] font-medium">
             Publication note

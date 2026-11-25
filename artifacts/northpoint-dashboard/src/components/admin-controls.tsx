@@ -46,17 +46,21 @@ export function SelectField({
   onChange,
   children,
   name,
+  hint,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   children: ReactNode;
   name: string;
+  hint?: string;
 }) {
+  const hintId = hint ? `${name}-hint` : undefined;
   return (
-    <Field label={label}>
+    <Field label={label} hint={hint} hintId={hintId}>
       <select
         data-testid={`select-${name}`}
+        aria-describedby={hintId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         required
@@ -231,13 +235,29 @@ export function AuditRow({ item, users }: { item: AuditRecord; users: AccessUser
   );
 }
 
-function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+function Field({
+  label,
+  children,
+  hint,
+  hintId,
+}: {
+  label: string;
+  children: ReactNode;
+  hint?: string;
+  hintId?: string;
+}) {
   return (
     <label className="block space-y-1.5">
       <span className="text-[12px] font-medium text-foreground">{label}</span>
       {children}
       {hint && (
-        <span className="block text-[11px] leading-relaxed text-muted-foreground">{hint}</span>
+        <span
+          id={hintId}
+          data-testid={hintId ? `help-${hintId.replace(/-hint$/, "")}` : undefined}
+          className="block text-[11px] leading-relaxed text-muted-foreground"
+        >
+          {hint}
+        </span>
       )}
     </label>
   );
