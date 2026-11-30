@@ -6,7 +6,7 @@ Phase 5B closed for development on November 20, 2026. The [brief and closeout](.
 What is happening this week? How does it compare to plan, 4-week trend and YoY? Where is ministry health improving or declining? Which measurable next step deserves attention?
 
 ## Requested information
-Middle-school total and 9:00/11:00 attendance, first-timers, group/grade/gender/service, SGL rally, Engage/Involve/Challenge scorecard, optional social metrics.
+Middle-school total and 9:30/11:00 attendance, first-timers, group/grade/gender/service, SGL rally, Engage/Involve/Challenge scorecard, optional social metrics.
 
 ## Sources and definitions
 

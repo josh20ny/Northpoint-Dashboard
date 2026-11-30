@@ -2,7 +2,7 @@
  * Apply the owner-confirmed recurring service-time routes for Normal Service
  * Times. Preview by default; --apply writes through the audited repository.
  *
- * The dated November 8 EventTime rows are templates only. The publisher
+ * The dated December 6 EventTime rows are templates only. The publisher
  * matches future EventTimes by the same event and Chicago-local start time.
  * This operation does not fetch PCO or publish metrics.
  */
@@ -10,9 +10,9 @@ import { pool } from "@workspace/db";
 import { createMinistryMapping } from "../lib/ministry-data";
 import type { AdminActor } from "../lib/administration";
 
-const effectiveFrom = "2026-11-08";
+const effectiveFrom = "2026-12-06";
 const approvedRoutes = [
-  { time: "09:00", scope: "service-1", ministries: ["upstreet", "waumba-land", "transit"] },
+  { time: "09:30", scope: "service-1", ministries: ["upstreet", "waumba-land", "transit"] },
   { time: "11:00", scope: "service-2", ministries: ["upstreet", "waumba-land", "transit"] },
   { time: "16:30", scope: "service-3", ministries: ["insideout"] },
 ] as const;
@@ -22,7 +22,7 @@ class ApprovedServiceRouteError extends Error {}
 async function main() {
   const c = await pool.connect();
   let actor: AdminActor;
-  let targets: { externalId: string; time: string; scope: string; ministry: string }[] = [];
+  let targets: { externalId: string; time: string; scope: string; ministry: string }[];
   try {
     await c.query("BEGIN READ ONLY");
     await c.query("SELECT set_config('np.role','admin',true)");
@@ -62,7 +62,7 @@ async function main() {
       timeIds.size !== times.rows.length
     )
       throw new ApprovedServiceRouteError(
-        "Approved November 8 service-time templates are missing or ambiguous",
+        "Approved December 6 service-time templates are missing or ambiguous",
       );
 
     targets = approvedRoutes.flatMap((route) =>
@@ -127,7 +127,7 @@ async function main() {
         effectiveTo: null,
         note:
           `Owner-confirmed recurring Normal Service Times route: ${target.time} Chicago time ` +
-          `for ${target.ministry}. November 8 EventTime is a recurring template; future dated ` +
+          `for ${target.ministry}. December 6 EventTime is a recurring template; future dated ` +
           "EventTimes match by event and local clock time. No historical backcasting.",
         enabled: true,
       });

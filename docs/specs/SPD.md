@@ -6,7 +6,7 @@ Phase 5B closed for development on November 20, 2026. The [brief and closeout](.
 What is happening this week? How does it compare to plan, 4-week trend and YoY? Where is ministry health improving or declining? Which measurable next step deserves attention?
 
 ## Requested information
-Adult 9:00 and 11:00 in-person attendance, online connections and legacy multiplier, service capacity/distribution, volunteers, service plans, scorecards (Welcome/Music/Vision/Message/Production/Walk Away).
+Adult 9:30 and 11:00 in-person attendance, online connections and legacy multiplier, service capacity/distribution, volunteers, service plans, scorecards (Welcome/Music/Vision/Message/Production/Walk Away).
 
 ## Sources and definitions
 

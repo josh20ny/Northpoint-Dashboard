@@ -459,7 +459,7 @@ Store event timestamps in UTC where appropriate.
 
 Preserve historical service times and venue changes.
 
-Current regular Sunday service times are 9:00 AM and 11:00 AM for adult environments, with InsideOut meeting at 4:30 PM.
+Effective December 6, 2026, current regular Sunday service times are 9:30 AM and 11:00 AM for adult environments, with InsideOut meeting at 4:30 PM. Preserve the earlier effective-dated service-time history.
 
 Historical service schedules may differ and must remain historically accurate.
 

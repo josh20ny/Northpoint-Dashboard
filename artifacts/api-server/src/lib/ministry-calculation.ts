@@ -894,8 +894,11 @@ export function compileMinistryFacts(
         const roomClocks = new Set(
           refs(e, "locations").flatMap((id) => {
             const name = locations.get(id)?.attributes.name;
-            const prefix = typeof name === "string" ? /^(9:00|11:00)\b/.exec(name.trim()) : null;
-            return prefix ? [prefix[1] === "9:00" ? "09:00" : "11:00"] : [];
+            const prefix =
+              typeof name === "string" ? /^(9:00|9:30|11:00)\b/.exec(name.trim()) : null;
+            return prefix
+              ? [prefix[1] === "11:00" ? "11:00" : prefix[1] === "9:30" ? "09:30" : "09:00"]
+              : [];
           }),
         );
         if (roomClocks.size) {

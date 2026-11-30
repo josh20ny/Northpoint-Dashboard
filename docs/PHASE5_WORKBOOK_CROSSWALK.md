@@ -113,8 +113,10 @@ columns have no usable cached values in the imported range. No formulas were
 executed. Child/student all-service attendance continues to use the previously
 imported historical blocks rather than duplicate operating totals.
 
-Historical first-service observations retain the workbook's 9:30 AM label;
-current PCO first-service observations retain 9:00 AM.
+Historical first-service observations retain the workbook's 9:30 AM label.
+PCO first-service observations retain their effective-dated times: 9:30 AM
+from March 20, 2022 through April 19, 2026; 9:00 AM from April 26 through
+November 29, 2026; and 9:30 AM beginning December 6, 2026.
 
 ## Remaining source-labeled operating measures — approved 2026-11-17
 

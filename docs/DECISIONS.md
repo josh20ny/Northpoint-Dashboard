@@ -31,6 +31,21 @@
 
 New decisions must be dated with owner, alternatives, migration impact, and tests.
 
+## Regular Sunday service-time change — 2026-11-29
+
+**APPROVED**, owner: product owner. Starting December 6, 2026, the first
+regular Sunday service is 9:30 AM and the second remains 11:00 AM. Preserve
+earlier service-time eras, including the PCO first service at 9:00 AM through
+November 29, 2026; do not rewrite historical records or effective-dated routes.
+InsideOut remains at 4:30 PM.
+
+Alternative: keep the 9:00 AM first service after December 6. Migration impact:
+none; the server-side recurring route now expects the December 6 9:30 AM
+Planning Center template. The corresponding audited CMS mapping was not changed
+by this code update and must be present before those records can route. Tests
+cover current 9:30 routing, earlier 9:00 room labels, and date-aware history
+labels.
+
 ## Phase 5B source and display decisions — 2026-11-18
 
 **Approved by the product owner in the post–Phase 5 walkthrough and written clarification.** Planning Center is the authority for any number it records or that can be calculated faithfully from its API records. Read synchronized server-side data. Investigate a temporary sync failure, incomplete publication or discrepancy with the workbook before classifying that period’s coverage. Keep a usable partial PCO value visibly partial. For documented periods or measures outside PCO coverage, use an accepted, comparable workbook observation with lineage. Manual auditorium headcounts remain available. Compare overlapping sources privately by metric, definition, date, period, scope and unit. Record the difference and its explanation without overwriting either observation.

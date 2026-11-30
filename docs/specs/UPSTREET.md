@@ -6,7 +6,7 @@ Phase 5B closed for development on November 20, 2026. The [brief and closeout](.
 What is happening this week? How does it compare to plan, 4-week trend and YoY? Where is ministry health improving or declining? Which measurable next step deserves attention?
 
 ## Requested information
-Elementary children, 9:00/11:00 attendance and first-time visits; repeat check-ins by age/grade, gender, service and mat (define mat), volunteer rally and small-group participation, scorecard.
+Elementary children, 9:30/11:00 attendance and first-time visits; repeat check-ins by age/grade, gender, service and mat (define mat), volunteer rally and small-group participation, scorecard.
 
 ## Sources and definitions
 

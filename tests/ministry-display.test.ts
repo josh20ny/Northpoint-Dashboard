@@ -186,16 +186,23 @@ describe("ministry service scope labels", () => {
       expect(scopeLabel(`fuel-${year}`, "pco")).toBe(`Fuel ${year}`);
     expect(scopeLabel("fuel", "workbook")).toBe("Fuel (campaign unspecified)");
   });
-  it("shows the workbook's 9:30 first service without mislabelling current PCO data", () => {
+  it("labels the current 9:30 first service and keeps workbook history distinct", () => {
     expect(scopeLabel("service-1", "workbook")).toBe("9:30 AM (workbook)");
-    expect(scopeLabel("service-1", "pco")).toBe("9:00 AM");
+    expect(scopeLabel("service-1", "pco")).toBe("9:30 AM (PCO)");
+    expect(scopeLabel("service-1")).toBe("First service");
   });
 
-  it("identifies both service-time eras when a history table spans both sources", () => {
-    const weeks = ["2026-11-01", "2026-11-08"];
-    const [series] = buildSeries([metric(weeks[0]!, "workbook"), metric(weeks[1]!, "pco")]);
+  it("identifies workbook history and both PCO service-time eras", () => {
+    const weeks = ["2026-11-01", "2026-11-08", "2026-12-06"];
+    const [series] = buildSeries([
+      metric(weeks[0]!, "workbook"),
+      metric(weeks[1]!, "pco"),
+      metric(weeks[2]!, "pco"),
+    ]);
 
-    expect(seriesScopeLabel(series!, weeks)).toBe("First service · 9:30 AM workbook / 9:00 AM PCO");
+    expect(seriesScopeLabel(series!, weeks)).toBe(
+      "First service · 9:30 AM workbook / 9:00 AM PCO through Nov 29, 2026 / 9:30 AM PCO from Dec 6, 2026",
+    );
   });
 
   it("keeps source-labeled workbook metrics as separate titled series", () => {

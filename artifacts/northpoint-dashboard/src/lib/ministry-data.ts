@@ -183,11 +183,12 @@ export const SCOPES = [
 
 export const scopeLabel = (scope: string, source?: string) => {
   if (scope === "service-1" && source === "workbook") return "9:30 AM (workbook)";
+  if (scope === "service-1" && source === "pco") return "9:30 AM (PCO)";
   if (/^fuel-\d{4}$/.test(scope)) return `Fuel ${scope.slice("fuel-".length)}`;
   return (
     {
       all: "All services",
-      "service-1": "9:00 AM",
+      "service-1": "First service",
       "service-2": "11:00 AM",
       "service-3": "4:30 PM",
       "transit-weekend": "Transit Weekend · separate team",
@@ -298,13 +299,19 @@ export const isGuestServicesSeries = (series: Pick<Series, "measure" | "scope">)
   ["guest-services", "safety-team", "kids-checkin"].includes(series.scope);
 
 export function seriesScopeLabel(series: Series, weeks: string[]) {
-  const sources = new Set(
-    weeks
-      .map((week) => series.byWeek.get(week)?.source)
-      .filter((source): source is string => !!source),
-  );
-  if (series.scope === "service-1" && sources.has("workbook") && sources.has("pco"))
-    return "First service · 9:30 AM workbook / 9:00 AM PCO";
+  const rows = weeks
+    .map((week) => ({ week, source: series.byWeek.get(week)?.source }))
+    .filter((row): row is { week: string; source: string } => !!row.source);
+  const sources = new Set(rows.map(({ source }) => source));
+  if (series.scope === "service-1" && rows.length) {
+    const labels: string[] = [];
+    if (sources.has("workbook")) labels.push("9:30 AM workbook");
+    if (rows.some(({ week, source }) => source === "pco" && week < "2026-12-06"))
+      labels.push("9:00 AM PCO through Nov 29, 2026");
+    if (rows.some(({ week, source }) => source === "pco" && week >= "2026-12-06"))
+      labels.push("9:30 AM PCO from Dec 6, 2026");
+    if (labels.length) return `First service · ${labels.join(" / ")}`;
+  }
   if (sources.size === 1) return scopeLabel(series.scope, [...sources][0]);
   return scopeLabel(series.scope);
 }
