@@ -43,10 +43,10 @@ prior period; exact pairings for each signal still need confirmation.
 For each timing signal, include average days among people who reached the
 event and the cohort share reaching it as follow-up progresses. Do not impose a
 90- or 180-day target deadline; compare cohorts at equivalent ages so newer
-cohorts are not unfairly compared with older ones. The exact cohort method and
-cohort comparison baseline still need owner approval. A timing cohort needs at
-least five first-time givers and at least five observed conversions to score;
-otherwise its indicator is Insufficient data.
+cohorts are not unfairly compared with older ones. Use the latest three
+eligible monthly cohorts versus the preceding three at matched ages. A timing
+cohort needs at least five first-time givers and at least five observed
+conversions to score; otherwise its indicator is Insufficient data.
 
 Group first-time givers by calendar month. This is a reporting group, not a
 required conversion deadline.

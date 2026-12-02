@@ -43,7 +43,8 @@ with no fixed conversion deadline and a minimum of five first-time givers and
 five conversions per cohort. The overall score is an equal-weight majority:
 at least three Healthy means Healthy, at least three At Risk means At Risk,
 otherwise Watch. The composite is Insufficient data unless all five
-indicators have adequate evidence.
+indicators have adequate evidence. Compare the latest three eligible monthly
+cohorts with the preceding three at equivalent ages.
 
 **Why:** The owner explicitly described these five Giving outcomes, asked for a
 separate indicator for each plus an overall cumulative health result, and

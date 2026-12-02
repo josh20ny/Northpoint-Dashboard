@@ -171,6 +171,10 @@ composite unless all five indicators have adequate evidence.
 givers and at least five observed conversions before its timing average/status
 is scored. Otherwise that indicator has Insufficient data.
 
+**APPROVED follow-up:** Compare the latest three eligible monthly timing
+cohorts with the preceding three, at equivalent ages since first gift. This
+comparison span is not a deadline to convert.
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without
