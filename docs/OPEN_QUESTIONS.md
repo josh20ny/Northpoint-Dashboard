@@ -48,7 +48,8 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
   average days plus cohort conversion share as follow-up progresses, comparing
   equivalent ages without a fixed target deadline. First-time givers are
   grouped by calendar month. The approved composite is an equal-weight
-  majority; confirm missing-data handling and a minimum evidence policy.
+  majority, and any unsupported indicator makes the composite Insufficient
+  data. Set a minimum cohort size/evidence rule before implementation.
 - No age-based stale threshold is approved. Current health results show source
   freshness and preserve explicit stale/invalidated quality, but do not infer
   staleness from an invented number of days.

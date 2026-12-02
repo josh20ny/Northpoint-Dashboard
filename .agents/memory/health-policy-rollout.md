@@ -41,7 +41,8 @@ existing Northpoint-wide first-recorded-gift definition across all funds; the
 second gift may be to any fund. Timing cohorts are grouped by calendar month,
 with no fixed conversion deadline. The overall score is an equal-weight
 majority: at least three Healthy means Healthy, at least three At Risk means
-At Risk, otherwise Watch.
+At Risk, otherwise Watch. The composite is Insufficient data unless all five
+indicators have adequate evidence.
 
 **Why:** The owner explicitly described these five Giving outcomes, asked for a
 separate indicator for each plus an overall cumulative health result, and

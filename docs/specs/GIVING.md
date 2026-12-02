@@ -33,7 +33,8 @@ person-linked donor data.
 The owner selected an equal-weight majority for the aggregate: three or more
 Healthy indicators means Healthy; three or more At Risk indicators means At
 Risk; otherwise the aggregate is Watch. Handling of unsupported indicators
-still needs approval.
+is Insufficient data: do not score the composite unless all five indicators
+have adequate evidence.
 
 The owner selected matched elapsed periods for weekly evaluation through the
 latest completed Sunday. Compare only the same amount of elapsed time in each

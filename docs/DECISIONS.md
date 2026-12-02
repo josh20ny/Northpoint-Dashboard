@@ -164,7 +164,8 @@ trends. Calendar month is a cohort grouping only, not a conversion deadline.
 **APPROVED follow-up:** Give the five indicators equal weight in the composite.
 Three or more Healthy indicators means overall Healthy; three or more At Risk
 indicators means overall At Risk; otherwise the aggregate is Watch. Handling of
-signals without enough evidence remains open.
+signals without enough evidence is **Insufficient data**; do not score the
+composite unless all five indicators have adequate evidence.
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

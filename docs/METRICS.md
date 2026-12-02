@@ -115,7 +115,8 @@ need owner approval.
 
 The overall status uses an equal-weight majority across the five indicators:
 three or more Healthy is Healthy, three or more At Risk is At Risk, otherwise
-Watch. The policy for unsupported indicators remains open.
+Watch. If any indicator lacks sufficient evidence, the overall status is
+Insufficient data rather than a partial score.
 
 ### Service Programming — approved
 
