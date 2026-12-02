@@ -130,7 +130,7 @@ application mechanism per database. No production release is authorized by this 
 
 ## Current roadmap slice
 
-The [roadmap](docs/ROADMAP.md) records Phase 6 as closed for development and Phase 7 as in progress. Service Programming is the first ministry with an approved code-defined health rule; the remaining ministries need their own definitions and formulas before Phase 7 closes. The [Phase 6 closeout](docs/PHASE_6.md), [Phase 5 status record](docs/PHASE5_STATUS.md), [Phase 5B closeout](docs/PHASE_5B.md) and [adult attendance reconciliation](docs/PHASE_4_RECONCILIATION.md) document shipped work and its limits.
+The [roadmap](docs/ROADMAP.md) records Phase 6 as closed for development and Phase 7 as in progress. Service Programming and Giving have approved code-defined health rules; Giving's five indicators and card are implemented for owner review. The remaining ministries need their own definitions and formulas before Phase 7 closes. The [Phase 6 closeout](docs/PHASE_6.md), [Phase 5 status record](docs/PHASE5_STATUS.md), [Phase 5B closeout](docs/PHASE_5B.md) and [adult attendance reconciliation](docs/PHASE_4_RECONCILIATION.md) document shipped work and its limits.
 
 ## Non-negotiable standards
 

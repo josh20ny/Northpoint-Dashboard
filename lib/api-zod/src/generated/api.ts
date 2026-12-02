@@ -230,6 +230,19 @@ export const getMinistryHealthResponseLatestCompletedWeekRegExp = new RegExp('^\
 export const getMinistryHealthResponseEvaluationsItemWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getMinistryHealthResponseEvaluationsItemEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getMinistryHealthResponseServiceProgrammingOneWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseGivingHealthOneWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCommonAgeDaysMin = 0;
+
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentParticipantsMin = 0;
+
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentConvertedMin = 0;
+
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceParticipantsMin = 0;
+
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceConvertedMin = 0;
+
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentMonthsItemRegExp = new RegExp('^\\d{4}-\\d{2}$');
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceMonthsItemRegExp = new RegExp('^\\d{4}-\\d{2}$');
 
 
 export const GetMinistryHealthResponse = zod.object({
@@ -286,6 +299,36 @@ export const GetMinistryHealthResponse = zod.object({
   "comparableWeeks": zod.number().int().nullable(),
   "reason": zod.string()
 })
+}),zod.null()]),
+  "givingHealth": zod.union([zod.object({
+  "week": zod.string().regex(getMinistryHealthResponseGivingHealthOneWeekRegExp),
+  "status": zod.enum(['healthy', 'watch', 'at_risk', 'insufficient_data']),
+  "definition": zod.string(),
+  "reason": zod.string(),
+  "indicators": zod.array(zod.object({
+  "key": zod.enum(['general_giving_dollars', 'general_giving_people', 'first_time_givers', 'second_gift_timing', 'recurring_setup_timing']),
+  "title": zod.string(),
+  "status": zod.enum(['healthy', 'watch', 'at_risk', 'insufficient_data']),
+  "definition": zod.string(),
+  "reason": zod.string(),
+  "comparisons": zod.array(zod.object({
+  "label": zod.string(),
+  "unit": zod.string(),
+  "currentValue": zod.number().nullable(),
+  "referenceValue": zod.number().nullable(),
+  "change": zod.number().nullable(),
+  "percentChange": zod.number().nullable()
+})),
+  "cohorts": zod.union([zod.object({
+  "commonAgeDays": zod.number().int().min(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCommonAgeDaysMin),
+  "currentParticipants": zod.number().int().min(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentParticipantsMin),
+  "currentConverted": zod.number().int().min(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentConvertedMin),
+  "referenceParticipants": zod.number().int().min(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceParticipantsMin),
+  "referenceConverted": zod.number().int().min(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceConvertedMin),
+  "currentMonths": zod.array(zod.string().regex(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentMonthsItemRegExp)),
+  "referenceMonths": zod.array(zod.string().regex(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceMonthsItemRegExp))
+}),zod.null()])
+}))
 }),zod.null()])
 })
 

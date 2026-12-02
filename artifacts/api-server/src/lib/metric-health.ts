@@ -24,6 +24,7 @@ import {
   evaluateServiceProgrammingHealth,
   SERVICE_PROGRAMMING_HEALTH_POLICY,
 } from "./service-programming-health";
+import { readGivingHealth } from "./giving-health-source";
 import { evaluateMetricHealth, nextEffectiveRule, sundayRange } from "./metric-health-calculation";
 
 type DbRule = MetricHealthRuleRecord & { effectiveFrom: string | null };
@@ -304,8 +305,11 @@ export async function readMinistryHealth(
     ministry === "service-programming"
       ? await readServiceProgrammingHealth(principal, workspace)
       : null;
-  // Database rules are intentionally dormant while each ministry's policy is
-  // being approved in code. Their records remain stored for a future override source.
+  const anchor =
+    workspace.end < workspace.latestCompletedWeek ? workspace.end : workspace.latestCompletedWeek;
+  const givingHealth = ministry === "giving" ? await readGivingHealth(principal, anchor) : null;
+  // Database rule reads stay dormant while policies are approved in code; the
+  // schema remains a future configuration seam.
   const rules: DbRule[] = [];
   return {
     ministry,
@@ -313,6 +317,7 @@ export async function readMinistryHealth(
     end: workspace.end,
     latestCompletedWeek: workspace.latestCompletedWeek,
     serviceProgramming,
+    givingHealth,
     evaluations: buildRuleTimeline(
       ministry,
       workspace.start,

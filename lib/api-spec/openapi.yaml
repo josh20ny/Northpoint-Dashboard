@@ -37,7 +37,11 @@ paths:
     get:
       operationId: getGivingHealth
       parameters:
-        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000, default: 1 } }
+        - {
+            name: page,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 10000, default: 1 },
+          }
       responses:
         "200":
           description: Admin-only versioned donor signals for future health integration
@@ -51,7 +55,11 @@ paths:
         - { name: ministry, in: path, required: true, schema: { type: string } }
         - { name: start, in: query, schema: { type: string } }
         - { name: end, in: query, schema: { type: string } }
-        - { name: averageWeeks, in: query, schema: { type: integer, minimum: 1, maximum: 52, default: 4 } }
+        - {
+            name: averageWeeks,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 52, default: 4 },
+          }
       responses:
         "200":
           description: Safe published ministry aggregates only
@@ -165,7 +173,11 @@ paths:
     get:
       operationId: getCheckInReview
       parameters:
-        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000, default: 1 } }
+        - {
+            name: page,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 10000, default: 1 },
+          }
         - name: date
           in: query
           schema: { type: string, pattern: "^(\\d{4}-\\d{2}-\\d{2}|unknown)$" }
@@ -180,7 +192,12 @@ paths:
     post:
       operationId: resolveCheckIn
       parameters:
-        - { name: checkInId, in: path, required: true, schema: { type: string, pattern: "^[0-9]{1,30}$" } }
+        - {
+            name: checkInId,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: "^[0-9]{1,30}$" },
+          }
       requestBody:
         required: true
         content:
@@ -235,7 +252,11 @@ paths:
     get:
       operationId: getGivingTransactions
       parameters:
-        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 10000, default: 1 } }
+        - {
+            name: page,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 10000, default: 1 },
+          }
       responses:
         "200":
           description: Admin-only audited person-linked giving
@@ -249,7 +270,11 @@ paths:
         - { name: start, in: query, schema: { type: string } }
         - { name: end, in: query, schema: { type: string } }
         - { name: definitionId, in: query, schema: { type: string, format: uuid } }
-        - { name: averageWeeks, in: query, schema: { type: integer, minimum: 1, maximum: 52, default: 4 } }
+        - {
+            name: averageWeeks,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 52, default: 4 },
+          }
       responses:
         "200":
           description: Protected adult attendance workspace
@@ -1068,7 +1093,8 @@ components:
     ScorecardQuestion:
       type: object
       additionalProperties: false
-      required: [id, prompt, responseType, required, missingPolicy, weight, minimum, maximum, choices]
+      required:
+        [id, prompt, responseType, required, missingPolicy, weight, minimum, maximum, choices]
       properties:
         id: { type: string, pattern: "^[a-z][a-z0-9_]{0,47}$" }
         prompt: { type: string, minLength: 1, maxLength: 300 }
@@ -1133,7 +1159,19 @@ components:
         publishNote: { type: string, minLength: 3, maxLength: 1000 }
     ScorecardTemplateVersion:
       type: object
-      required: [id, version, status, effectiveFrom, definition, createdBy, createdAt, publishedBy, publishedAt, publishNote]
+      required:
+        [
+          id,
+          version,
+          status,
+          effectiveFrom,
+          definition,
+          createdBy,
+          createdAt,
+          publishedBy,
+          publishedAt,
+          publishNote,
+        ]
       properties:
         id: { type: string, format: uuid }
         version: { type: integer, minimum: 1 }
@@ -1172,13 +1210,29 @@ components:
       required: [templates, legacyCandidates, auditEvents, recentSources, asOf]
       properties:
         templates: { type: array, items: { $ref: "#/components/schemas/ScorecardTemplate" } }
-        legacyCandidates: { type: array, items: { $ref: "#/components/schemas/ScorecardLegacyCandidate" } }
+        legacyCandidates:
+          { type: array, items: { $ref: "#/components/schemas/ScorecardLegacyCandidate" } }
         auditEvents: { type: array, items: { $ref: "#/components/schemas/ScorecardAuditEvent" } }
-        recentSources: { type: array, items: { $ref: "#/components/schemas/ScorecardSourceRecord" } }
+        recentSources:
+          { type: array, items: { $ref: "#/components/schemas/ScorecardSourceRecord" } }
         asOf: { type: string, format: date-time }
     ScorecardSourceRecord:
       type: object
-      required: [id, templateVersionId, occurrenceId, serviceDate, audienceGroup, sourceKind, sourceName, sourceHash, responseCount, sourceRefs, submittedBy, createdAt]
+      required:
+        [
+          id,
+          templateVersionId,
+          occurrenceId,
+          serviceDate,
+          audienceGroup,
+          sourceKind,
+          sourceName,
+          sourceHash,
+          responseCount,
+          sourceRefs,
+          submittedBy,
+          createdAt,
+        ]
       properties:
         id: { type: string, format: uuid }
         templateVersionId: { type: string, format: uuid }
@@ -1186,7 +1240,8 @@ components:
         serviceDate: { type: [string, "null"], pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
         audienceGroup:
           type: [string, "null"]
-          enum: [online, first_service, second_service, guest_services_or_production_volunteer, null]
+          enum:
+            [online, first_service, second_service, guest_services_or_production_volunteer, null]
         sourceKind: { type: string, enum: [manual, sheet, weekly_history] }
         sourceName: { type: [string, "null"] }
         sourceHash: { type: [string, "null"] }
@@ -1286,7 +1341,8 @@ components:
         serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
         audienceGroup: { $ref: "#/components/schemas/ScorecardAudienceGroup" }
         sourceRef: { type: string, pattern: "^row:[1-9][0-9]{0,5}$" }
-        submittedAtLocal: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$" }
+        submittedAtLocal:
+          { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$" }
         answers:
           type: array
           maxItems: 100
@@ -1329,7 +1385,8 @@ components:
           items: { $ref: "#/components/schemas/ScorecardHistoryResponseDetailInput" }
     ScorecardHistoryImportResult:
       type: object
-      required: [templateVersionId, sourceHash, importedGroups, totalResponses, importedResponseDetails]
+      required:
+        [templateVersionId, sourceHash, importedGroups, totalResponses, importedResponseDetails]
       properties:
         templateVersionId: { type: string, format: uuid }
         sourceHash: { type: string, pattern: "^[a-f0-9]{64}$" }
@@ -1339,7 +1396,20 @@ components:
     ScorecardHistoryResponseDetail:
       type: object
       additionalProperties: false
-      required: [id, serviceDate, templateVersionId, templateName, version, audienceGroup, audienceLabel, sourceRef, submittedAtLocal, answers, comment]
+      required:
+        [
+          id,
+          serviceDate,
+          templateVersionId,
+          templateName,
+          version,
+          audienceGroup,
+          audienceLabel,
+          sourceRef,
+          submittedAtLocal,
+          answers,
+          comment,
+        ]
       properties:
         id: { type: string, format: uuid }
         serviceDate: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
@@ -1349,7 +1419,8 @@ components:
         audienceGroup: { $ref: "#/components/schemas/ScorecardAudienceGroup" }
         audienceLabel: { type: string }
         sourceRef: { type: string, pattern: "^row:[1-9][0-9]{0,5}$" }
-        submittedAtLocal: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$" }
+        submittedAtLocal:
+          { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$" }
         answers:
           type: array
           items: { $ref: "#/components/schemas/ScorecardHistoryResponseAnswer" }
@@ -1365,7 +1436,20 @@ components:
           items: { $ref: "#/components/schemas/ScorecardHistoryResponseDetail" }
     ScorecardHistoricalResult:
       type: object
-      required: [id, templateId, templateName, versionId, version, effectiveFrom, serviceDate, audienceGroup, audienceLabel, responseCount, questions]
+      required:
+        [
+          id,
+          templateId,
+          templateName,
+          versionId,
+          version,
+          effectiveFrom,
+          serviceDate,
+          audienceGroup,
+          audienceLabel,
+          responseCount,
+          questions,
+        ]
       properties:
         id: { type: string, format: uuid }
         templateId: { type: string, format: uuid }
@@ -1416,7 +1500,17 @@ components:
         count: { type: integer, minimum: 0 }
     ScorecardQuestionResult:
       type: object
-      required: [questionId, prompt, responseType, responses, average, distribution, textResponseCount, missingPolicy]
+      required:
+        [
+          questionId,
+          prompt,
+          responseType,
+          responses,
+          average,
+          distribution,
+          textResponseCount,
+          missingPolicy,
+        ]
       properties:
         questionId: { type: string }
         prompt: { type: string }
@@ -1435,7 +1529,20 @@ components:
         answers: { type: array, items: { $ref: "#/components/schemas/ScorecardAnswerInput" } }
     ScorecardOccurrenceTemplate:
       type: object
-      required: [templateId, name, versionId, version, effectiveFrom, definition, responseCount, score, quality, questions, myResponse]
+      required:
+        [
+          templateId,
+          name,
+          versionId,
+          version,
+          effectiveFrom,
+          definition,
+          responseCount,
+          score,
+          quality,
+          questions,
+          myResponse,
+        ]
       properties:
         templateId: { type: string, format: uuid }
         name: { type: string }
@@ -1458,7 +1565,8 @@ components:
         timezone: { type: string }
         planExternalId: { type: [string, "null"] }
         planTitle: { type: [string, "null"] }
-        templates: { type: array, items: { $ref: "#/components/schemas/ScorecardOccurrenceTemplate" } }
+        templates:
+          { type: array, items: { $ref: "#/components/schemas/ScorecardOccurrenceTemplate" } }
     ScorecardWorkspace:
       type: object
       required: [ministry, ministryName, occurrences, trends, historical, asOf]
@@ -1467,7 +1575,8 @@ components:
         ministryName: { type: string }
         occurrences: { type: array, items: { $ref: "#/components/schemas/ScorecardOccurrence" } }
         trends: { type: array, items: { $ref: "#/components/schemas/ScorecardTrend" } }
-        historical: { type: array, items: { $ref: "#/components/schemas/ScorecardHistoricalResult" } }
+        historical:
+          { type: array, items: { $ref: "#/components/schemas/ScorecardHistoricalResult" } }
         asOf: { type: string, format: date-time }
     ScorecardTrendPoint:
       type: object
@@ -1516,7 +1625,18 @@ components:
             origin: { type: string, enum: [owner_default, admin_version] }
     GivingUnit:
       type: object
-      required: [unitId, personIds, firstRecordedAt, lastGiftDate, cadence, expectedDates, missedExpected, lapsed, reason]
+      required:
+        [
+          unitId,
+          personIds,
+          firstRecordedAt,
+          lastGiftDate,
+          cadence,
+          expectedDates,
+          missedExpected,
+          lapsed,
+          reason,
+        ]
       properties:
         unitId: { type: string }
         personIds: { type: array, items: { type: string } }
@@ -1550,7 +1670,22 @@ components:
         acknowledgeSensitiveData: { type: boolean }
     MinistryMetric:
       type: object
-      required: [measure, title, scope, week, period, value, unit, quality, denominator, flags, source, sourceAsOf, definitionVersion]
+      required:
+        [
+          measure,
+          title,
+          scope,
+          week,
+          period,
+          value,
+          unit,
+          quality,
+          denominator,
+          flags,
+          source,
+          sourceAsOf,
+          definitionVersion,
+        ]
       properties:
         measure: { type: string }
         title: { type: string }
@@ -1575,7 +1710,20 @@ components:
         reason: { type: string }
     MinistryDataWorkspace:
       type: object
-      required: [ministry, start, end, latestCompletedWeek, timezone, asOf, metrics, kpis, issues, comparisons, charts]
+      required:
+        [
+          ministry,
+          start,
+          end,
+          latestCompletedWeek,
+          timezone,
+          asOf,
+          metrics,
+          kpis,
+          issues,
+          comparisons,
+          charts,
+        ]
       properties:
         ministry: { type: string }
         start: { type: string }
@@ -1595,7 +1743,18 @@ components:
     MetricHealthRuleInput:
       type: object
       additionalProperties: false
-      required: [ministry, measure, scope, direction, referenceMode, targetValue, greenThreshold, yellowThreshold, minimumEvidence]
+      required:
+        [
+          ministry,
+          measure,
+          scope,
+          direction,
+          referenceMode,
+          targetValue,
+          greenThreshold,
+          yellowThreshold,
+          minimumEvidence,
+        ]
       properties:
         ministry: { type: string, minLength: 1, maxLength: 80 }
         measure: { type: string, minLength: 1, maxLength: 100 }
@@ -1610,7 +1769,19 @@ components:
       allOf:
         - { $ref: "#/components/schemas/MetricHealthRuleInput" }
         - type: object
-          required: [id, ruleKey, version, status, effectiveFrom, createdBy, createdAt, publishedBy, publishedAt, publishNote]
+          required:
+            [
+              id,
+              ruleKey,
+              version,
+              status,
+              effectiveFrom,
+              createdBy,
+              createdAt,
+              publishedBy,
+              publishedAt,
+              publishNote,
+            ]
           properties:
             id: { type: string, format: uuid }
             ruleKey: { type: string, format: uuid }
@@ -1643,7 +1814,25 @@ components:
         weeks: { type: integer, enum: [12, 52] }
     MetricHealthEvaluation:
       type: object
-      required: [ministry, measure, title, scope, unit, week, currentValue, referenceValue, difference, status, reason, freshness, ruleId, ruleVersion, effectiveFrom, whatChanged]
+      required:
+        [
+          ministry,
+          measure,
+          title,
+          scope,
+          unit,
+          week,
+          currentValue,
+          referenceValue,
+          difference,
+          status,
+          reason,
+          freshness,
+          ruleId,
+          ruleVersion,
+          effectiveFrom,
+          whatChanged,
+        ]
       properties:
         ministry: { type: string }
         measure: { type: string }
@@ -1654,7 +1843,12 @@ components:
         currentValue: { type: [number, "null"] }
         referenceValue: { type: [number, "null"] }
         difference: { type: [number, "null"] }
-        status: { type: string, enum: [unconfigured, healthy, watch, at_risk, insufficient_data, missing, partial, stale] }
+        status:
+          {
+            type: string,
+            enum:
+              [unconfigured, healthy, watch, at_risk, insufficient_data, missing, partial, stale],
+          }
         reason: { type: string }
         freshness: { type: [string, "null"], format: date-time }
         ruleId: { type: [string, "null"], format: uuid }
@@ -1664,7 +1858,19 @@ components:
     ServiceProgrammingHealthSignal:
       type: object
       required:
-        [direction, currentAverage, referenceAverage, change, percentChange, currentWeeks, referenceWeeks, positiveWeeks, negativeWeeks, comparableWeeks, reason]
+        [
+          direction,
+          currentAverage,
+          referenceAverage,
+          change,
+          percentChange,
+          currentWeeks,
+          referenceWeeks,
+          positiveWeeks,
+          negativeWeeks,
+          comparableWeeks,
+          reason,
+        ]
       properties:
         direction: { type: string, enum: [positive, negative, neutral, insufficient_data] }
         currentAverage: { type: [number, "null"] }
@@ -1687,9 +1893,80 @@ components:
         reason: { type: string }
         recentTrend: { $ref: "#/components/schemas/ServiceProgrammingHealthSignal" }
         yearOverYear: { $ref: "#/components/schemas/ServiceProgrammingHealthSignal" }
+    GivingHealthComparison:
+      type: object
+      required: [label, unit, currentValue, referenceValue, change, percentChange]
+      properties:
+        label: { type: string }
+        unit: { type: string }
+        currentValue: { type: [number, "null"] }
+        referenceValue: { type: [number, "null"] }
+        change: { type: [number, "null"] }
+        percentChange: { type: [number, "null"] }
+    GivingHealthCohorts:
+      type: object
+      required:
+        [
+          commonAgeDays,
+          currentParticipants,
+          currentConverted,
+          referenceParticipants,
+          referenceConverted,
+          currentMonths,
+          referenceMonths,
+        ]
+      properties:
+        commonAgeDays: { type: integer, minimum: 0 }
+        currentParticipants: { type: integer, minimum: 0 }
+        currentConverted: { type: integer, minimum: 0 }
+        referenceParticipants: { type: integer, minimum: 0 }
+        referenceConverted: { type: integer, minimum: 0 }
+        currentMonths:
+          type: array
+          items: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+        referenceMonths:
+          type: array
+          items: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+    GivingHealthIndicator:
+      type: object
+      required: [key, title, status, definition, reason, comparisons, cohorts]
+      properties:
+        key:
+          type: string
+          enum:
+            [
+              general_giving_dollars,
+              general_giving_people,
+              first_time_givers,
+              second_gift_timing,
+              recurring_setup_timing,
+            ]
+        title: { type: string }
+        status: { type: string, enum: [healthy, watch, at_risk, insufficient_data] }
+        definition: { type: string }
+        reason: { type: string }
+        comparisons:
+          type: array
+          items: { $ref: "#/components/schemas/GivingHealthComparison" }
+        cohorts:
+          oneOf:
+            - { $ref: "#/components/schemas/GivingHealthCohorts" }
+            - { type: "null" }
+    GivingHealth:
+      type: object
+      required: [week, status, definition, reason, indicators]
+      properties:
+        week: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        status: { type: string, enum: [healthy, watch, at_risk, insufficient_data] }
+        definition: { type: string }
+        reason: { type: string }
+        indicators:
+          type: array
+          items: { $ref: "#/components/schemas/GivingHealthIndicator" }
     MinistryHealthResponse:
       type: object
-      required: [ministry, start, end, latestCompletedWeek, evaluations, serviceProgramming]
+      required:
+        [ministry, start, end, latestCompletedWeek, evaluations, serviceProgramming, givingHealth]
       properties:
         ministry: { type: string }
         start: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
@@ -1699,6 +1976,10 @@ components:
         serviceProgramming:
           oneOf:
             - { $ref: "#/components/schemas/ServiceProgrammingHealth" }
+            - { type: "null" }
+        givingHealth:
+          oneOf:
+            - { $ref: "#/components/schemas/GivingHealth" }
             - { type: "null" }
     MetricHealthPreview:
       type: object
@@ -1723,9 +2004,28 @@ components:
     MinistryComparison:
       type: object
       required:
-        [measure, title, scope, period, unit, week, currentValue, currentQuality,
-         windowWeeks, averageStart, averageValue, recordedWeeks, priorWeek, priorValue,
-         priorQuality, change, percentChange, status, sourceAsOf, priorSourceAsOf]
+        [
+          measure,
+          title,
+          scope,
+          period,
+          unit,
+          week,
+          currentValue,
+          currentQuality,
+          windowWeeks,
+          averageStart,
+          averageValue,
+          recordedWeeks,
+          priorWeek,
+          priorValue,
+          priorQuality,
+          change,
+          percentChange,
+          status,
+          sourceAsOf,
+          priorSourceAsOf,
+        ]
       properties:
         measure: { type: string }
         title: { type: string }
@@ -1751,13 +2051,34 @@ components:
             or partial_baseline, this is a partial comparison, not a complete total.
         status:
           type: string
-          enum: [available, missing_current, partial_current, missing_baseline, partial_baseline, zero_baseline, alignment_unavailable]
+          enum:
+            [
+              available,
+              missing_current,
+              partial_current,
+              missing_baseline,
+              partial_baseline,
+              zero_baseline,
+              alignment_unavailable,
+            ]
         sourceAsOf: { type: [string, "null"] }
         priorSourceAsOf: { type: [string, "null"] }
     MinistryChartPoint:
       type: object
       required:
-        [week, value, quality, priorWeek, priorValue, priorQuality, average8, average8RecordedWeeks, average8Quality, sourceAsOf, priorSourceAsOf]
+        [
+          week,
+          value,
+          quality,
+          priorWeek,
+          priorValue,
+          priorQuality,
+          average8,
+          average8RecordedWeeks,
+          average8Quality,
+          sourceAsOf,
+          priorSourceAsOf,
+        ]
       properties:
         week: { type: string }
         value: { type: [number, "null"] }
@@ -1784,7 +2105,18 @@ components:
           items: { $ref: "#/components/schemas/MinistryChartPoint" }
     MinistrySourceMappingInput:
       type: object
-      required: [product, objectType, externalId, ministry, measure, scope, effectiveFrom, effectiveTo, note]
+      required:
+        [
+          product,
+          objectType,
+          externalId,
+          ministry,
+          measure,
+          scope,
+          effectiveFrom,
+          effectiveTo,
+          note,
+        ]
       properties:
         product: { type: string, enum: [check_ins, serving, groups, giving] }
         objectType: { type: string }
@@ -1827,7 +2159,23 @@ components:
         action: { type: string, enum: [include, exclude] }
     CheckInReviewItem:
       type: object
-      required: [checkInId, serviceDate, eventId, eventName, locationIds, locationNames, childName, gradeLabel, assumedMinistry, ministry, ministryBasis, issueReasons, canInclude, resolution]
+      required:
+        [
+          checkInId,
+          serviceDate,
+          eventId,
+          eventName,
+          locationIds,
+          locationNames,
+          childName,
+          gradeLabel,
+          assumedMinistry,
+          ministry,
+          ministryBasis,
+          issueReasons,
+          canInclude,
+          resolution,
+        ]
       properties:
         checkInId: { type: string }
         serviceDate: { type: [string, "null"] }
@@ -1854,7 +2202,18 @@ components:
         flags: { type: array, items: { type: string } }
     CheckInReviewPage:
       type: object
-      required: [items, page, pageSize, total, unresolved, selectedDate, availableSundays, attendancePreview, asOf]
+      required:
+        [
+          items,
+          page,
+          pageSize,
+          total,
+          unresolved,
+          selectedDate,
+          availableSundays,
+          attendancePreview,
+          asOf,
+        ]
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/CheckInReviewItem" } }
         page: { type: integer }
@@ -1863,7 +2222,8 @@ components:
         unresolved: { type: integer }
         selectedDate: { type: string }
         availableSundays: { type: array, items: { type: string } }
-        attendancePreview: { type: array, items: { $ref: "#/components/schemas/CheckInAttendancePreview" } }
+        attendancePreview:
+          { type: array, items: { $ref: "#/components/schemas/CheckInAttendancePreview" } }
         asOf: { type: string }
     CheckInResolutionResult:
       type: object
@@ -1936,7 +2296,18 @@ components:
         createdAt: { type: string }
     AttendanceInput:
       type: object
-      required: [requestId, definitionId, serviceDate, slot, occurrenceId, count, status, note, expectedRevision]
+      required:
+        [
+          requestId,
+          definitionId,
+          serviceDate,
+          slot,
+          occurrenceId,
+          count,
+          status,
+          note,
+          expectedRevision,
+        ]
       properties:
         requestId: { type: string, format: uuid }
         definitionId: { type: string, format: uuid }
@@ -1972,7 +2343,22 @@ components:
         second: { $ref: "#/components/schemas/AttendanceRevision" }
     AttendanceRevision:
       type: object
-      required: [id, definitionId, serviceDate, slot, occurrenceId, count, status, note, source, reviewMethod, createdAt, previousId, valid]
+      required:
+        [
+          id,
+          definitionId,
+          serviceDate,
+          slot,
+          occurrenceId,
+          count,
+          status,
+          note,
+          source,
+          reviewMethod,
+          createdAt,
+          previousId,
+          valid,
+        ]
       properties:
         id: { type: string, format: uuid }
         definitionId: { type: string, format: uuid }
@@ -1989,14 +2375,16 @@ components:
         valid: { type: boolean }
     AttendanceWeek:
       type: object
-      required: [week, value, knownSubtotal, recordedServices, expectedServices, quality, lastUpdatedAt]
+      required:
+        [week, value, knownSubtotal, recordedServices, expectedServices, quality, lastUpdatedAt]
       properties:
         week: { type: string }
         value: { type: [number, "null"] }
         knownSubtotal: { type: [number, "null"] }
         recordedServices: { type: integer }
         expectedServices: { type: integer }
-        quality: { type: string, enum: [complete, partial, missing, unrecorded, invalidated, future] }
+        quality:
+          { type: string, enum: [complete, partial, missing, unrecorded, invalidated, future] }
         lastUpdatedAt: { type: [string, "null"] }
         priorWeek: { type: [string, "null"] }
         priorValue: { type: [number, "null"] }
@@ -2004,7 +2392,16 @@ components:
         yearPercentChange: { type: [number, "null"] }
         yearComparisonStatus:
           type: string
-          enum: [available, missing_current, partial_current, missing_baseline, partial_baseline, zero_baseline, alignment_unavailable]
+          enum:
+            [
+              available,
+              missing_current,
+              partial_current,
+              missing_baseline,
+              partial_baseline,
+              zero_baseline,
+              alignment_unavailable,
+            ]
     AttendanceService:
       type: object
       required: [id, serviceDate, startAt]
@@ -2020,9 +2417,32 @@ components:
         name: { type: string }
     AttendanceWorkspace:
       type: object
-      required: [definition, definitions, isCurrentDefinition, ministries, services, revisions, weeks, charts, asOf, timezone, metricSlug, definitionText, fourWeek, yoy, rollingAverage, yearComparison, latestCompletedWeek, start, end, historyTruncated]
+      required:
+        [
+          definition,
+          definitions,
+          isCurrentDefinition,
+          ministries,
+          services,
+          revisions,
+          weeks,
+          charts,
+          asOf,
+          timezone,
+          metricSlug,
+          definitionText,
+          fourWeek,
+          yoy,
+          rollingAverage,
+          yearComparison,
+          latestCompletedWeek,
+          start,
+          end,
+          historyTruncated,
+        ]
       properties:
-        definition: { oneOf: [{ $ref: "#/components/schemas/AttendanceDefinition" }, { type: "null" }] }
+        definition:
+          { oneOf: [{ $ref: "#/components/schemas/AttendanceDefinition" }, { type: "null" }] }
         definitions: { type: array, items: { $ref: "#/components/schemas/AttendanceDefinition" } }
         isCurrentDefinition: { type: boolean }
         ministries: { type: array, items: { $ref: "#/components/schemas/AttendanceMinistry" } }
@@ -2044,11 +2464,23 @@ components:
         historyTruncated: { type: boolean }
     AttendanceChartPoint:
       type: object
-      required: [week, value, quality, priorWeek, priorValue, average8, average8RecordedWeeks, sourceAsOf, priorSourceAsOf]
+      required:
+        [
+          week,
+          value,
+          quality,
+          priorWeek,
+          priorValue,
+          average8,
+          average8RecordedWeeks,
+          sourceAsOf,
+          priorSourceAsOf,
+        ]
       properties:
         week: { type: string }
         value: { type: [integer, "null"] }
-        quality: { type: string, enum: [complete, partial, missing, unrecorded, invalidated, future] }
+        quality:
+          { type: string, enum: [complete, partial, missing, unrecorded, invalidated, future] }
         priorWeek: { type: [string, "null"] }
         priorValue: { type: [integer, "null"] }
         average8: { type: [number, "null"] }
@@ -2064,7 +2496,8 @@ components:
         end: { type: string }
         value: { type: [number, "null"] }
         recordedWeeks: { type: integer }
-        excludedWeeks: { type: array, items: { $ref: "#/components/schemas/AttendanceAverageExclusion" } }
+        excludedWeeks:
+          { type: array, items: { $ref: "#/components/schemas/AttendanceAverageExclusion" } }
     AttendanceAverageExclusion:
       type: object
       required: [week, reason]
@@ -2073,9 +2506,29 @@ components:
         reason: { type: string }
     AttendanceYearComparison:
       type: object
-      required: [status, currentWeek, currentValue, baselineYear, weekNumber, baselineWeek, baselineValue, change, percentChange, source, sourceCell, sourceBatchId, alignment]
+      required:
+        [
+          status,
+          currentWeek,
+          currentValue,
+          baselineYear,
+          weekNumber,
+          baselineWeek,
+          baselineValue,
+          change,
+          percentChange,
+          source,
+          sourceCell,
+          sourceBatchId,
+          alignment,
+        ]
       properties:
-        status: { type: string, enum: [available, missing_current, missing_baseline, conflicting_baselines, zero_baseline] }
+        status:
+          {
+            type: string,
+            enum:
+              [available, missing_current, missing_baseline, conflicting_baselines, zero_baseline],
+          }
         currentWeek: { type: string }
         currentValue: { type: [integer, "null"] }
         baselineYear: { type: integer }
@@ -2103,7 +2556,8 @@ components:
       type: object
       required: [candidates]
       properties:
-        candidates: { type: array, items: { $ref: "#/components/schemas/AttendanceHistoryCandidate" } }
+        candidates:
+          { type: array, items: { $ref: "#/components/schemas/AttendanceHistoryCandidate" } }
     AttendancePromotionInput:
       type: object
       required: [definitionId, week, firstHash, secondHash, note, acknowledgeAuthority]

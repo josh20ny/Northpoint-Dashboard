@@ -88,6 +88,7 @@ beforeEach(() => {
     latestCompletedWeek: "2026-11-22",
     evaluations: [],
     serviceProgramming: null,
+    givingHealth: null,
   });
   repo.listMetricHealthRules.mockResolvedValue({ rules: [record], asOf: now });
   repo.createMetricHealthRule.mockResolvedValue(record);
@@ -144,6 +145,7 @@ describe("metric health authorization and contract validation", () => {
           reason: "0 of 4 matched weeks are above last year; 4 are below.",
         },
       },
+      givingHealth: null,
     });
     const serviceProgramming = await request(app("staff")).get(
       "/v1/ministry-health/service-programming",
@@ -154,6 +156,45 @@ describe("metric health authorization and contract validation", () => {
       recentTrend: { direction: "negative", currentWeeks: 4, referenceWeeks: 4 },
       yearOverYear: { direction: "negative", positiveWeeks: 0, negativeWeeks: 4 },
     });
+    repo.readMinistryHealth.mockResolvedValueOnce({
+      ministry: "giving",
+      start: "2026-11-01",
+      end: "2026-11-29",
+      latestCompletedWeek: "2026-11-29",
+      evaluations: [],
+      serviceProgramming: null,
+      givingHealth: {
+        week: "2026-11-29",
+        status: "insufficient_data",
+        definition: "Giving is Healthy when at least three of its five indicators are Healthy.",
+        reason:
+          "At least one indicator lacks adequate evidence, so the overall status is not scored.",
+        indicators: [
+          {
+            key: "first_time_givers",
+            title: "First-time givers",
+            status: "insufficient_data",
+            definition: "First-time giving is healthy when both comparisons are positive.",
+            reason: "Some source links are incomplete.",
+            comparisons: [
+              {
+                label: "Matched MTD vs prior month",
+                unit: "people",
+                currentValue: null,
+                referenceValue: null,
+                change: null,
+                percentChange: null,
+              },
+            ],
+            cohorts: null,
+          },
+        ],
+      },
+    });
+    const giving = await request(app("staff")).get("/v1/ministry-health/giving");
+    expect(giving.status).toBe(200);
+    expect(giving.body.givingHealth.status).toBe("insufficient_data");
+    expect(JSON.stringify(giving.body)).not.toMatch(/person-123|donor-name|schedule-123/);
     expect((await request(app("leadership")).get("/v1/ministry-health/connection")).status).toBe(
       200,
     );

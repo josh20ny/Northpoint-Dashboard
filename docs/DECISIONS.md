@@ -24,7 +24,7 @@
 | D-019 | APPROVED | OAuth-first integration administration | Exceptions require review, never collect provider passwords inside app |
 | D-020 | APPROVED | Signed-in Staff and Leadership may see broad aggregate Giving. Person-linked financial data is Admin-only. | See the November 10 Giving decision and November 18 development privacy boundary. |
 | D-021 | OPEN | Exact regularity criteria & denominator for engaged levels | Rule registry and backtests |
-| D-022 | OPEN | Ministry health definitions outside Service Programming; weekly summary destination and auto-send gate | Service Programming's first code-defined rule is approved; other ministries and report delivery remain open. |
+| D-022 | OPEN | Ministry health definitions outside Service Programming and Giving; weekly summary destination and auto-send gate | Service Programming and Giving rules are approved; other ministries and report delivery remain open. |
 | D-023 | APPROVED | Use Planning Center wherever it records the measure. Use the accepted workbook for genuine gaps and comparison. | Phase 5B applies this per metric, population, scope and period. |
 | D-024 | APPROVED | Preserve source history; separate explicit lifecycle markers from completed-scan absence; no automatic purge in development | Missing is not deleted; retention/privacy deletion require pre-production decisions |
 | D-025 | APPROVED | Close Phase 3 for development with explicit live-verification deferrals; proceed to Phase 4 | Not production acceptance; do not wait for long rescans or claim deferred checks passed |
@@ -126,32 +126,33 @@ development database had one Giving total draft; its saved thresholds are
 removed. Keep the table and paused API structure as a future rebuild seam.
 Do not change production data or drop the database schema.
 
-## Phase 7 Giving health definition — 2026-12-02
+## Phase 7 Giving health formula — 2026-12-02
 
-**APPROVED by the product owner as the desired outcome; formula design remains
-open.** Giving health should track: (1) General Giving MTD and YTD dollar growth
+**APPROVED by the product owner.** Giving health tracks: (1) General Giving
+MTD and YTD dollar growth
 against prior month/year, (2) MTD distinct General Giving people growth both
 month over month and year over year, (3) increasing first-time givers, (4)
 decreasing average time from first to second gift, and (5) decreasing average
 time from first gift to recurring setup. Each indicator needs Healthy, Watch or
 At Risk, with one cumulative overall status. Exact period pairings, status
-boundaries, cohort maturity and minimum evidence remain undecided.
+boundaries, cohort maturity and minimum evidence are specified in the approved
+formula below.
 Only aggregate results are approved for non-Admin views; identities and
 person-linked financial data remain Admin-only.
 
 **APPROVED follow-up:** Evaluate weekly through the latest completed Sunday,
 using matched elapsed periods for comparisons. This preserves weekly updates
 without comparing a partial month to a full prior month. The exact comparison
-pairings and remaining formulas are still open.
+pairings are defined below.
 
 **APPROVED follow-up:** Each first-gift timing indicator includes average days
 to the event and the share of its mature first-time-giver cohort reaching that
 event as follow-up progresses. Do not impose a fixed 90- or 180-day goal
-deadline. Compare cohorts at equivalent ages; exact cohort methodology and
-minimum evidence remain open. Planning Center's recurring-donation schedule
-records include person linkage, status and `created_at`; the event is the first
-schedule created after the first gift, even if it later stops. Current active
-schedule count remains a separate snapshot.
+deadline. Compare cohorts at equivalent ages using the approved methodology
+below. Planning Center's recurring-donation schedule records include person
+linkage, status and `created_at`; the event is the first schedule created after
+the first gift, even if it later stops. Current active schedule count remains a
+separate snapshot.
 
 **APPROVED follow-up:** First-time giver counts and second-gift timing use the
 existing Northpoint-wide first-recorded-gift definition across all funds; the
@@ -174,6 +175,22 @@ is scored. Otherwise that indicator has Insufficient data.
 **APPROVED follow-up:** Compare the latest three eligible monthly timing
 cohorts with the preceding three, at equivalent ages since first gift. This
 comparison span is not a deadline to convert.
+
+**APPROVED full formula:** For MTD comparisons, use the same elapsed days on
+both sides, capped to the shorter month; compare YTD dollars with the same
+calendar cutoff last year. Compare MTD General Giving people and all-fund
+first-time givers with matched prior-month and prior-year periods. For the
+dollar, people and first-time indicators, both comparisons improving means
+Healthy, both worsening means At Risk, and mixed or flat means Watch. For the
+two timing indicators, a shorter average plus higher cohort conversion share
+means Healthy; a longer average plus lower share means At Risk; mixed or flat
+means Watch. The recurring event is first schedule creation after the first
+gift, whether or not that schedule remains active. A timing cohort requires at
+least five first-time givers and five observed conversions. The composite uses
+an equal-weight majority (three or more Healthy or At Risk, otherwise Watch)
+and is Insufficient data if any indicator lacks adequate evidence.
+Timing uses calendar days from first-gift date to the event; the six selected
+complete monthly cohorts are compared at their shortest common follow-up age.
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

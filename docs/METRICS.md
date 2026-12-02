@@ -78,23 +78,23 @@ Current workbook mixes numerical 1–4 evaluations and student 'Double/Triple/Ho
 ## Health
 
 Phase 7 now uses code-defined ministry policies, approved one ministry at a
-time. The server evaluates the same resolved source observations used by
-reporting; health does not redefine or mutate the underlying measure. The
-evaluator accepts its policy separately so a future approved user-adjustable
-source can reuse it. Admin rule editing, preview and publishing are paused.
+time. The server evaluates policies against published metrics and validated
+source facts without mutating source records. The evaluator accepts its policy
+separately so a future approved user-adjustable source can reuse it. Admin rule
+editing, preview and publishing are paused.
 The Administration page no longer includes the old editor; development rule
 records were removed while the schema/API remain dormant for a future rebuild.
 Ministries without an approved code policy remain unscored.
 
-### Giving — outcomes approved, formulas pending
+### Giving — formula approved; implementation ready for review
 
 The owner wants separate signals for General Giving dollars (YTD and MTD),
 distinct General Giving people (MTD, month over month and year over year),
 first-time giver counts, average days from first to second gift, and average
-days from first gift to recurring setup. Each signal should display Healthy,
-Watch or At Risk, alongside one cumulative Giving health status. The precise
-comparison periods, thresholds, cohort rules and cumulative weighting still
-require approval.
+days from first gift to recurring setup. The Giving card displays each signal's
+Healthy, Watch, At Risk or Insufficient data status alongside one cumulative
+Giving health status. The precise comparison rules are recorded in [the Giving specification](specs/GIVING.md)
+and the [decision log](DECISIONS.md#phase-7-giving-health-formula--2026-12-02).
 
 The existing first-time giver definition is Northpoint-wide, based on the
 first recorded gift for the established person/family unit; it is not limited
@@ -113,13 +113,18 @@ Insufficient data. Compare the latest three eligible monthly cohorts with the
 preceding three at equivalent ages since first gift.
 
 Evaluate weekly through the latest completed Sunday using matched elapsed
-periods. The exact period pairings and remaining status and cohort rules still
-need owner approval.
+periods; for MTD, cap both periods to the shorter month. YTD dollars use the
+same calendar cutoff last year. The status direction and cohort rules are
+owner-approved in the Giving specification.
 
 The overall status uses an equal-weight majority across the five indicators:
 three or more Healthy is Healthy, three or more At Risk is At Risk, otherwise
 Watch. If any indicator lacks sufficient evidence, the overall status is
-Insufficient data rather than a partial score.
+Insufficient data rather than a partial score. Health uses validated Planning
+Center Giving publications and retained PCO history. Incomplete mapping,
+allocation, person/family links or period coverage yields Insufficient data for
+the affected signal; unknown records are not counted as zero. Person-linked
+source facts remain server-side; only aggregates and cohort months are returned.
 
 ### Service Programming — approved
 

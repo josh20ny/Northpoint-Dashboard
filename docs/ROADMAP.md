@@ -14,13 +14,14 @@ release or production-data approval. See the [Phase 6 closeout](PHASE_6.md) and
 [scorecard details](SCORECARDS.md).
 Phase 7 remains in development and is not closed. The owner approved a
 code-defined, one-ministry-at-a-time approach with an extension seam for future
-user adjustments. Service Programming is the first ministry: its adult
-attendance rule, weekly server calculation and readable health card are
-implemented for review. Other ministries remain unscored until their own
-definitions and formulas are approved. The old rule registry and saved rows are
-removed from development, while the table and paused API remain available for
-a later rebuild. No database migration is needed. Production privacy/small-count policy and
-age-based freshness remain separate gates. See [health scoring](HEALTH_SCORING.md),
+user adjustments. Service Programming's adult attendance rule and readable
+health card are implemented for review. Giving's five-signal formula and
+aggregate health card are also implemented for owner review. Other ministries
+remain unscored until their own definitions and formulas are approved. The old
+rule registry and saved rows are removed from development, while the table and
+paused API remain available for a later rebuild. No database migration is
+needed. Production privacy/small-count policy and age-based freshness remain
+separate gates. See [health scoring](HEALTH_SCORING.md),
 [metric definitions](METRICS.md) and [open decisions](OPEN_QUESTIONS.md).
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and
@@ -88,9 +89,10 @@ or full-project historical acceptance.
 
 The Phase 5 development record documents the expandable provider interface and improvements to per-product PCO processing, including checkpoints where the underlying product supports them. Groups keeps full-history reconciliation. See [Phase 5 status](PHASE5_STATUS.md) for actual implementation and remaining operational gates. Phase 5B keeps the Integrations controls, clarifies sync wording and simplifies the Admin landing page and directory.
 
-**Phase 7 is in development and remains open.** Service Programming is the first
-code-defined rule; other ministries still need their own owner-reviewed
-definitions, formulas and cards before development closeout.
+**Phase 7 is in development and remains open.** Service Programming and Giving
+have approved code-defined rules and cards implemented for review. Other
+ministries still need their own owner-reviewed definitions, formulas and cards
+before development closeout.
 Phase 6 scorecard development is closed; production release remains a separate
 gate. See the [Phase 6 closeout](PHASE_6.md), [scorecard record](SCORECARDS.md),
 and Phase 5B [brief and closeout](PHASE_5B.md) and [audit](PHASE_5B_AUDIT.md).

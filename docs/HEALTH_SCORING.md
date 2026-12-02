@@ -1,10 +1,11 @@
 # Ministry Health Policies
 
 Phase 7 defines health in plain language and implements one code-owned policy
-per ministry after owner approval. The server evaluates approved policies from
-existing aggregate observations; it does not create or change the underlying
-metric. The policy input is separate from the evaluator, leaving a clear seam
-for a future approved Admin-adjustable policy source.
+per ministry after owner approval. The server evaluates approved policies
+against published metrics and validated source facts; it does not mutate source
+records. Formulas that need person-linked history calculate safe aggregates on
+the server. The policy input is separate from the evaluator, leaving a clear
+seam for a future approved Admin-adjustable policy source.
 
 The old versioned database registry remains as a future rebuild seam, but its
 editing, preview and publishing flows are paused. The old editor is removed
@@ -47,10 +48,52 @@ health snapshot table or new scheduler is introduced. Cards display both
 comparisons, their actual denominators, an understandable status reason, and
 the definition under the section.
 
+## Giving
+
+**Approved outcomes:** General Giving MTD and YTD dollars, distinct General
+Giving people MTD, Northpoint-wide first-time givers, average time from first
+gift to second gift, and average time from first gift to recurring setup. Each
+indicator has its own status and plain-language definition; the section also
+shows the overall Giving status.
+
+**Comparison periods:** evaluate through the latest completed Sunday. Match MTD
+periods by elapsed days and cap both sides to the shorter month. Compare YTD
+dollars with the same calendar cutoff last year. Compare General Giving people
+and all-fund first-time givers with both the matched prior month and prior-year
+period.
+
+**Status mapping:** for dollars, people and first-time givers, both comparisons
+improving means `Healthy`, both worsening means `At Risk`, and mixed or flat
+means `Watch`. For the timing indicators, a shorter average and higher
+conversion share by the same cohort age means `Healthy`; both worsening means
+`At Risk`; mixed or flat means `Watch`.
+
+**Timing cohorts:** group the established person/family first-time-giver units
+by complete calendar month. Compare the latest three eligible cohorts with the
+preceding three at their shortest common follow-up age. Show average calendar
+days among converters, conversion share, matched age, cohort months and
+aggregate denominators. Each cohort needs at least five first-time givers and
+five observed conversions. Recurring setup is the first schedule created after
+the first gift, even if it later stops; active recurring schedules remain a
+separate snapshot.
+
+**Overall status:** equal-weight majority across the five indicators: three
+or more `Healthy` means `Healthy`, three or more `At Risk` means `At Risk`,
+otherwise `Watch`. If any indicator lacks adequate evidence, show
+`Insufficient data` instead of scoring only the remaining indicators.
+
+Use only a valid published Planning Center Giving source and retained PCO
+history. Incomplete period coverage, allocations, person/family links or
+history yields `Insufficient data` for the affected indicator. Process
+person-linked facts on the server; return only aggregate values and cohort
+months. The health endpoint recalculates on each read at the latest completed
+Sunday; it adds no snapshot table or scheduler.
+
 ## Remaining Phase 7 work
 
 Repeat the plain-language definition, formula review, and readable card for
 each remaining ministry. Do not infer thresholds or health from a ministry's
-existing KPIs. Phase 7 remains open until these ministry policies are reviewed.
+existing KPIs. Giving's formula and card are implemented for owner review;
+Phase 7 remains open until all ministry policies are reviewed.
 Age-based freshness, production privacy/small-count policy, and report delivery
 remain separate gates.

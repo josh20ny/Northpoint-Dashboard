@@ -8,6 +8,7 @@ import { Panel, QueryError, StatusPill, formatDate } from "@/components/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMetricValue } from "@/lib/ministry-data";
 import { ServiceProgrammingHealthCard } from "@/components/service-programming-health-card";
+import { GivingHealthCard } from "@/components/giving-health-card";
 
 const statusLabel: Record<MetricHealthEvaluation["status"], string> = {
   unconfigured: "Unconfigured",
@@ -80,6 +81,21 @@ export function MinistryHealthSection({ ministry }: { ministry: string }) {
           ) : (
             <p role="alert" className="px-5 py-4 text-[13px] text-muted-foreground">
               Service Programming health is unavailable for this week.
+            </p>
+          )}
+          {query.isRefetchError && (
+            <p role="alert" className="px-5 py-3 text-[12px] text-amber-800">
+              Refresh failed. Showing the last loaded result.
+            </p>
+          )}
+        </>
+      ) : ministry === "giving" ? (
+        <>
+          {workspace.givingHealth ? (
+            <GivingHealthCard health={workspace.givingHealth} />
+          ) : (
+            <p role="alert" className="px-5 py-4 text-[13px] text-muted-foreground">
+              Giving health is unavailable for this week.
             </p>
           )}
           {query.isRefetchError && (

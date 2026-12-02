@@ -1,6 +1,6 @@
 ---
 name: Ministry health policy rollout
-description: Owner-approved Phase 7 rule approach and Service Programming formula.
+description: Owner-approved Phase 7 rule approach and Service Programming/Giving formulas.
 ---
 
 Phase 7 health policies are code-defined and reviewed one ministry at a time.
@@ -32,19 +32,22 @@ The owner-defined Giving health outcomes are: General Giving MTD/YTD dollars,
 MTD distinct General Giving givers, first-time giver growth, decreasing average
 time from first to second gift, and decreasing average time from first gift to
 recurring setup. Each needs its own Healthy/Watch/At Risk status plus a
-cumulative status. Weekly evaluation through the latest completed Sunday uses
-matched elapsed periods; exact period pairings, cohort maturity, minimum
-evidence, status thresholds and aggregation remain unapproved.
+cumulative status. Weekly evaluation uses matched elapsed periods and the
+latest completed Sunday. MTD periods cap to the shorter month; YTD dollars use
+the same calendar cutoff last year. First-time counts and second-gift timing
+use the Northpoint-wide all-fund first-recorded-gift definition.
 
 The owner confirmed that first-time giver counts and second-gift timing use the
 existing Northpoint-wide first-recorded-gift definition across all funds; the
 second gift may be to any fund. Timing cohorts are grouped by calendar month,
 with no fixed conversion deadline and a minimum of five first-time givers and
-five conversions per cohort. The overall score is an equal-weight majority:
-at least three Healthy means Healthy, at least three At Risk means At Risk,
+five conversions per cohort. Compare the latest three eligible monthly
+cohorts with the preceding three at equivalent ages. Both a shorter average
+and higher conversion share means Healthy; both worsening means At Risk;
+mixed or flat means Watch. The overall score is an equal-weight majority:
+three or more Healthy means Healthy, three or more At Risk means At Risk,
 otherwise Watch. The composite is Insufficient data unless all five
-indicators have adequate evidence. Compare the latest three eligible monthly
-cohorts with the preceding three at equivalent ages.
+indicators have adequate evidence.
 
 **Why:** The owner explicitly described these five Giving outcomes, asked for a
 separate indicator for each plus an overall cumulative health result, and

@@ -12,7 +12,7 @@ General and restricted giving, fund trends, one-off to scheduled giving, first-t
 
 Use PCO Giving across its available history. The existing General Giving measure sums only eligible mapped General Giving designations. Keep all-fund receipts, refunds, recurring amounts and individual funds separate. Use matching accepted workbook periods for genuine gaps or for reconciliation. Historical counts of people require unit comparability before any join to current giving units. Donor details and individual signals are Admin-only.
 
-## Phase 7 health definition — approved; formulas pending
+## Phase 7 health definition and formula — approved
 
 The owner-defined outcomes for healthy Giving are:
 
@@ -24,42 +24,54 @@ The owner-defined outcomes for healthy Giving are:
 4. Average time from a first gift to a second gift is decreasing.
 5. Average time from a first gift to setting up recurring giving is decreasing.
 
-Each outcome should have its own Healthy, Watch or At Risk status, plus one
-cumulative Giving health status. Exact period pairings, direction thresholds,
-cohort maturity and minimum evidence are not approved yet.
-Show aggregate results only; this definition does not authorize exposing
-person-linked donor data.
+Each outcome has its own Healthy, Watch or At Risk status, plus one cumulative
+Giving health status. Show aggregate results only; person-linked donor data
+remains Admin-only.
 
-The owner selected an equal-weight majority for the aggregate: three or more
-Healthy indicators means Healthy; three or more At Risk indicators means At
-Risk; otherwise the aggregate is Watch. Handling of unsupported indicators
-is Insufficient data: do not score the composite unless all five indicators
-have adequate evidence.
+Evaluate weekly through the latest completed Sunday. For MTD comparisons, use
+the same elapsed days in each period and cap both sides to the shorter month.
+Compare YTD dollars with the same calendar cutoff last year. Compare MTD
+General Giving people and all-fund first-time givers with the matched prior
+month and prior-year periods.
 
-The owner selected matched elapsed periods for weekly evaluation through the
-latest completed Sunday. Compare only the same amount of elapsed time in each
-prior period; exact pairings for each signal still need confirmation.
+For the first three indicators, both comparisons improving means Healthy, both
+worsening means At Risk, and mixed or flat means Watch.
 
 For each timing signal, include average days among people who reached the
 event and the cohort share reaching it as follow-up progresses. Do not impose a
-90- or 180-day target deadline; compare cohorts at equivalent ages so newer
-cohorts are not unfairly compared with older ones. Use the latest three
-eligible monthly cohorts versus the preceding three at matched ages. A timing
-cohort needs at least five first-time givers and at least five observed
-conversions to score; otherwise its indicator is Insufficient data.
+fixed conversion deadline. Compare the latest three eligible monthly cohorts
+with the preceding three at equivalent ages. A timing cohort needs at least
+five first-time givers and five observed conversions; otherwise its indicator
+is Insufficient data. For each timing signal, both a shorter average and higher
+conversion share means Healthy; both a longer average and lower share means At
+Risk; mixed or flat means Watch.
 
-Group first-time givers by calendar month. This is a reporting group, not a
+Group first-time givers by calendar month; this is a reporting group, not a
 required conversion deadline.
 
 First-time givers and second-gift timing use Northpoint-wide giving across all
 funds, based on the established person/family first-recorded-gift definition.
-The second gift may also be to any fund.
+The second gift may also be to any fund. For both timing indicators, calculate
+calendar days from a unit's first recorded gift date to its event. Compare
+complete calendar-month cohorts at the shortest common follow-up age available
+across the selected six cohorts.
 
 Planning Center exposes recurring-donation schedule records with a person
 relationship, status and `created_at`. The existing recurring-schedule measure
 counts active schedules at scan time. For health timing, the owner selected the
 first schedule created after a person's first gift, even if that schedule later
 stops; current active schedules remain a separate snapshot measure.
+
+The overall status uses an equal-weight majority: three or more Healthy means
+Healthy; three or more At Risk means At Risk; otherwise Watch. If any indicator
+lacks adequate evidence, the overall status is Insufficient data rather than a
+partial score.
+
+Health reads only validated Planning Center Giving publications and their
+retained source history. Incomplete mapping, allocation, person/family linkage,
+history or comparison-period coverage yields Insufficient data for the affected
+indicator; unknown records are not counted as zero. Person-linked source facts
+are processed on the server, and only aggregates and cohort months are returned.
 
 ## Phase 5B display
 

@@ -1080,6 +1080,86 @@ export interface ServiceProgrammingHealth {
   yearOverYear: ServiceProgrammingHealthSignal;
 }
 
+export interface GivingHealthComparison {
+  label: string;
+  unit: string;
+  /** @nullable */
+  currentValue: number | null;
+  /** @nullable */
+  referenceValue: number | null;
+  /** @nullable */
+  change: number | null;
+  /** @nullable */
+  percentChange: number | null;
+}
+
+export interface GivingHealthCohorts {
+  /** @minimum 0 */
+  commonAgeDays: number;
+  /** @minimum 0 */
+  currentParticipants: number;
+  /** @minimum 0 */
+  currentConverted: number;
+  /** @minimum 0 */
+  referenceParticipants: number;
+  /** @minimum 0 */
+  referenceConverted: number;
+  /** @items.pattern ^\d{4}-\d{2}$ */
+  currentMonths: string[];
+  /** @items.pattern ^\d{4}-\d{2}$ */
+  referenceMonths: string[];
+}
+
+export type GivingHealthIndicatorKey = typeof GivingHealthIndicatorKey[keyof typeof GivingHealthIndicatorKey];
+
+
+export const GivingHealthIndicatorKey = {
+  general_giving_dollars: 'general_giving_dollars',
+  general_giving_people: 'general_giving_people',
+  first_time_givers: 'first_time_givers',
+  second_gift_timing: 'second_gift_timing',
+  recurring_setup_timing: 'recurring_setup_timing',
+} as const;
+
+export type GivingHealthIndicatorStatus = typeof GivingHealthIndicatorStatus[keyof typeof GivingHealthIndicatorStatus];
+
+
+export const GivingHealthIndicatorStatus = {
+  healthy: 'healthy',
+  watch: 'watch',
+  at_risk: 'at_risk',
+  insufficient_data: 'insufficient_data',
+} as const;
+
+export interface GivingHealthIndicator {
+  key: GivingHealthIndicatorKey;
+  title: string;
+  status: GivingHealthIndicatorStatus;
+  definition: string;
+  reason: string;
+  comparisons: GivingHealthComparison[];
+  cohorts: GivingHealthCohorts | null;
+}
+
+export type GivingHealthStatus = typeof GivingHealthStatus[keyof typeof GivingHealthStatus];
+
+
+export const GivingHealthStatus = {
+  healthy: 'healthy',
+  watch: 'watch',
+  at_risk: 'at_risk',
+  insufficient_data: 'insufficient_data',
+} as const;
+
+export interface GivingHealth {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  week: string;
+  status: GivingHealthStatus;
+  definition: string;
+  reason: string;
+  indicators: GivingHealthIndicator[];
+}
+
 export interface MinistryHealthResponse {
   ministry: string;
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
@@ -1090,6 +1170,7 @@ export interface MinistryHealthResponse {
   latestCompletedWeek: string;
   evaluations: MetricHealthEvaluation[];
   serviceProgramming: ServiceProgrammingHealth | null;
+  givingHealth: GivingHealth | null;
 }
 
 export type MetricHealthPreviewWeeks = typeof MetricHealthPreviewWeeks[keyof typeof MetricHealthPreviewWeeks];

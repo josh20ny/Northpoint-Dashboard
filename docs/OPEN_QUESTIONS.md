@@ -32,28 +32,17 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
 ## Reserved for later phases or pre-production
 
 - Health definitions and formulas remain owner-review items ministry by
-  ministry. Service Programming's code-defined rule is approved; Giving's five
-  desired outcomes and cumulative status are defined, but its formulas remain
-  open. Other ministries have no active health score until their definitions
+  ministry. Service Programming and Giving now have owner-approved code-defined
+  rules; other ministries have no active health score until their definitions
   are agreed.
   The old Admin editor is removed and development rule records were cleared;
   the schema/API remain dormant for a future rebuild. Giving's first-time and
   time-to-event outcomes are now owner-requested aggregate health signals;
   cadence/lapse remain separate, and donor identities/person-linked signals
   stay out of non-Admin health results.
-- For Giving health, matched elapsed periods through the latest completed
-  Sunday are approved. Confirm exact period pairings, comparison/status bands,
-  first/second-gift and recurring-setup cohort method, and minimum evidence
-  before implementation. Timing indicators must include
-  average days plus cohort conversion share as follow-up progresses, comparing
-  equivalent ages without a fixed target deadline. First-time givers are
-  grouped by calendar month, with a minimum of five first-time givers and five
-  conversions. The approved composite is an equal-weight majority, and any
-  unsupported indicator makes the composite Insufficient data. Confirm exact
-  comparison pairings and direction/status rules.
-- No age-based stale threshold is approved. Current health results show source
-  freshness and preserve explicit stale/invalidated quality, but do not infer
-  staleness from an invented number of days.
+- No age-based stale threshold is approved. Giving health requires the latest
+  valid published source and adequate period coverage; no ministry is marked
+  stale solely because of an unapproved number of days.
 - Cross-domain household identity, return windows, cohort maturity, and
   engagement denominators belong to later engagement work. Do not infer them
   from matching provider IDs or aggregate workbook counts.
