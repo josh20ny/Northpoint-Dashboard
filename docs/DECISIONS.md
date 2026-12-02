@@ -134,10 +134,16 @@ against prior month/year, (2) MTD distinct General Giving people growth both
 month over month and year over year, (3) increasing first-time givers, (4)
 decreasing average time from first to second gift, and (5) decreasing average
 time from first gift to recurring setup. Each indicator needs Healthy, Watch or
-At Risk, with one cumulative overall status. Period cutoffs, status boundaries,
-cohort maturity/minimum evidence, and composite weighting remain undecided.
+At Risk, with one cumulative overall status. Exact period pairings, status
+boundaries, cohort maturity/minimum evidence, and composite weighting remain
+undecided.
 Only aggregate results are approved for non-Admin views; identities and
 person-linked financial data remain Admin-only.
+
+**APPROVED follow-up:** Evaluate weekly through the latest completed Sunday,
+using matched elapsed periods for comparisons. This preserves weekly updates
+without comparing a partial month to a full prior month. The exact comparison
+pairings and remaining formulas are still open.
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

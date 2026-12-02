@@ -25,10 +25,14 @@ The owner-defined outcomes for healthy Giving are:
 5. Average time from a first gift to setting up recurring giving is decreasing.
 
 Each outcome should have its own Healthy, Watch or At Risk status, plus one
-cumulative Giving health status. The comparison cutoffs, direction thresholds,
+cumulative Giving health status. Exact period pairings, direction thresholds,
 cohort maturity, minimum evidence and aggregation method are not approved yet.
 Show aggregate results only; this definition does not authorize exposing
 person-linked donor data.
+
+The owner selected matched elapsed periods for weekly evaluation through the
+latest completed Sunday. Compare only the same amount of elapsed time in each
+prior period; exact pairings for each signal still need confirmation.
 
 ## Phase 5B display
 

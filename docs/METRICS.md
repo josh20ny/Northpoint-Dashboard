@@ -104,6 +104,10 @@ better when fewer people convert, so consider reporting conversion coverage
 beside those averages. Calculate from person-linked source history only on the
 server and expose aggregate results only.
 
+Evaluate weekly through the latest completed Sunday using matched elapsed
+periods. The exact period pairings and remaining status and cohort rules still
+need owner approval.
+
 ### Service Programming — approved
 
 “The Service Programming Division is healthy when adult Sunday attendance is

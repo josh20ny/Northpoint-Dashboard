@@ -32,11 +32,13 @@ The owner-defined Giving health outcomes are: General Giving MTD/YTD dollars,
 MTD distinct General Giving givers, first-time giver growth, decreasing average
 time from first to second gift, and decreasing average time from first gift to
 recurring setup. Each needs its own Healthy/Watch/At Risk status plus a
-cumulative status; formulas, period cutoffs, cohort maturity, minimum evidence
-and aggregation remain unapproved.
+cumulative status. Weekly evaluation through the latest completed Sunday uses
+matched elapsed periods; exact period pairings, cohort maturity, minimum
+evidence, status thresholds and aggregation remain unapproved.
 
-**Why:** The owner explicitly described these five Giving outcomes and asked
-for a separate indicator for each plus an overall cumulative health result.
+**Why:** The owner explicitly described these five Giving outcomes, asked for a
+separate indicator for each plus an overall cumulative health result, and
+selected matched elapsed periods to preserve weekly updates.
 
 **How to apply:** Keep donor identities and person-linked results Admin-only.
 For time-to-event averages, show cohort denominators and do not let a

@@ -41,7 +41,8 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
   time-to-event outcomes are now owner-requested aggregate health signals;
   cadence/lapse remain separate, and donor identities/person-linked signals
   stay out of non-Admin health results.
-- For Giving health, approve same-period cutoffs, comparison/status bands,
+- For Giving health, matched elapsed periods through the latest completed
+  Sunday are approved. Confirm exact period pairings, comparison/status bands,
   first/second-gift and recurring-setup cohort maturity/coverage, minimum
   evidence, and the composite rule before implementation. Do not use a
   converter-only time average without showing its cohort coverage.
