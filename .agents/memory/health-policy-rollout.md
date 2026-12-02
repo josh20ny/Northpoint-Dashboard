@@ -33,16 +33,21 @@ and InsideOut, scored separately per ministry: Sunday attendance is stable or
 growing; first-time visits increase; first-time people return; time from first
 to second visit decreases or stays at one week; and time from first visit to
 regular attendance decreases. “Regular” currently means attending two of every
-three Sundays. Keep that cadence easy to change later in code; formula details
-and evidence floors still require approval.
+three Sundays. First-time means the person's earliest Check-In anywhere in
+available history, not their first visit to a particular ministry; aging from
+Waumba Land into UpStreet does not reset it. Keep that cadence easy to change
+later in code. The scope for return and regular-attendance visits, formula
+details, and evidence floors still require approval.
 
 **Why:** The owner said these four ministries use the same health definition
 and asked for the attendance cadence to be adjustable later.
 
-**How to apply:** Calculate each ministry from its own eligible Check-Ins
-population; do not combine their people or attendance. Return aggregate
-measures only, preserve unknown/partial data, and keep the current policy code
-defined with a future adjustment seam rather than an Admin editor.
+**How to apply:** Count a first-time event once across Check-In ministries and
+attribute it to its eligible first-visit ministry. Score each ministry's
+attendance separately. Confirm the scope for later return/regular visits.
+Return aggregate measures only, preserve unknown/partial data, and keep the
+current policy code defined with a future adjustment seam rather than an Admin
+editor.
 
 The owner-defined Giving health outcomes are: General Giving MTD/YTD dollars,
 MTD distinct General Giving givers, first-time giver growth, decreasing average
