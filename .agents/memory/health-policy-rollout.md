@@ -38,7 +38,8 @@ evidence, status thresholds and aggregation remain unapproved.
 
 The owner confirmed that first-time giver counts and second-gift timing use the
 existing Northpoint-wide first-recorded-gift definition across all funds; the
-second gift may be to any fund.
+second gift may be to any fund. Timing cohorts are grouped by calendar month,
+with no fixed conversion deadline.
 
 **Why:** The owner explicitly described these five Giving outcomes, asked for a
 separate indicator for each plus an overall cumulative health result, and

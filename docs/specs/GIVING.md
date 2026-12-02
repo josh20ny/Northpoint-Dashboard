@@ -40,6 +40,9 @@ event and the cohort share reaching it as follow-up progresses. Do not impose a
 cohorts are not unfairly compared with older ones. The exact cohort method and
 minimum evidence still need owner approval.
 
+Group first-time givers by calendar month. This is a reporting group, not a
+required conversion deadline.
+
 First-time givers and second-gift timing use Northpoint-wide giving across all
 funds, based on the established person/family first-recorded-gift definition.
 The second gift may also be to any fund.

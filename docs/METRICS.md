@@ -105,8 +105,9 @@ fixed 90- or 180-day goal deadline. Compare cohorts at equivalent ages. PCO
 recurring-donation records include a person link, status and `created_at`;
 the timing event is first schedule creation after the first gift, whether or
 not the schedule remains active. Current active schedule count remains a
-separate snapshot. Calculate from person-linked source history only on the
-server and expose aggregate results only.
+separate snapshot. Group first-time givers by calendar month. Calculate from
+person-linked source history only on the server and expose aggregate results
+only.
 
 Evaluate weekly through the latest completed Sunday using matched elapsed
 periods. The exact period pairings and remaining status and cohort rules still

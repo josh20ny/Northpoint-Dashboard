@@ -46,8 +46,8 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
   first/second-gift and recurring-setup cohort method, minimum evidence, and
   the composite rule before implementation. Timing indicators must include
   average days plus cohort conversion share as follow-up progresses, comparing
-  equivalent cohort ages without a fixed target deadline. Confirm whether
-  cohort comparisons use calendar-month or another grouping.
+  equivalent ages without a fixed target deadline. First-time givers are
+  grouped by calendar month.
 - No age-based stale threshold is approved. Current health results show source
   freshness and preserve explicit stale/invalidated quality, but do not infer
   staleness from an invented number of days.

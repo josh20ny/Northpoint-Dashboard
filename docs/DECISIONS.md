@@ -159,6 +159,9 @@ existing Northpoint-wide first-recorded-gift definition across all funds; the
 second gift may also be to any fund. General Giving dollars and distinct people
 remain scoped to General Giving.
 
+**APPROVED follow-up:** Group first-time givers by calendar month for timing
+trends. Calendar month is a cohort grouping only, not a conversion deadline.
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without
