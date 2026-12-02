@@ -99,10 +99,10 @@ require approval.
 The existing first-time giver definition is Northpoint-wide, based on the
 first recorded gift for the established person/family unit; it is not limited
 to General Giving. The time-to-event measures must use comparable, sufficiently
-mature cohorts and show their denominators. Conversion averages alone can look
-better when fewer people convert, so consider reporting conversion coverage
-beside those averages. Calculate from person-linked source history only on the
-server and expose aggregate results only.
+mature cohorts and show their denominators. The owner approved reporting both
+average days and the share of the mature cohort reaching the event within its
+window. Calculate from person-linked source history only on the server and
+expose aggregate results only.
 
 Evaluate weekly through the latest completed Sunday using matched elapsed
 periods. The exact period pairings and remaining status and cohort rules still

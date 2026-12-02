@@ -145,6 +145,11 @@ using matched elapsed periods for comparisons. This preserves weekly updates
 without comparing a partial month to a full prior month. The exact comparison
 pairings and remaining formulas are still open.
 
+**APPROVED follow-up:** Each first-gift timing indicator includes average days
+to the event and the share of its mature first-time-giver cohort reaching that
+event within the selected window. The windows and cohort comparison periods
+remain open.
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without

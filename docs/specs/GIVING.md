@@ -34,6 +34,11 @@ The owner selected matched elapsed periods for weekly evaluation through the
 latest completed Sunday. Compare only the same amount of elapsed time in each
 prior period; exact pairings for each signal still need confirmation.
 
+For each timing signal, include both average days among people who reached the
+event and the percentage of the mature first-time-giver cohort who reached it
+within the selected observation window. Window lengths and cohort comparison
+periods still need owner approval.
+
 ## Phase 5B display
 
 On Home, show weekly General Giving dollars and distinct General Giving units, with the selected average, YoY and YTD actual/eight-week-average trend. In Giving detail, place General Giving dollars, General Giving units and Northpoint-wide first-time givers together in the lead area. General Giving units count each qualifying PCO person once per week; do not merge joint givers for this measure. Keep first-time/lapsed definitions separate. Retain Building, Care, Fuel campaigns and month-grain history in the appropriate detail sections. Remove redundant source labels and workbook-only current KPIs.

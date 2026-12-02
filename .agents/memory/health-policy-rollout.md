@@ -41,5 +41,6 @@ separate indicator for each plus an overall cumulative health result, and
 selected matched elapsed periods to preserve weekly updates.
 
 **How to apply:** Keep donor identities and person-linked results Admin-only.
-For time-to-event averages, show cohort denominators and do not let a
-converter-only average hide lower conversion coverage.
+For time-to-event indicators, report average days and mature-cohort conversion
+share together, with denominators; never let a converter-only average hide
+lower conversion coverage.
