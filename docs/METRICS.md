@@ -113,6 +113,10 @@ Evaluate weekly through the latest completed Sunday using matched elapsed
 periods. The exact period pairings and remaining status and cohort rules still
 need owner approval.
 
+The overall status uses an equal-weight majority across the five indicators:
+three or more Healthy is Healthy, three or more At Risk is At Risk, otherwise
+Watch. The policy for unsupported indicators remains open.
+
 ### Service Programming — approved
 
 “The Service Programming Division is healthy when adult Sunday attendance is

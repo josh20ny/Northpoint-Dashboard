@@ -43,11 +43,12 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
   stay out of non-Admin health results.
 - For Giving health, matched elapsed periods through the latest completed
   Sunday are approved. Confirm exact period pairings, comparison/status bands,
-  first/second-gift and recurring-setup cohort method, minimum evidence, and
-  the composite rule before implementation. Timing indicators must include
+  first/second-gift and recurring-setup cohort method, and minimum evidence
+  before implementation. Timing indicators must include
   average days plus cohort conversion share as follow-up progresses, comparing
   equivalent ages without a fixed target deadline. First-time givers are
-  grouped by calendar month.
+  grouped by calendar month. The approved composite is an equal-weight
+  majority; confirm missing-data handling and a minimum evidence policy.
 - No age-based stale threshold is approved. Current health results show source
   freshness and preserve explicit stale/invalidated quality, but do not infer
   staleness from an invented number of days.

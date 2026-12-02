@@ -135,8 +135,7 @@ month over month and year over year, (3) increasing first-time givers, (4)
 decreasing average time from first to second gift, and (5) decreasing average
 time from first gift to recurring setup. Each indicator needs Healthy, Watch or
 At Risk, with one cumulative overall status. Exact period pairings, status
-boundaries, cohort maturity/minimum evidence, and composite weighting remain
-undecided.
+boundaries, cohort maturity and minimum evidence remain undecided.
 Only aggregate results are approved for non-Admin views; identities and
 person-linked financial data remain Admin-only.
 
@@ -161,6 +160,11 @@ remain scoped to General Giving.
 
 **APPROVED follow-up:** Group first-time givers by calendar month for timing
 trends. Calendar month is a cohort grouping only, not a conversion deadline.
+
+**APPROVED follow-up:** Give the five indicators equal weight in the composite.
+Three or more Healthy indicators means overall Healthy; three or more At Risk
+indicators means overall At Risk; otherwise the aggregate is Watch. Handling of
+signals without enough evidence remains open.
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

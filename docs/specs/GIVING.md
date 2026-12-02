@@ -26,9 +26,14 @@ The owner-defined outcomes for healthy Giving are:
 
 Each outcome should have its own Healthy, Watch or At Risk status, plus one
 cumulative Giving health status. Exact period pairings, direction thresholds,
-cohort maturity, minimum evidence and aggregation method are not approved yet.
+cohort maturity and minimum evidence are not approved yet.
 Show aggregate results only; this definition does not authorize exposing
 person-linked donor data.
+
+The owner selected an equal-weight majority for the aggregate: three or more
+Healthy indicators means Healthy; three or more At Risk indicators means At
+Risk; otherwise the aggregate is Watch. Handling of unsupported indicators
+still needs approval.
 
 The owner selected matched elapsed periods for weekly evaluation through the
 latest completed Sunday. Compare only the same amount of elapsed time in each
