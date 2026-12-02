@@ -154,6 +154,11 @@ records include person linkage, status and `created_at`; the event is the first
 schedule created after the first gift, even if it later stops. Current active
 schedule count remains a separate snapshot.
 
+**APPROVED follow-up:** First-time giver counts and second-gift timing use the
+existing Northpoint-wide first-recorded-gift definition across all funds; the
+second gift may also be to any fund. General Giving dollars and distinct people
+remain scoped to General Giving.
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without

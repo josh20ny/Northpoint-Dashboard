@@ -36,6 +36,10 @@ cumulative status. Weekly evaluation through the latest completed Sunday uses
 matched elapsed periods; exact period pairings, cohort maturity, minimum
 evidence, status thresholds and aggregation remain unapproved.
 
+The owner confirmed that first-time giver counts and second-gift timing use the
+existing Northpoint-wide first-recorded-gift definition across all funds; the
+second gift may be to any fund.
+
 **Why:** The owner explicitly described these five Giving outcomes, asked for a
 separate indicator for each plus an overall cumulative health result, and
 selected matched elapsed periods to preserve weekly updates.

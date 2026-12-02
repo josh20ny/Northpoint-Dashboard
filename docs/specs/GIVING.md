@@ -40,6 +40,10 @@ event and the cohort share reaching it as follow-up progresses. Do not impose a
 cohorts are not unfairly compared with older ones. The exact cohort method and
 minimum evidence still need owner approval.
 
+First-time givers and second-gift timing use Northpoint-wide giving across all
+funds, based on the established person/family first-recorded-gift definition.
+The second gift may also be to any fund.
+
 Planning Center exposes recurring-donation schedule records with a person
 relationship, status and `created_at`. The existing recurring-schedule measure
 counts active schedules at scan time. For health timing, the owner selected the
