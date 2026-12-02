@@ -147,8 +147,11 @@ pairings and remaining formulas are still open.
 
 **APPROVED follow-up:** Each first-gift timing indicator includes average days
 to the event and the share of its mature first-time-giver cohort reaching that
-event within the selected window. The windows and cohort comparison periods
-remain open.
+event as follow-up progresses. Do not impose a fixed 90- or 180-day goal
+deadline. Compare cohorts at equivalent ages; exact cohort methodology and
+minimum evidence remain open. Planning Center's recurring-donation schedule
+records include person linkage, status and `created_at`; whether the event
+means first creation or a currently active schedule remains open.
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

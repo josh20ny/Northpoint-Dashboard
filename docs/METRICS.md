@@ -100,9 +100,12 @@ The existing first-time giver definition is Northpoint-wide, based on the
 first recorded gift for the established person/family unit; it is not limited
 to General Giving. The time-to-event measures must use comparable, sufficiently
 mature cohorts and show their denominators. The owner approved reporting both
-average days and the share of the mature cohort reaching the event within its
-window. Calculate from person-linked source history only on the server and
-expose aggregate results only.
+average days and cohort conversion share as follow-up progresses, without a
+fixed 90- or 180-day goal deadline. Compare cohorts at equivalent ages. PCO
+recurring-donation records include a person link, status and `created_at`;
+whether the timing event means first schedule creation or a currently active
+schedule remains open. Calculate from person-linked source history only on the
+server and expose aggregate results only.
 
 Evaluate weekly through the latest completed Sunday using matched elapsed
 periods. The exact period pairings and remaining status and cohort rules still

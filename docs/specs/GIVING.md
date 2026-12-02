@@ -34,10 +34,16 @@ The owner selected matched elapsed periods for weekly evaluation through the
 latest completed Sunday. Compare only the same amount of elapsed time in each
 prior period; exact pairings for each signal still need confirmation.
 
-For each timing signal, include both average days among people who reached the
-event and the percentage of the mature first-time-giver cohort who reached it
-within the selected observation window. Window lengths and cohort comparison
-periods still need owner approval.
+For each timing signal, include average days among people who reached the
+event and the cohort share reaching it as follow-up progresses. Do not impose a
+90- or 180-day target deadline; compare cohorts at equivalent ages so newer
+cohorts are not unfairly compared with older ones. The exact cohort method and
+minimum evidence still need owner approval.
+
+Planning Center exposes recurring-donation schedule records with a person
+relationship, status and `created_at`. The existing recurring-schedule measure
+counts active schedules at scan time; the health measure still needs an
+approved choice between first schedule creation and currently active setup.
 
 ## Phase 5B display
 
