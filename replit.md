@@ -1,6 +1,6 @@
 # Northpoint Dashboard 2.0
 
-Phase 6 closed for development on November 22, 2026. Its [closeout](docs/PHASE_6.md) and [scorecard record](docs/SCORECARDS.md) document the approved scope and remaining production gates. Phase 7 is next; production release remains separate. The Phase 5B [brief and closeout](docs/PHASE_5B.md) and [code audit](docs/PHASE_5B_AUDIT.md) remain the reporting contract for dashboard work.
+Phase 6 closed for development on November 22, 2026. Its [closeout](docs/PHASE_6.md) and [scorecard record](docs/SCORECARDS.md) document the approved scope and remaining production gates. Phase 7 is in progress: Service Programming's code-defined health policy is the first ministry slice; other ministries need their own definitions and formulas before closeout. Production release remains separate. The Phase 5B [brief and closeout](docs/PHASE_5B.md) and [code audit](docs/PHASE_5B_AUDIT.md) remain the reporting contract for dashboard work.
 
 ## Run & Operate
 

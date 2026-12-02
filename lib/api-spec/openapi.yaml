@@ -1661,15 +1661,45 @@ components:
         ruleVersion: { type: [integer, "null"] }
         effectiveFrom: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
         whatChanged: { type: [string, "null"] }
+    ServiceProgrammingHealthSignal:
+      type: object
+      required:
+        [direction, currentAverage, referenceAverage, change, percentChange, currentWeeks, referenceWeeks, positiveWeeks, negativeWeeks, comparableWeeks, reason]
+      properties:
+        direction: { type: string, enum: [positive, negative, neutral, insufficient_data] }
+        currentAverage: { type: [number, "null"] }
+        referenceAverage: { type: [number, "null"] }
+        change: { type: [number, "null"] }
+        percentChange: { type: [number, "null"] }
+        currentWeeks: { type: integer }
+        referenceWeeks: { type: integer }
+        positiveWeeks: { type: [integer, "null"] }
+        negativeWeeks: { type: [integer, "null"] }
+        comparableWeeks: { type: [integer, "null"] }
+        reason: { type: string }
+    ServiceProgrammingHealth:
+      type: object
+      required: [week, status, definition, reason, recentTrend, yearOverYear]
+      properties:
+        week: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        status: { type: string, enum: [healthy, watch, at_risk, insufficient_data] }
+        definition: { type: string }
+        reason: { type: string }
+        recentTrend: { $ref: "#/components/schemas/ServiceProgrammingHealthSignal" }
+        yearOverYear: { $ref: "#/components/schemas/ServiceProgrammingHealthSignal" }
     MinistryHealthResponse:
       type: object
-      required: [ministry, start, end, latestCompletedWeek, evaluations]
+      required: [ministry, start, end, latestCompletedWeek, evaluations, serviceProgramming]
       properties:
         ministry: { type: string }
         start: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
         end: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
         latestCompletedWeek: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
         evaluations: { type: array, items: { $ref: "#/components/schemas/MetricHealthEvaluation" } }
+        serviceProgramming:
+          oneOf:
+            - { $ref: "#/components/schemas/ServiceProgrammingHealth" }
+            - { type: "null" }
     MetricHealthPreview:
       type: object
       required: [rule, start, end, weeks, evaluations, counts]

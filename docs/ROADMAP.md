@@ -12,14 +12,16 @@ incomplete row excluded. The scorecard shows an existing linked service plan
 when present; it does not create or infer plan links. This is not a production
 release or production-data approval. See the [Phase 6 closeout](PHASE_6.md) and
 [scorecard details](SCORECARDS.md).
-Phase 7's development implementation is now available: the versioned
-Admin-managed metric-health registry, historical preview, deterministic
-effective-date replay and safe ministry health cards are built. No thresholds,
-minimum-evidence values or weights are seeded. Owner review, first rule approval,
-production small-count/privacy gates and the age-based freshness policy remain
-open; this does not close Phase 7 for production. See
-[health scoring](HEALTH_SCORING.md), [metric definitions](METRICS.md) and
-[open decisions](OPEN_QUESTIONS.md).
+Phase 7 remains in development and is not closed. The owner approved a
+code-defined, one-ministry-at-a-time approach with an extension seam for future
+user adjustments. Service Programming is the first ministry: its adult
+attendance rule, weekly server calculation and readable health card are
+implemented for review. Other ministries remain unscored until their own
+definitions and formulas are approved. The old rule registry and saved rows are
+removed from development, while the table and paused API remain available for
+a later rebuild. No database migration is needed. Production privacy/small-count policy and
+age-based freshness remain separate gates. See [health scoring](HEALTH_SCORING.md),
+[metric definitions](METRICS.md) and [open decisions](OPEN_QUESTIONS.md).
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and
 append-only audit history. See `PHASE_1_IMPLEMENTATION.md` for scope, verification
@@ -72,7 +74,7 @@ or full-project historical acceptance.
 | 5 | Giving restricted models, groups, serving, child/student modules | Development closeout approved November 18, 2026. See [decisions](DECISIONS.md). |
 | **5B** | PCO-first reporting, usable ministry KPIs, trend charts and simpler administration | **Closed for development November 20, 2026** by owner approval. See [closeout evidence](PHASE_5B.md#acceptance-walkthrough). Production release is not authorized. |
 | **6** | Configurable scorecards, manual forms, service-plan links | **Closed for development November 22, 2026** by owner approval. See [closeout evidence](PHASE_6.md). Production release and data changes are separate gates. |
-| 7 | Metric registry, thresholds and health cards, ministry pages | Development implementation built; owner approves rules and release gates separately |
+| 7 | Owner-approved, code-defined health policies and readable cards for every ministry | Remains open until each ministry is defined and reviewed; production gates remain separate |
 | 8 | Four-part engagement and journeys | Denominators/rules approved, cohorts validated |
 | 9 | ClickUp weekly reports and notifications | Preview, approval/dedup, safe delivery |
 | 10 | AI assistant and proactive anomaly engine | Evidence and leak/prompt-injection testing |
@@ -86,7 +88,9 @@ or full-project historical acceptance.
 
 The Phase 5 development record documents the expandable provider interface and improvements to per-product PCO processing, including checkpoints where the underlying product supports them. Groups keeps full-history reconciliation. See [Phase 5 status](PHASE5_STATUS.md) for actual implementation and remaining operational gates. Phase 5B keeps the Integrations controls, clarifies sync wording and simplifies the Admin landing page and directory.
 
-**Phase 7 is in development; its implementation is built but not owner-closed.**
+**Phase 7 is in development and remains open.** Service Programming is the first
+code-defined rule; other ministries still need their own owner-reviewed
+definitions, formulas and cards before development closeout.
 Phase 6 scorecard development is closed; production release remains a separate
 gate. See the [Phase 6 closeout](PHASE_6.md), [scorecard record](SCORECARDS.md),
 and Phase 5B [brief and closeout](PHASE_5B.md) and [audit](PHASE_5B_AUDIT.md).

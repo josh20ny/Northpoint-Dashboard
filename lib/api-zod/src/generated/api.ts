@@ -229,6 +229,7 @@ export const getMinistryHealthResponseEndRegExp = new RegExp('^\\d{4}-\\d{2}-\\d
 export const getMinistryHealthResponseLatestCompletedWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getMinistryHealthResponseEvaluationsItemWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getMinistryHealthResponseEvaluationsItemEffectiveFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseServiceProgrammingOneWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
 export const GetMinistryHealthResponse = zod.object({
@@ -253,7 +254,39 @@ export const GetMinistryHealthResponse = zod.object({
   "ruleVersion": zod.number().int().nullable(),
   "effectiveFrom": zod.string().regex(getMinistryHealthResponseEvaluationsItemEffectiveFromRegExp).nullable(),
   "whatChanged": zod.string().nullable()
-}))
+})),
+  "serviceProgramming": zod.union([zod.object({
+  "week": zod.string().regex(getMinistryHealthResponseServiceProgrammingOneWeekRegExp),
+  "status": zod.enum(['healthy', 'watch', 'at_risk', 'insufficient_data']),
+  "definition": zod.string(),
+  "reason": zod.string(),
+  "recentTrend": zod.object({
+  "direction": zod.enum(['positive', 'negative', 'neutral', 'insufficient_data']),
+  "currentAverage": zod.number().nullable(),
+  "referenceAverage": zod.number().nullable(),
+  "change": zod.number().nullable(),
+  "percentChange": zod.number().nullable(),
+  "currentWeeks": zod.number().int(),
+  "referenceWeeks": zod.number().int(),
+  "positiveWeeks": zod.number().int().nullable(),
+  "negativeWeeks": zod.number().int().nullable(),
+  "comparableWeeks": zod.number().int().nullable(),
+  "reason": zod.string()
+}),
+  "yearOverYear": zod.object({
+  "direction": zod.enum(['positive', 'negative', 'neutral', 'insufficient_data']),
+  "currentAverage": zod.number().nullable(),
+  "referenceAverage": zod.number().nullable(),
+  "change": zod.number().nullable(),
+  "percentChange": zod.number().nullable(),
+  "currentWeeks": zod.number().int(),
+  "referenceWeeks": zod.number().int(),
+  "positiveWeeks": zod.number().int().nullable(),
+  "negativeWeeks": zod.number().int().nullable(),
+  "comparableWeeks": zod.number().int().nullable(),
+  "reason": zod.string()
+})
+}),zod.null()])
 })
 
 

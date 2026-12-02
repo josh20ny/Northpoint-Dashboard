@@ -24,7 +24,7 @@
 | D-019 | APPROVED | OAuth-first integration administration | Exceptions require review, never collect provider passwords inside app |
 | D-020 | APPROVED | Signed-in Staff and Leadership may see broad aggregate Giving. Person-linked financial data is Admin-only. | See the November 10 Giving decision and November 18 development privacy boundary. |
 | D-021 | OPEN | Exact regularity criteria & denominator for engaged levels | Rule registry and backtests |
-| D-022 | OPEN | Health thresholds and weekly summary destination and auto-send gate | Registry is implemented with no seeded rules; owner approval of thresholds and a separate report-delivery decision remain open. |
+| D-022 | OPEN | Ministry health definitions outside Service Programming; weekly summary destination and auto-send gate | Service Programming's first code-defined rule is approved; other ministries and report delivery remain open. |
 | D-023 | APPROVED | Use Planning Center wherever it records the measure. Use the accepted workbook for genuine gaps and comparison. | Phase 5B applies this per metric, population, scope and period. |
 | D-024 | APPROVED | Preserve source history; separate explicit lifecycle markers from completed-scan absence; no automatic purge in development | Missing is not deleted; retention/privacy deletion require pre-production decisions |
 | D-025 | APPROVED | Close Phase 3 for development with explicit live-verification deferrals; proceed to Phase 4 | Not production acceptance; do not wait for long rescans or claim deferred checks passed |
@@ -81,6 +81,50 @@ weekly-history import. The development database contains 298 individual response
 details across 144 Sunday/audience groups. This does not approve production
 deployment or writes, unattended processing, or production privacy and retention
 policy. See the [Phase 6 closeout](PHASE_6.md).
+
+## Phase 7 health policy approach — 2026-12-01
+
+**APPROVED by the product owner.** Define ministry health in plain language and
+implement each ministry's approved formula as code-owned policy, one ministry at
+a time. Keep the evaluator separate from its policy source so an Admin-adjustable
+policy source can be reintroduced later if approved. Until then, Admin rule
+editing, previews and publishing are paused; existing database rule records are
+retained but are not applied. No schema migration or rule-record deletion is
+authorized.
+
+Service Programming's approved meaning is: “The Service Programming Division is
+healthy when adult Sunday attendance is trending upward over time and is
+consistently growing year over year.”
+
+For the first implementation, compare the latest four completed Sunday adult
+totals' average with the preceding four-week average; each window needs at least
+three complete Sundays. Compare the latest four same-numbered-Sunday totals with
+their prior-year counterparts; at least three matched weeks must be above last
+year and the matched-week average must also be higher for a positive signal.
+Apply the same consistency test symmetrically for a negative signal. Both
+signals positive means Healthy; both negative means At Risk; mixed or neutral
+means Watch. Missing/partial/unrecorded or conflicting comparisons remain
+insufficient data, not zero.
+
+Alternatives considered were continuing to let Admins edit and publish numeric
+thresholds now, or waiting to approve all ministry definitions together. The
+selected approach keeps health data-derived and reviewable while supporting
+one-ministry-at-a-time approval. Implementation impact: server and UI changes
+only; existing rule tables and records remain intact. Tests cover formula
+boundaries, missingness, aggregate-only approved baselines, API response shape
+and status colors. Phase 7 remains open until the remaining ministries are
+defined and reviewed.
+
+The rule-record retention decision above was superseded for development data by
+the 2026-12-02 Admin health editor retirement decision below; the schema remains.
+
+## Phase 7 Admin health editor retirement — 2026-12-02
+
+**APPROVED by the product owner.** Remove the metric-health rule editor from
+the Administration page and delete its stored development rule rows. The
+development database had one Giving total draft; its saved thresholds are
+removed. Keep the table and paused API structure as a future rebuild seam.
+Do not change production data or drop the database schema.
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

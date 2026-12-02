@@ -87,6 +87,7 @@ beforeEach(() => {
     end: "2026-11-22",
     latestCompletedWeek: "2026-11-22",
     evaluations: [],
+    serviceProgramming: null,
   });
   repo.listMetricHealthRules.mockResolvedValue({ rules: [record], asOf: now });
   repo.createMetricHealthRule.mockResolvedValue(record);
@@ -104,6 +105,55 @@ describe("metric health authorization and contract validation", () => {
       undefined,
       undefined,
     );
+    repo.readMinistryHealth.mockResolvedValueOnce({
+      ministry: "service-programming",
+      start: "2026-11-01",
+      end: "2026-11-29",
+      latestCompletedWeek: "2026-11-29",
+      evaluations: [],
+      serviceProgramming: {
+        week: "2026-11-29",
+        status: "at_risk",
+        definition:
+          "The Service Programming Division is healthy when adult Sunday attendance is trending upward over time and is consistently growing year over year.",
+        reason: "Recent momentum and year-over-year attendance are both negative.",
+        recentTrend: {
+          direction: "negative",
+          currentAverage: 653.75,
+          referenceAverage: 760.25,
+          change: -106.5,
+          percentChange: -14,
+          currentWeeks: 4,
+          referenceWeeks: 4,
+          positiveWeeks: null,
+          negativeWeeks: null,
+          comparableWeeks: null,
+          reason: "4 of 4 latest Sundays and 4 of 4 preceding Sundays are complete.",
+        },
+        yearOverYear: {
+          direction: "negative",
+          currentAverage: 653.75,
+          referenceAverage: 767.75,
+          change: -114,
+          percentChange: -14.848,
+          currentWeeks: 4,
+          referenceWeeks: 4,
+          positiveWeeks: 0,
+          negativeWeeks: 4,
+          comparableWeeks: 4,
+          reason: "0 of 4 matched weeks are above last year; 4 are below.",
+        },
+      },
+    });
+    const serviceProgramming = await request(app("staff")).get(
+      "/v1/ministry-health/service-programming",
+    );
+    expect(serviceProgramming.status).toBe(200);
+    expect(serviceProgramming.body.serviceProgramming).toMatchObject({
+      status: "at_risk",
+      recentTrend: { direction: "negative", currentWeeks: 4, referenceWeeks: 4 },
+      yearOverYear: { direction: "negative", positiveWeeks: 0, negativeWeeks: 4 },
+    });
     expect((await request(app("leadership")).get("/v1/ministry-health/connection")).status).toBe(
       200,
     );

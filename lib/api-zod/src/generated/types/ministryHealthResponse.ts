@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { MetricHealthEvaluation } from './metricHealthEvaluation';
+import type { ServiceProgrammingHealth } from './serviceProgrammingHealth';
 
 export interface MinistryHealthResponse {
   ministry: string;
@@ -16,4 +17,5 @@ export interface MinistryHealthResponse {
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
   latestCompletedWeek: string;
   evaluations: MetricHealthEvaluation[];
+  serviceProgramming: ServiceProgrammingHealth | null;
 }

@@ -77,42 +77,45 @@ Current workbook mixes numerical 1–4 evaluations and student 'Double/Triple/Ho
 
 ## Health
 
-Phase 7 implements an Admin-managed, versioned rule registry for supported
-existing aggregate measures. It consumes the same resolved ministry values as
-Phase 5B, after PCO-first selection; it does not redefine the source metric.
-Rules are effective-dated and published versions are immutable. No threshold,
-minimum-evidence value, or composite weight is preloaded. Unconfigured measures
-do not receive a score.
+Phase 7 now uses code-defined ministry policies, approved one ministry at a
+time. The server evaluates the same resolved source observations used by
+reporting; health does not redefine or mutate the underlying measure. The
+evaluator accepts its policy separately so a future approved user-adjustable
+source can reuse it. Admin rule editing, preview and publishing are paused.
+The Administration page no longer includes the old editor; development rule
+records were removed while the schema/API remain dormant for a future rebuild.
+Ministries without an approved code policy remain unscored.
 
-The safe registry includes Giving's USD General Giving total, aggregate Giving
-units and active recurring-schedule count; it excludes first-time/lapsed donor
-signals and currency-mixed all-fund/refund/fund totals until a unit-aware rule
-key exists. Service Programming adult attendance uses its existing two-service
-aggregate and completeness rule; other ministries use the weekly aggregates
-listed in the existing data contract.
+### Service Programming — approved
 
-The explicit rule directions are `higher`, `lower`, or `target`. Higher rules
-are healthy at/above the configured healthy threshold and watch at/above the
-watch threshold; lower rules reverse those comparisons. Target rules compare
-absolute distance from the configured target to the healthy/watch tolerances.
-The previous-week reference or target value supplies the displayed reference;
-the difference remains current minus reference. These are rule mechanics, not
-approved business thresholds.
+“The Service Programming Division is healthy when adult Sunday attendance is
+trending upward over time and is consistently growing year over year.”
 
-Evaluation precedence keeps evidence states separate: unconfigured, missing,
-partial, stale/invalidated, and insufficient evidence are not red by default.
-The Admin-configured minimum evidence is checked against the available
-denominator; if it is absent or too small the result is `insufficient_data`.
-Only complete/verified values with sufficient evidence are compared with
-thresholds. Missing is never zero. Cards display current, reference,
-difference, status, reason, freshness, effective version and rule-change
-markers. Historical previews cover 12 or 52 Sundays and replay the current
-resolved aggregates without mutating source observations.
+- **Recent momentum:** compare the average of the latest four completed Sunday
+  adult totals with the average of the preceding four calendar Sundays. Each
+  window needs at least three complete totals. A higher average is positive, a
+  lower average is negative, and an equal average is neutral.
+- **Year over year:** compare the latest four same-numbered Sundays with the
+  prior-year observations. At least three matched weeks must be positive and
+  the matched-week average must be higher for a positive signal. Use the same
+  three-of-four test and a lower matched average for a negative signal.
+- **Status:** both signals positive = `healthy`; both negative = `at_risk`;
+  mixed or neutral = `watch`. If either signal lacks enough evidence, use
+  `insufficient_data`, not a performance status.
+- Complete adult totals require both service slots. Missing, partial,
+  unrecorded, invalidated and conflicting observations are never zero-filled.
+  The accepted prior-year aggregate may fill a genuine baseline gap only through
+  the existing authenticated aggregate reference and never exposes workbook
+  lineage to staff.
+- The API calculates the latest status on read, so new weekly attendance
+  updates flow into the next dashboard refresh without a stored health snapshot
+  or separate scheduler.
 
-Freshness timestamps are shown without source identifiers. There is no
-approved age-based stale threshold yet; `stale` is used only when the selected
-source quality is explicitly stale or invalidated. Composite health
-score/weights and exact thresholds remain **TBD** under D-022.
+The rule and its denominators are displayed together, with the plain-language
+definition beneath the card. Other ministries stay unscored until their own
+definitions and formulas are approved. Age-based freshness thresholds,
+production privacy/small-count policy, and weekly report delivery remain
+separate open decisions.
 
 ## Forecast
 Actual vs target vs statistical forecast shown independently. Always expose model and training window, uncertainty bands, errors and 'forecast vs target' comparisons. See `FORECASTING.md`.

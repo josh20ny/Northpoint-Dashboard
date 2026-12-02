@@ -1,0 +1,29 @@
+---
+name: Ministry health policy rollout
+description: Owner-approved Phase 7 rule approach and Service Programming formula.
+---
+
+Phase 7 health policies are code-defined and reviewed one ministry at a time.
+Keep a future user-adjustable policy source separate from the evaluator, but do
+not apply saved Admin rules or allow edits while the policies are being approved.
+The old Admin editor was removed and development rule rows were cleared by the
+owner; keep the table/API dormant for a later rebuild. Do not change production
+data or drop the schema. Do not score ministries until their own definition and
+formula are approved. Phase 7 stays open until the remaining ministries are reviewed.
+
+Service Programming's approved definition is: “The Service Programming
+Division is healthy when adult Sunday attendance is trending upward over time
+and is consistently growing year over year.” Recent momentum compares the
+latest four complete Sunday totals with the preceding four-week average, with
+at least three complete weeks in each window. Year-over-year requires at least
+three of the latest four same-numbered Sundays to move in the same direction,
+and the matched average must confirm it. Both signals positive means Healthy;
+both negative means At Risk; mixed or neutral means Watch. Insufficient
+evidence is separate from performance.
+
+**Why:** The owner wants readable, ministry-specific meaning and formulas before
+Phase 7 closes, with the option to reintroduce user adjustments later.
+
+**How to apply:** Define and review each ministry in plain language before
+implementing its server-owned weekly calculation and UI. Preserve missingness,
+denominators, and data quality; never fill unknown weeks with zero.

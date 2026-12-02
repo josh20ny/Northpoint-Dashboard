@@ -20,6 +20,10 @@ import {
   MAPPING_ONLY_MEASURES,
 } from "./ministry-calculation";
 import { readMinistryData } from "./ministry-data";
+import {
+  evaluateServiceProgrammingHealth,
+  SERVICE_PROGRAMMING_HEALTH_POLICY,
+} from "./service-programming-health";
 import { evaluateMetricHealth, nextEffectiveRule, sundayRange } from "./metric-health-calculation";
 
 type DbRule = MetricHealthRuleRecord & { effectiveFrom: string | null };
@@ -34,6 +38,9 @@ type MetricHealthPoint = {
   quality: string;
   denominator: number | null;
   sourceAsOf: string | null;
+  priorWeek?: string | null;
+  priorValue?: number | null;
+  yearComparisonStatus?: string;
 };
 
 const columns = `id,rule_key AS "ruleKey",version,ministry,measure,scope,direction,
@@ -67,7 +74,6 @@ const SUPPORTED_MEASURES: Record<string, Set<string>> = {
   upstreet: new Set(["attendance", "first_known", "scheduled", "accepted"]),
   transit: new Set(["attendance", "first_known", "scheduled", "accepted"]),
   insideout: new Set(["attendance", "first_known", "scheduled", "accepted"]),
-  "service-programming": new Set(["adult_in_person_attendance", "scheduled", "accepted"]),
 };
 
 export function validateMetricHealthRuleInput(input: MetricHealthRuleInput): void {
@@ -148,6 +154,9 @@ async function readHealthSourceWindow(
         quality: week.quality,
         denominator: week.recordedServices,
         sourceAsOf: week.lastUpdatedAt,
+        priorWeek: week.priorWeek ?? null,
+        priorValue: week.priorValue ?? null,
+        yearComparisonStatus: week.yearComparisonStatus,
       })),
     };
   }
@@ -227,6 +236,63 @@ function buildRuleTimeline(
   );
 }
 
+async function readServiceProgrammingReferences(
+  principal: Principal,
+  metrics: MetricHealthPoint[],
+  anchor: string,
+) {
+  const neededWeeks = metrics
+    .filter(
+      (week) =>
+        week.week <= anchor &&
+        week.quality === "complete" &&
+        week.value !== null &&
+        week.priorValue === null &&
+        week.yearComparisonStatus === "missing_baseline" &&
+        week.priorWeek,
+    )
+    .sort((a, b) => a.week.localeCompare(b.week))
+    .slice(-SERVICE_PROGRAMMING_HEALTH_POLICY.recentWindowWeeks)
+    .map((week) => ({ currentWeek: week.week, priorWeek: week.priorWeek! }));
+  if (!neededWeeks.length) return new Map<string, number[]>();
+
+  // The security-definer function takes the current-year Sunday and returns
+  // the accepted aggregate for its matched prior-year Sunday.
+  const result = await attendanceTransaction(principal, false, false, (c) =>
+    c.query<{ week: string; sourceValue: string | number }>(
+      `SELECT baseline.prior_week::text AS week, reference.source_value AS "sourceValue"
+       FROM unnest($1::date[], $2::date[]) AS baseline(current_week, prior_week)
+       CROSS JOIN LATERAL np_attendance_year_reference(baseline.current_week) AS reference`,
+      [
+        neededWeeks.map(({ currentWeek }) => currentWeek),
+        neededWeeks.map(({ priorWeek }) => priorWeek),
+      ],
+    ),
+  );
+  const references = new Map<string, number[]>();
+  for (const row of result.rows) {
+    const value = Number(row.sourceValue);
+    if (!Number.isFinite(value)) continue;
+    references.set(row.week, [...(references.get(row.week) ?? []), value]);
+  }
+  return references;
+}
+
+async function readServiceProgrammingHealth(
+  principal: Principal,
+  workspace: Awaited<ReturnType<typeof readHealthSourceWindow>>,
+): Promise<MinistryHealthResponse["serviceProgramming"]> {
+  const anchor =
+    workspace.end < workspace.latestCompletedWeek ? workspace.end : workspace.latestCompletedWeek;
+  const references = await readServiceProgrammingReferences(principal, workspace.metrics, anchor);
+  return evaluateServiceProgrammingHealth(
+    workspace.metrics,
+    anchor,
+    references,
+    SERVICE_PROGRAMMING_HEALTH_POLICY,
+  );
+}
+
 export async function readMinistryHealth(
   principal: Principal,
   ministry: string,
@@ -234,20 +300,19 @@ export async function readMinistryHealth(
   end?: string,
 ): Promise<MinistryHealthResponse> {
   const workspace = await readHealthSourceWindow(principal, ministry, start, end);
-  const rules = await attendanceTransaction(principal, false, false, async (c) => {
-    const result = await c.query<DbRule>(
-      `SELECT ${columns} FROM metric_health_rules
-       WHERE ministry=$1 AND status='published'
-       ORDER BY rule_key,version`,
-      [ministry],
-    );
-    return result.rows;
-  });
+  const serviceProgramming =
+    ministry === "service-programming"
+      ? await readServiceProgrammingHealth(principal, workspace)
+      : null;
+  // Database rules are intentionally dormant while each ministry's policy is
+  // being approved in code. Their records remain stored for a future override source.
+  const rules: DbRule[] = [];
   return {
     ministry,
     start: workspace.start,
     end: workspace.end,
     latestCompletedWeek: workspace.latestCompletedWeek,
+    serviceProgramming,
     evaluations: buildRuleTimeline(
       ministry,
       workspace.start,
@@ -274,10 +339,18 @@ async function readRule(c: PoolClient, id: string) {
   return result.rows[0] ?? null;
 }
 
+function assertDatabaseRuleEditingPaused() {
+  throw new AccessError(
+    409,
+    "Admin-configured health rules are paused while ministry policies are being defined in code.",
+  );
+}
+
 export async function createMetricHealthRule(
   principal: Principal,
   input: MetricHealthRuleInput,
 ): Promise<MetricHealthRuleRecord> {
+  assertDatabaseRuleEditingPaused();
   validateMetricHealthRuleInput(input);
   return adminTransaction(principal, async (c) => {
     const duplicate = await c.query(
@@ -323,6 +396,7 @@ export async function createMetricHealthRuleDraft(
   principal: Principal,
   ruleId: string,
 ): Promise<MetricHealthRuleRecord> {
+  assertDatabaseRuleEditingPaused();
   return adminTransaction(principal, async (c) => {
     const published = await readRule(c, ruleId);
     if (!published || published.status !== "published")
@@ -376,6 +450,7 @@ export async function updateMetricHealthRule(
   ruleId: string,
   input: MetricHealthRuleInput,
 ): Promise<MetricHealthRuleRecord> {
+  assertDatabaseRuleEditingPaused();
   validateMetricHealthRuleInput(input);
   return adminTransaction(principal, async (c) => {
     const current = await readRule(c, ruleId);
@@ -435,6 +510,7 @@ export async function previewMetricHealthRule(
   ruleId: string,
   input: MetricHealthPreviewInput,
 ): Promise<MetricHealthPreview> {
+  assertDatabaseRuleEditingPaused();
   const rule = await adminTransaction(principal, async (c) => {
     const record = await readRule(c, ruleId);
     if (!record || record.status !== "draft")
@@ -498,6 +574,7 @@ export async function publishMetricHealthRule(
   ruleId: string,
   input: MetricHealthPublishInput,
 ): Promise<MetricHealthRuleRecord> {
+  assertDatabaseRuleEditingPaused();
   if (
     !validCalendarDate(input.effectiveFrom) ||
     new Date(`${input.effectiveFrom}T12:00:00Z`).getUTCDay() !== 0

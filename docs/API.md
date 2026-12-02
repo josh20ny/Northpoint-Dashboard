@@ -4,25 +4,31 @@
 
 The authenticated `GET /api/v1/ministry-data/{ministry}` read supplies Home and ministry detail with the reporting Sunday, weekly measures, service and Sunday totals, source quality, selected averaging, aligned comparisons, and year-to-date chart data where applicable. `GET /api/v1/attendance` supplies the adult attendance summary and history. Schemas remain defined in `lib/api-spec/openapi.yaml`; regenerate clients and validators after contract changes. Staff aggregate responses do not expose person-linked source lineage. The [brief and closeout](PHASE_5B.md) record the reporting contract and evidence.
 
-## Phase 7 health registry
+## Phase 7 ministry health
 
 `GET /api/v1/ministry-health/{ministry}` is available to signed-in Staff,
 Leadership and Admin. Optional `start`/`end` Sunday dates bound the returned
-health history. Results use the existing PCO-first selected aggregates and
-include current/reference/difference, status/reason, source freshness timestamp,
-effective rule version and rule-change markers. They reuse existing aggregate
-reads (PCO-first where applicable, with the approved adult attendance aggregate
-for Service Programming). Responses contain no source IDs,
-donor identities, person-linked giving signals or raw records.
+history. The response includes `serviceProgramming` for Service Programming
+and `null` for other ministries. That object contains the reporting week,
+overall status, plain-language definition/reason, and recent-trend and
+year-over-year signal values, direction, denominators and explanation. Other
+ministries remain unscored until their code-defined policies are approved.
+Responses contain no source IDs, donor identities, person-linked giving
+signals, raw records or workbook lineage.
 
-Metric-rule management is Admin-only under `/api/v1/admin/metric-health-rules`:
-`GET` lists drafts and published versions; `POST` creates a draft;
-`POST /{ruleId}/draft` copies a published version; `PATCH /{ruleId}` edits a
-draft; `POST /{ruleId}/preview` accepts `weeks: 12|52`; and
-`POST /{ruleId}/publish` requires an effective Sunday and change note. Mutations
-require the normal Origin/CSRF checks. Published versions cannot be edited or
-deleted. No default rule values are created. See `HEALTH_SCORING.md` and
-`METRICS.md` for comparison semantics and unresolved freshness/threshold policy.
+Health policies are calculated from existing authorized aggregate reads.
+Service Programming uses complete adult attendance totals and the accepted
+prior-year aggregate only when a recorded baseline is absent. Reads recompute
+the latest status from current observations; no schedule or snapshot is added.
+
+Admin rule management is temporarily read-only while ministry policies are
+approved one at a time. The Administration page no longer includes the old rule
+editor. `GET /api/v1/admin/metric-health-rules` remains available to Admins; the
+development table is empty after the owner-approved cleanup. Create, draft,
+update, preview and publish endpoints remain behind the Admin/CSRF boundary but
+return `409` while editing is paused. The schema and API remain as a future
+rebuild seam. See
+`HEALTH_SCORING.md` and `METRICS.md` for the current formula and open gates.
 
 ## Phase 4 implemented surface
 

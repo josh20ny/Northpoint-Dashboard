@@ -1,45 +1,56 @@
-# Configurable Health and Next-step Scorecards
+# Ministry Health Policies
 
-Phase 5B comparisons keep their approved direction and color behavior. Phase 7 adds a separate health-rule layer; it does not change Phase 5B comparisons, ministry values, or Phase 6 scorecards.
+Phase 7 defines health in plain language and implements one code-owned policy
+per ministry after owner approval. The server evaluates approved policies from
+existing aggregate observations; it does not create or change the underlying
+metric. The policy input is separate from the evaluator, leaving a clear seam
+for a future approved Admin-adjustable policy source.
 
-## Phase 7 implementation contract
+The old versioned database registry remains as a future rebuild seam, but its
+editing, preview and publishing flows are paused. The old editor is removed
+from the Administration page, and the development rule rows were deleted at
+the owner's request. Production data and the database schema were not changed.
+A ministry without an approved code policy remains unscored.
 
-Admins can create/edit drafts, preview 12 or 52 historical Sundays, and publish
-immutable effective-dated versions with an audit note. Only supported existing
-aggregate measures are accepted. Giving donor signals and arbitrary expressions
-are rejected. Health reads use the Phase 5B resolved values or the approved
-Service Programming adult-attendance aggregate, including source quality,
-denominator and freshness, so health rules cannot select or add sources.
+## Service Programming
 
-The registry supports `higher`, `lower`, and `target` directions. For higher
-rules, a value at/above the healthy boundary is healthy and a value at/above
-the watch boundary is watch. Lower rules use the inverse comparison. Target
-rules classify by absolute distance from the explicit target. The reference is
-the previous week or target; the displayed difference is current minus
-reference. Minimum evidence is an Admin-entered denominator floor.
+**Approved definition:** “The Service Programming Division is healthy when
+adult Sunday attendance is trending upward over time and is consistently
+growing year over year.”
 
-No rule values are seeded. Missing, partial, stale/invalidated, insufficient
-and unconfigured states stay distinct from healthy/watch/at-risk. The current
-stale classification follows explicit source quality; an age-based freshness
-threshold remains undecided. Historical health results are recomputed from
-immutable published versions and existing observations on read; no observation
-or prior rule version is overwritten. Effective rule changes are marked in
-health history.
+**Recent momentum:** calculate the average of the latest four completed Sunday
+adult totals and compare it with the average of the preceding four calendar
+Sundays. Require at least three complete Sundays in each window. Higher is
+positive, lower is negative, and equal is neutral.
 
-## Requirements
-Admin configures metric/ministry applicability, reference, direction, explicit
-healthy/watch thresholds, minimum evidence and effective dates. Composite
-weights remain unavailable until explicitly approved. Distinguish unconfigured
-and insufficient evidence from at-risk.
+**Year-over-year growth:** compare the latest four Sundays with the same-numbered
+Sundays in the prior year. Require at least three comparable weeks. A positive
+signal needs at least three of those weeks above last year and a higher
+matched-week average. A negative signal applies the same test symmetrically:
+at least three below and a lower average.
 
-## Proposed default framework (NOT approved numeric values)
-Leading: Discover attendance/conversion, Sneak Peek/serving conversion, group-interest→join, first-time kid/student returns, first-time welcome gifts, optional next step signals. Lagging: attendance vs plan, giving cadence, engagement level migration, membership/serving, baptisms. Do not blend incomparable units without transparent normalization/approved weighting.
+**Status mapping:** both indicators positive is `Healthy` (green); both
+negative is `At Risk` (red); mixed or neutral is `Watch` (yellow). If either
+indicator lacks enough evidence, show `Not enough data`, not a performance
+status.
 
-## Change control
-Save draft → preview historical impact (last 12/52 weeks) → publish with note
-and effective date. Preserve previous versions and audit history. Results are
-replayed deterministically for each date using the version effective then;
-health history shows the effective version and change marker.
+Only complete adult totals with both service counts enter recent averages.
+Missing, partial, unrecorded, invalidated or conflicting values are not zero.
+When prior-year source records are absent, the authenticated, aggregate-only
+attendance reference may supply the accepted historical total. Existing
+recorded baselines take precedence; partial or invalidated baselines do not
+fall back to workbook data.
 
-## Weekly triage
-Health cards should explain `Current`, `Reference`, `Difference`, `Status`, `Reason`, `Data freshness`, `What changed`. AI can propose explanations but may not silently alter thresholds.
+The endpoint calculates from the latest available observations on every read.
+The existing query refresh behavior picks up weekly attendance updates; no
+health snapshot table or new scheduler is introduced. Cards display both
+comparisons, their actual denominators, an understandable status reason, and
+the definition under the section.
+
+## Remaining Phase 7 work
+
+Repeat the plain-language definition, formula review, and readable card for
+each remaining ministry. Do not infer thresholds or health from a ministry's
+existing KPIs. Phase 7 remains open until these ministry policies are reviewed.
+Age-based freshness, production privacy/small-count policy, and report delivery
+remain separate gates.

@@ -18,9 +18,13 @@ export function toneFor(status: string | undefined): Tone {
     )
   )
     return "ok";
-  if (["error", "fail", "down", "unavailable", "unreachable", "denied"].some((k) => s.includes(k)))
+  if (
+    s === "at_risk" ||
+    ["error", "fail", "down", "unavailable", "unreachable", "denied"].some((k) => s.includes(k))
+  )
     return "bad";
   if (
+    s === "watch" ||
     ["pending", "not_verified", "unverified", "partial", "degraded", "warn"].some((k) =>
       s.includes(k),
     )

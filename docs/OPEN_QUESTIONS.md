@@ -31,11 +31,13 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
 
 ## Reserved for later phases or pre-production
 
-- Exact health thresholds, minimum evidence choices, composite weights and
-  which measures should receive live rules still require owner approval. Phase
-  7 provides the versioned registry and Admin preview but seeds no rules or
-  fabricated values. Giving's first-gift/cadence/lapse signals are not health
-  scores and person-linked Giving signals stay out of non-Admin health results.
+- Health definitions and formulas remain owner-review items ministry by
+  ministry. Service Programming's code-defined rule is approved; the remaining
+  ministries have no active health score until their definitions are agreed.
+  The old Admin editor is removed and development rule records were cleared;
+  the schema/API remain dormant for a future rebuild. Giving's
+  first-gift/cadence/lapse signals are not health scores and person-linked
+  Giving signals stay out of non-Admin health results.
 - No age-based stale threshold is approved. Current health results show source
   freshness and preserve explicit stale/invalidated quality, but do not infer
   staleness from an invented number of days.

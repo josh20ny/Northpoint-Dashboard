@@ -7,6 +7,7 @@ import {
 import { Panel, QueryError, StatusPill, formatDate } from "@/components/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatMetricValue } from "@/lib/ministry-data";
+import { ServiceProgrammingHealthCard } from "@/components/service-programming-health-card";
 
 const statusLabel: Record<MetricHealthEvaluation["status"], string> = {
   unconfigured: "Unconfigured",
@@ -72,11 +73,27 @@ export function MinistryHealthSection({ ministry }: { ministry: string }) {
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
         </div>
+      ) : ministry === "service-programming" ? (
+        <>
+          {workspace.serviceProgramming ? (
+            <ServiceProgrammingHealthCard health={workspace.serviceProgramming} />
+          ) : (
+            <p role="alert" className="px-5 py-4 text-[13px] text-muted-foreground">
+              Service Programming health is unavailable for this week.
+            </p>
+          )}
+          {query.isRefetchError && (
+            <p role="alert" className="px-5 py-3 text-[12px] text-amber-800">
+              Refresh failed. Showing the last loaded result.
+            </p>
+          )}
+        </>
       ) : current.length === 0 ? (
         <div className="p-5" data-testid={`status-health-unconfigured-${ministry}`}>
           <StatusPill status="unconfigured" label="Unconfigured" />
           <p className="mt-2 text-[13px] text-muted-foreground">
-            No published health rules apply to this ministry yet. No health score is inferred.
+            No code-defined health policy has been approved for this ministry yet. No score is
+            inferred.
           </p>
           {query.isRefetchError && (
             <p role="alert" className="mt-2 text-[12px] text-amber-800">

@@ -8,7 +8,7 @@
 | View broad Giving aggregates in development | Yes | Yes | Yes |
 | View person-level giving/donor attribution/transactions | **No** | **No** | **Yes, audited** |
 | Read safe aggregate health outcomes and applied versions | Yes | Yes | Yes |
-| Manage metric health rules, drafts and audit | No | No | Yes |
+| Manage metric health rules, drafts and audit (paused; future rebuild) | No | No | No |
 | Enter manual attendance/scorecards | Yes | Yes | Yes |
 | View scorecard aggregates and own manual response | Yes | Yes | Yes |
 | Manage scorecard templates, import scorecard evidence, view source register/audit | No | No | Yes |

@@ -1029,6 +1029,57 @@ export interface MetricHealthEvaluation {
   whatChanged: string | null;
 }
 
+export type ServiceProgrammingHealthSignalDirection = typeof ServiceProgrammingHealthSignalDirection[keyof typeof ServiceProgrammingHealthSignalDirection];
+
+
+export const ServiceProgrammingHealthSignalDirection = {
+  positive: 'positive',
+  negative: 'negative',
+  neutral: 'neutral',
+  insufficient_data: 'insufficient_data',
+} as const;
+
+export interface ServiceProgrammingHealthSignal {
+  direction: ServiceProgrammingHealthSignalDirection;
+  /** @nullable */
+  currentAverage: number | null;
+  /** @nullable */
+  referenceAverage: number | null;
+  /** @nullable */
+  change: number | null;
+  /** @nullable */
+  percentChange: number | null;
+  currentWeeks: number;
+  referenceWeeks: number;
+  /** @nullable */
+  positiveWeeks: number | null;
+  /** @nullable */
+  negativeWeeks: number | null;
+  /** @nullable */
+  comparableWeeks: number | null;
+  reason: string;
+}
+
+export type ServiceProgrammingHealthStatus = typeof ServiceProgrammingHealthStatus[keyof typeof ServiceProgrammingHealthStatus];
+
+
+export const ServiceProgrammingHealthStatus = {
+  healthy: 'healthy',
+  watch: 'watch',
+  at_risk: 'at_risk',
+  insufficient_data: 'insufficient_data',
+} as const;
+
+export interface ServiceProgrammingHealth {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  week: string;
+  status: ServiceProgrammingHealthStatus;
+  definition: string;
+  reason: string;
+  recentTrend: ServiceProgrammingHealthSignal;
+  yearOverYear: ServiceProgrammingHealthSignal;
+}
+
 export interface MinistryHealthResponse {
   ministry: string;
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
@@ -1038,6 +1089,7 @@ export interface MinistryHealthResponse {
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
   latestCompletedWeek: string;
   evaluations: MetricHealthEvaluation[];
+  serviceProgramming: ServiceProgrammingHealth | null;
 }
 
 export type MetricHealthPreviewWeeks = typeof MetricHealthPreviewWeeks[keyof typeof MetricHealthPreviewWeeks];

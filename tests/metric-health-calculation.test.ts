@@ -5,7 +5,15 @@ import {
   nextEffectiveRule,
   sundayRange,
 } from "../artifacts/api-server/src/lib/metric-health-calculation";
-import { validateMetricHealthRuleInput } from "../artifacts/api-server/src/lib/metric-health";
+import {
+  createMetricHealthRule,
+  createMetricHealthRuleDraft,
+  previewMetricHealthRule,
+  publishMetricHealthRule,
+  updateMetricHealthRule,
+  validateMetricHealthRuleInput,
+} from "../artifacts/api-server/src/lib/metric-health";
+import type { Principal } from "../artifacts/api-server/src/lib/auth";
 
 const rule = {
   id: "rule-1",
@@ -37,6 +45,22 @@ const point = {
   sourceAsOf: "2026-11-16T12:00:00.000Z",
 };
 const previous = { ...point, week: "2026-11-08", value: 105 };
+const allowedRuleInput = {
+  ministry: "giving",
+  measure: "giving_total",
+  scope: "all",
+  direction: "higher" as const,
+  referenceMode: "previous_week" as const,
+  targetValue: null,
+  greenThreshold: 100,
+  yellowThreshold: 70,
+  minimumEvidence: 0,
+};
+const admin: Principal = {
+  userId: "11111111-1111-4111-8111-111111111111",
+  role: "admin",
+  identity: { provider: "replit", subject: "test-admin", verifiedEmail: "admin@example.invalid" },
+};
 
 describe("versioned metric health evaluation", () => {
   it("scores only complete values against explicit thresholds", () => {
@@ -196,7 +220,7 @@ describe("versioned metric health evaluation", () => {
         ministry: "service-programming",
         measure: "adult_in_person_attendance",
       }),
-    ).not.toThrow();
+    ).toThrow("supported ministry aggregate");
     expect(() =>
       validateMetricHealthRuleInput({
         ...allowed,
@@ -205,5 +229,26 @@ describe("versioned metric health evaluation", () => {
         scope: "service-1",
       }),
     ).toThrow("supported ministry aggregate");
+  });
+
+  it("pauses database rule creation, editing, preview and publishing without deleting saved rows", async () => {
+    await expect(createMetricHealthRule(admin, allowedRuleInput)).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(
+      createMetricHealthRuleDraft(admin, "22222222-2222-4222-8222-222222222222"),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      updateMetricHealthRule(admin, "22222222-2222-4222-8222-222222222222", allowedRuleInput),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      previewMetricHealthRule(admin, "22222222-2222-4222-8222-222222222222", { weeks: 12 }),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      publishMetricHealthRule(admin, "22222222-2222-4222-8222-222222222222", {
+        effectiveFrom: "2026-11-29",
+        note: "Test only",
+      }),
+    ).rejects.toMatchObject({ status: 409 });
   });
 });
