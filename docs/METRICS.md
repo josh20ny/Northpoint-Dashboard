@@ -86,6 +86,24 @@ The Administration page no longer includes the old editor; development rule
 records were removed while the schema/API remain dormant for a future rebuild.
 Ministries without an approved code policy remain unscored.
 
+### Giving — outcomes approved, formulas pending
+
+The owner wants separate signals for General Giving dollars (YTD and MTD),
+distinct General Giving people (MTD, month over month and year over year),
+first-time giver counts, average days from first to second gift, and average
+days from first gift to recurring setup. Each signal should display Healthy,
+Watch or At Risk, alongside one cumulative Giving health status. The precise
+comparison periods, thresholds, cohort rules and cumulative weighting still
+require approval.
+
+The existing first-time giver definition is Northpoint-wide, based on the
+first recorded gift for the established person/family unit; it is not limited
+to General Giving. The time-to-event measures must use comparable, sufficiently
+mature cohorts and show their denominators. Conversion averages alone can look
+better when fewer people convert, so consider reporting conversion coverage
+beside those averages. Calculate from person-linked source history only on the
+server and expose aggregate results only.
+
 ### Service Programming — approved
 
 “The Service Programming Division is healthy when adult Sunday attendance is

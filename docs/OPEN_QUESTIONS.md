@@ -32,12 +32,19 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
 ## Reserved for later phases or pre-production
 
 - Health definitions and formulas remain owner-review items ministry by
-  ministry. Service Programming's code-defined rule is approved; the remaining
-  ministries have no active health score until their definitions are agreed.
+  ministry. Service Programming's code-defined rule is approved; Giving's five
+  desired outcomes and cumulative status are defined, but its formulas remain
+  open. Other ministries have no active health score until their definitions
+  are agreed.
   The old Admin editor is removed and development rule records were cleared;
-  the schema/API remain dormant for a future rebuild. Giving's
-  first-gift/cadence/lapse signals are not health scores and person-linked
-  Giving signals stay out of non-Admin health results.
+  the schema/API remain dormant for a future rebuild. Giving's first-time and
+  time-to-event outcomes are now owner-requested aggregate health signals;
+  cadence/lapse remain separate, and donor identities/person-linked signals
+  stay out of non-Admin health results.
+- For Giving health, approve same-period cutoffs, comparison/status bands,
+  first/second-gift and recurring-setup cohort maturity/coverage, minimum
+  evidence, and the composite rule before implementation. Do not use a
+  converter-only time average without showing its cohort coverage.
 - No age-based stale threshold is approved. Current health results show source
   freshness and preserve explicit stale/invalidated quality, but do not infer
   staleness from an invented number of days.

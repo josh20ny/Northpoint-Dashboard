@@ -27,3 +27,17 @@ Phase 7 closes, with the option to reintroduce user adjustments later.
 **How to apply:** Define and review each ministry in plain language before
 implementing its server-owned weekly calculation and UI. Preserve missingness,
 denominators, and data quality; never fill unknown weeks with zero.
+
+The owner-defined Giving health outcomes are: General Giving MTD/YTD dollars,
+MTD distinct General Giving givers, first-time giver growth, decreasing average
+time from first to second gift, and decreasing average time from first gift to
+recurring setup. Each needs its own Healthy/Watch/At Risk status plus a
+cumulative status; formulas, period cutoffs, cohort maturity, minimum evidence
+and aggregation remain unapproved.
+
+**Why:** The owner explicitly described these five Giving outcomes and asked
+for a separate indicator for each plus an overall cumulative health result.
+
+**How to apply:** Keep donor identities and person-linked results Admin-only.
+For time-to-event averages, show cohort denominators and do not let a
+converter-only average hide lower conversion coverage.

@@ -126,6 +126,19 @@ development database had one Giving total draft; its saved thresholds are
 removed. Keep the table and paused API structure as a future rebuild seam.
 Do not change production data or drop the database schema.
 
+## Phase 7 Giving health definition — 2026-12-02
+
+**APPROVED by the product owner as the desired outcome; formula design remains
+open.** Giving health should track: (1) General Giving MTD and YTD dollar growth
+against prior month/year, (2) MTD distinct General Giving people growth both
+month over month and year over year, (3) increasing first-time givers, (4)
+decreasing average time from first to second gift, and (5) decreasing average
+time from first gift to recurring setup. Each indicator needs Healthy, Watch or
+At Risk, with one cumulative overall status. Period cutoffs, status boundaries,
+cohort maturity/minimum evidence, and composite weighting remain undecided.
+Only aggregate results are approved for non-Admin views; identities and
+person-linked financial data remain Admin-only.
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without
