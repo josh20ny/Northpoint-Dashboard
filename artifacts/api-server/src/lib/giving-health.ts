@@ -72,6 +72,10 @@ const link = (fact: SourceFact, key: string) => {
   return data && !Array.isArray(data) ? data.id : null;
 };
 
+function explicitlyUnlinked(fact: SourceFact, key: string) {
+  return fact.relationships[key]?.data === null;
+}
+
 function sourceDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -453,7 +457,9 @@ function indexGivingUnits(facts: SourceFact[]): GivingUnitIndex {
         continue;
       }
       if (!personId) {
-        giftLinksComplete = false;
+        // PCO may explicitly report an unassigned/anonymous gift. It cannot be
+        // attributed to a person or family, but that is not a failed link sync.
+        if (!explicitlyUnlinked(fact, "person")) giftLinksComplete = false;
         continue;
       }
       root(personId);

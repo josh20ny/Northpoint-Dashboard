@@ -14,10 +14,10 @@ type GivingSourceRun = {
   status: string;
   error: string | null;
   coverageStart: string | null;
-  coverageEnd: string | null;
 };
 
 type GivingPublication = {
+  id: string;
   valid: boolean;
   coverageStart: string | null;
   coverageEnd: string | null;
@@ -46,7 +46,8 @@ const SOURCE_PAGE_SIZE = 5_000;
 const SOURCE_LIMIT = 500_000;
 
 function laterDate(first: string | null, second: string | null) {
-  if (!first || !second) return null;
+  if (!first) return second;
+  if (!second) return first;
   return first > second ? first : second;
 }
 
@@ -97,8 +98,7 @@ async function loadGivingFacts(
 
 async function latestGivingRun(c: PoolClient, account: string) {
   const result = await c.query<GivingSourceRun>(
-    `SELECT id,status,error,coverage_start::text AS "coverageStart",
-            coverage_end::text AS "coverageEnd"
+    `SELECT id,status,error,coverage_start::text AS "coverageStart"
      FROM pco_sync_runs
      WHERE account_ref=$1 AND product='giving'
      ORDER BY started_at DESC,id DESC LIMIT 1`,
@@ -125,20 +125,31 @@ async function givingMappings(c: PoolClient, account: string) {
 }
 
 async function hasCompleteBackfill(c: PoolClient, account: string) {
-  const result = await c.query<{ coverageStart: string | null }>(
-    `SELECT MIN(coverage_start)::text AS "coverageStart"
+  const result = await c.query<{ available: boolean; coverageStart: string | null }>(
+    `SELECT EXISTS(
+       SELECT 1 FROM pco_sync_runs
+       WHERE account_ref=$1 AND product='giving' AND mode='backfill'
+         AND status='complete' AND error IS NULL
+     ) AS available,
+     MIN(coverage_start)::text AS "coverageStart"
      FROM pco_sync_runs
      WHERE account_ref=$1 AND product='giving' AND mode='backfill'
        AND status='complete' AND error IS NULL`,
     [account],
   );
-  const coverageStart = result.rows[0]?.coverageStart ?? null;
-  return { available: coverageStart !== null, coverageStart };
+  return {
+    available: result.rows[0]?.available ?? false,
+    coverageStart: result.rows[0]?.coverageStart ?? null,
+  };
 }
 
-async function latestGivingPublication(c: PoolClient, account: string) {
-  const result = await c.query<GivingPublication>(
-    `SELECT np_ministry_publication_valid(id) AS valid,
+async function latestGivingPublication(
+  c: PoolClient,
+  account: string,
+  callerRole: Principal["role"],
+) {
+  const result = await c.query<Omit<GivingPublication, "valid">>(
+    `SELECT id,
             coverage_start::text AS "coverageStart",
             coverage_end::text AS "coverageEnd"
      FROM ministry_publications
@@ -146,7 +157,22 @@ async function latestGivingPublication(c: PoolClient, account: string) {
      ORDER BY created_at DESC,id DESC LIMIT 1`,
     [account],
   );
-  return result.rows[0] ?? null;
+  const publication = result.rows[0];
+  if (!publication) return null;
+
+  // The validator requires the authenticated user's actual role and user ID.
+  // Keep those claims in place for validation, then restore the trusted
+  // Admin-RLS read context used by the rest of this transaction.
+  await c.query("SELECT set_config('np.role',$1,true)", [callerRole]);
+  try {
+    const validation = await c.query<{ valid: boolean }>(
+      "SELECT np_ministry_publication_valid($1) AS valid",
+      [publication.id],
+    );
+    return { ...publication, valid: validation.rows[0]?.valid === true };
+  } finally {
+    await c.query("SELECT set_config('np.role','admin',true)");
+  }
 }
 
 function noSourceEvidence(anchor: string, sourceIssue?: string): GivingHealthEvidence {
@@ -162,7 +188,11 @@ function noSourceEvidence(anchor: string, sourceIssue?: string): GivingHealthEvi
   };
 }
 
-async function readGivingHealthInTransaction(c: PoolClient, anchor: string): Promise<GivingHealth> {
+async function readGivingHealthInTransaction(
+  c: PoolClient,
+  anchor: string,
+  callerRole: Principal["role"],
+): Promise<GivingHealth> {
   const connection = await c.query<{ accountRef: string }>(
     "SELECT account_ref AS \"accountRef\" FROM pco_connections WHERE id='planning_center'",
   );
@@ -170,10 +200,10 @@ async function readGivingHealthInTransaction(c: PoolClient, anchor: string): Pro
   if (!account) return evaluateGivingHealth(noSourceEvidence(anchor));
 
   const run = await latestGivingRun(c, account);
-  if (!run || run.status !== "complete" || run.error || !run.coverageEnd)
+  if (!run || run.status !== "complete" || run.error)
     return evaluateGivingHealth(noSourceEvidence(anchor));
 
-  const publication = await latestGivingPublication(c, account);
+  const publication = await latestGivingPublication(c, account, callerRole);
   if (!publication?.valid || !publication.coverageStart || !publication.coverageEnd)
     return evaluateGivingHealth(
       noSourceEvidence(anchor, "Current Giving source validation is incomplete."),
@@ -193,14 +223,12 @@ async function readGivingHealthInTransaction(c: PoolClient, anchor: string): Pro
   const coverageStart = backfill.available
     ? laterDate(backfill.coverageStart, publication.coverageStart)
     : laterDate(run.coverageStart, publication.coverageStart);
-  const coverageEnd =
-    run.coverageEnd < publication.coverageEnd ? run.coverageEnd : publication.coverageEnd;
   return evaluateGivingHealth({
     facts,
     fundMappings,
     anchor,
     coverageStart,
-    coverageEnd,
+    coverageEnd: publication.coverageEnd,
     historyComplete: backfill.available,
     sourceReady: true,
   });
@@ -218,7 +246,7 @@ export async function readGivingHealth(
   return attendanceTransaction(principal, false, false, async (c) => {
     await c.query("SELECT set_config('np.role','admin',true)");
     try {
-      return await readGivingHealthInTransaction(c, anchor);
+      return await readGivingHealthInTransaction(c, anchor, principal.role);
     } finally {
       await c.query("SELECT set_config('np.role',$1,true)", [principal.role]);
     }

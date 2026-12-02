@@ -285,6 +285,7 @@ describe("code-defined Giving health policy", () => {
   it("does not turn missing identity links or incomplete history into zero outcomes", () => {
     const evidence = healthyEvidence();
     const unlinked = donation("unlinked", "2026-11-15", null, "other");
+    delete unlinked.relationships.person;
     evidence.facts.push(unlinked, designation("unlinked-designation", "unlinked", "other", 10_000));
 
     const result = evaluateGivingHealth(evidence);
@@ -303,6 +304,18 @@ describe("code-defined Giving health policy", () => {
     expect(
       incompleteHistory.indicators.find((item) => item.key === "recurring_setup_timing")?.status,
     ).toBe("insufficient_data");
+  });
+
+  it("does not treat an explicit unassigned gift as a broken person-link sync", () => {
+    const evidence = healthyEvidence();
+    addGift(evidence.facts, "unassigned-old-gift", "2019-04-15", null, "other");
+    const result = evaluateGivingHealth(evidence);
+    expect(result.indicators.find((item) => item.key === "first_time_givers")?.status).toBe(
+      "watch",
+    );
+    expect(result.indicators.find((item) => item.key === "second_gift_timing")?.status).toBe(
+      "healthy",
+    );
   });
 
   it("requires five participants and five observed conversions in each monthly timing cohort", () => {

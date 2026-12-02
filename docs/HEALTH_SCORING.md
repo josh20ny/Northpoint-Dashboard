@@ -86,8 +86,12 @@ Use only a valid published Planning Center Giving source and retained PCO
 history. Incomplete period coverage, allocations, person/family links or
 history yields `Insufficient data` for the affected indicator. Process
 person-linked facts on the server; return only aggregate values and cohort
-months. The health endpoint recalculates on each read at the latest completed
-Sunday; it adds no snapshot table or scheduler.
+months. An explicit no-person donation is an unassigned gift, not a failed sync:
+it cannot be counted as an individual first-time giver or cohort event. If one
+falls in a General Giving people-comparison period, that distinct-people
+indicator is Insufficient data because the donor cannot be identified. The
+health endpoint recalculates on each read at the latest completed Sunday; it
+adds no snapshot table or scheduler.
 
 ## Remaining Phase 7 work
 

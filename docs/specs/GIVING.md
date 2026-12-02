@@ -72,6 +72,10 @@ retained source history. Incomplete mapping, allocation, person/family linkage,
 history or comparison-period coverage yields Insufficient data for the affected
 indicator; unknown records are not counted as zero. Person-linked source facts
 are processed on the server, and only aggregates and cohort months are returned.
+An explicit no-person donation is an unassigned gift, not a failed sync. It is
+excluded from individual first-time and timing cohorts; if it falls in a
+General Giving people-comparison period, that distinct-people indicator is
+Insufficient data because the person cannot be identified.
 
 ## Phase 5B display
 
