@@ -107,7 +107,9 @@ the timing event is first schedule creation after the first gift, whether or
 not the schedule remains active. Current active schedule count remains a
 separate snapshot. Group first-time givers by calendar month. Calculate from
 person-linked source history only on the server and expose aggregate results
-only.
+only. A monthly timing cohort needs at least five first-time givers and at
+least five observed conversions to receive a timing status; otherwise it is
+Insufficient data.
 
 Evaluate weekly through the latest completed Sunday using matched elapsed
 periods. The exact period pairings and remaining status and cohort rules still

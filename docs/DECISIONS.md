@@ -167,6 +167,10 @@ indicators means overall At Risk; otherwise the aggregate is Watch. Handling of
 signals without enough evidence is **Insufficient data**; do not score the
 composite unless all five indicators have adequate evidence.
 
+**APPROVED follow-up:** A monthly timing cohort needs at least five first-time
+givers and at least five observed conversions before its timing average/status
+is scored. Otherwise that indicator has Insufficient data.
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without
