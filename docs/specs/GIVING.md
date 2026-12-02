@@ -42,8 +42,9 @@ minimum evidence still need owner approval.
 
 Planning Center exposes recurring-donation schedule records with a person
 relationship, status and `created_at`. The existing recurring-schedule measure
-counts active schedules at scan time; the health measure still needs an
-approved choice between first schedule creation and currently active setup.
+counts active schedules at scan time. For health timing, the owner selected the
+first schedule created after a person's first gift, even if that schedule later
+stops; current active schedules remain a separate snapshot measure.
 
 ## Phase 5B display
 

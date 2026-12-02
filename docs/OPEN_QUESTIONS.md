@@ -47,7 +47,7 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
   the composite rule before implementation. Timing indicators must include
   average days plus cohort conversion share as follow-up progresses, comparing
   equivalent cohort ages without a fixed target deadline. Confirm whether
-  recurring setup means first schedule creation or currently active setup.
+  first-time and second-gift measures use all funds or General Giving only.
 - No age-based stale threshold is approved. Current health results show source
   freshness and preserve explicit stale/invalidated quality, but do not infer
   staleness from an invented number of days.

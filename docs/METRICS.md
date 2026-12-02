@@ -103,8 +103,9 @@ mature cohorts and show their denominators. The owner approved reporting both
 average days and cohort conversion share as follow-up progresses, without a
 fixed 90- or 180-day goal deadline. Compare cohorts at equivalent ages. PCO
 recurring-donation records include a person link, status and `created_at`;
-whether the timing event means first schedule creation or a currently active
-schedule remains open. Calculate from person-linked source history only on the
+the timing event is first schedule creation after the first gift, whether or
+not the schedule remains active. Current active schedule count remains a
+separate snapshot. Calculate from person-linked source history only on the
 server and expose aggregate results only.
 
 Evaluate weekly through the latest completed Sunday using matched elapsed
