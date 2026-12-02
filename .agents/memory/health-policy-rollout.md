@@ -28,6 +28,22 @@ Phase 7 closes, with the option to reintroduce user adjustments later.
 implementing its server-owned weekly calculation and UI. Preserve missingness,
 denominators, and data quality; never fill unknown weeks with zero.
 
+The owner defined a shared desired outcome for Waumba Land, UpStreet, Transit,
+and InsideOut, scored separately per ministry: Sunday attendance is stable or
+growing; first-time visits increase; first-time people return; time from first
+to second visit decreases or stays at one week; and time from first visit to
+regular attendance decreases. “Regular” currently means attending two of every
+three Sundays. Keep that cadence easy to change later in code; formula details
+and evidence floors still require approval.
+
+**Why:** The owner said these four ministries use the same health definition
+and asked for the attendance cadence to be adjustable later.
+
+**How to apply:** Calculate each ministry from its own eligible Check-Ins
+population; do not combine their people or attendance. Return aggregate
+measures only, preserve unknown/partial data, and keep the current policy code
+defined with a future adjustment seam rather than an Admin editor.
+
 The owner-defined Giving health outcomes are: General Giving MTD/YTD dollars,
 MTD distinct General Giving givers, first-time giver growth, decreasing average
 time from first to second gift, and decreasing average time from first gift to
