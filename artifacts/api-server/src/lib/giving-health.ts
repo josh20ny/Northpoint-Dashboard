@@ -31,17 +31,17 @@ export type GivingHealthEvidence = {
  * explicitly approved policy source can reuse the calculation contract.
  */
 export type GivingHealthPolicy = {
-  monthlyCohortsToCompare: number;
-  minimumTimingParticipants: number;
-  minimumTimingConversions: number;
+  quarterlyCohortsToCompare: number;
+  minimumTimingParticipantsPerQuarter: number;
+  minimumTimingConversionsPerWindow: number;
   compositeHealthyCount: number;
   compositeAtRiskCount: number;
 };
 
 export const GIVING_HEALTH_POLICY: GivingHealthPolicy = {
-  monthlyCohortsToCompare: 3,
-  minimumTimingParticipants: 5,
-  minimumTimingConversions: 5,
+  quarterlyCohortsToCompare: 3,
+  minimumTimingParticipantsPerQuarter: 3,
+  minimumTimingConversionsPerWindow: 3,
   compositeHealthyCount: 3,
   compositeAtRiskCount: 3,
 };
@@ -54,9 +54,9 @@ const DEFINITIONS: Record<GivingHealthIndicatorKey, string> = {
   first_time_givers:
     "First-time giving is healthy when more people make their first recorded Northpoint gift than in both matched comparison periods.",
   second_gift_timing:
-    "This is healthy when recent first-time-giver cohorts return sooner for a second gift and a larger share has made one by the same follow-up age.",
+    "This is healthy when recent first-time-giver quarterly cohorts return sooner for a second gift and a larger share has made one by the same follow-up age.",
   recurring_setup_timing:
-    "This is healthy when recent first-time-giver cohorts start recurring giving sooner and a larger share has set up a schedule by the same follow-up age.",
+    "This is healthy when recent first-time-giver quarterly cohorts start recurring giving sooner and a larger share has set up a schedule by the same follow-up age.",
 };
 
 const TITLES: Record<GivingHealthIndicatorKey, string> = {
@@ -577,14 +577,34 @@ function firstGiftToRecurringSetup(unit: {
 }
 
 type TimingCohort = {
-  month: string;
+  period: string;
   participants: Array<{ firstDate: string; eventDays: number | null }>;
   maxAgeDays: number;
+  covered: boolean;
 };
 
-function completeMonthsThrough(anchor: string) {
-  const anchorMonthEnd = `${anchor.slice(0, 7)}-${String(daysInMonth(anchor)).padStart(2, "0")}`;
-  return anchor >= anchorMonthEnd ? anchor.slice(0, 7) : monthShift(anchor, -1).slice(0, 7);
+function quarterForDate(date: string) {
+  const quarter = Math.ceil(Number(date.slice(5, 7)) / 3);
+  return `${date.slice(0, 4)}-Q${quarter}`;
+}
+
+function quarterStart(period: string) {
+  const [year, quarter] = period.split("-Q");
+  const month = (Number(quarter) - 1) * 3 + 1;
+  return `${year}-${String(month).padStart(2, "0")}-01`;
+}
+
+function quarterEnd(period: string) {
+  return addCalendarDays(monthShift(quarterStart(period), 3), -1);
+}
+
+function shiftQuarter(period: string, count: number) {
+  return quarterForDate(monthShift(quarterStart(period), count * 3));
+}
+
+function latestCompleteQuarter(anchor: string) {
+  const current = quarterForDate(anchor);
+  return quarterEnd(current) <= anchor ? current : shiftQuarter(current, -1);
 }
 
 function timingCohorts(
@@ -596,28 +616,38 @@ function timingCohorts(
   }) => number | null,
   anchor: string,
   coverageStart: string,
+  policy: GivingHealthPolicy,
 ) {
-  const latestCompleteMonth = completeMonthsThrough(anchor);
-  const byMonth = new Map<string, Array<{ firstDate: string; eventDays: number | null }>>();
+  const latestQuarter = latestCompleteQuarter(anchor);
+  const periods = Array.from({ length: policy.quarterlyCohortsToCompare * 2 }, (_, index) =>
+    shiftQuarter(latestQuarter, -index),
+  );
+  const selectedPeriods = new Set(periods);
+  const byPeriod = new Map<string, Array<{ firstDate: string; eventDays: number | null }>>();
   for (const unit of index.units.values()) {
-    if (!unit.firstDate || unit.firstDate.slice(0, 7) > latestCompleteMonth) continue;
-    const month = unit.firstDate.slice(0, 7);
-    const rows = byMonth.get(month) ?? [];
+    if (!unit.firstDate || unit.firstDate > anchor) continue;
+    const period = quarterForDate(unit.firstDate);
+    if (!selectedPeriods.has(period)) continue;
+    const rows = byPeriod.get(period) ?? [];
     rows.push({ firstDate: unit.firstDate, eventDays: eventForUnit(unit) });
-    byMonth.set(month, rows);
+    byPeriod.set(period, rows);
   }
 
-  const cohorts: TimingCohort[] = [];
-  for (const [month, participants] of byMonth) {
-    const start = `${month}-01`;
-    const end = `${month}-${String(daysInMonth(start)).padStart(2, "0")}`;
-    if (start < coverageStart || end > anchor) continue;
-    const maxAgeDays = Math.min(
-      ...participants.map((person) => Math.max(0, daysBetween(person.firstDate, anchor))),
-    );
-    cohorts.push({ month, participants, maxAgeDays });
-  }
-  return cohorts.sort((a, b) => b.month.localeCompare(a.month));
+  return periods.map((period) => {
+    const participants = byPeriod.get(period) ?? [];
+    const end = quarterEnd(period);
+    const maxAgeDays = participants.length
+      ? Math.min(
+          ...participants.map((person) => Math.max(0, daysBetween(person.firstDate, anchor))),
+        )
+      : Math.max(0, daysBetween(end, anchor));
+    return {
+      period,
+      participants,
+      maxAgeDays,
+      covered: quarterStart(period) >= coverageStart && end <= anchor,
+    };
+  });
 }
 
 function cohortOutcome(cohort: TimingCohort, ageDays: number) {
@@ -635,30 +665,13 @@ function cohortOutcome(cohort: TimingCohort, ageDays: number) {
   };
 }
 
-function eligibleCohortComparison(cohorts: TimingCohort[], policy: GivingHealthPolicy) {
-  const candidateCohorts = cohorts.filter(
-    (cohort) => cohort.participants.length >= policy.minimumTimingParticipants,
-  );
-  const required = policy.monthlyCohortsToCompare * 2;
-  while (candidateCohorts.length >= required) {
-    const selected = candidateCohorts.slice(0, required);
-    const commonAgeDays = Math.min(...selected.map((cohort) => cohort.maxAgeDays));
-    const outcomes = selected.map((cohort) => cohortOutcome(cohort, commonAgeDays));
-    const ineligible = selected.filter(
-      (_, index) => outcomes[index]!.converted < policy.minimumTimingConversions,
-    );
-    if (!ineligible.length)
-      return {
-        selected,
-        outcomes,
-        commonAgeDays,
-      };
-    for (const cohort of ineligible) {
-      const index = candidateCohorts.indexOf(cohort);
-      if (index >= 0) candidateCohorts.splice(index, 1);
-    }
-  }
-  return null;
+function quarterlyCohortComparison(cohorts: TimingCohort[]) {
+  const commonAgeDays = Math.min(...cohorts.map((cohort) => cohort.maxAgeDays));
+  return {
+    selected: cohorts,
+    outcomes: cohorts.map((cohort) => cohortOutcome(cohort, commonAgeDays)),
+    commonAgeDays,
+  };
 }
 
 function timingIndicator(
@@ -687,7 +700,7 @@ function timingIndicator(
           : "The latest Giving source period is incomplete.";
     return indicator(key, "insufficient_data", reason, [
       insufficientComparison("Average time", "days"),
-      insufficientComparison("Cohort share by matched age", "percent"),
+      insufficientComparison("Conversion share by matched age", "percent"),
     ]);
   }
 
@@ -701,22 +714,16 @@ function timingIndicator(
           gifts: GiftEvent[];
           schedules: RecurringEvent[];
         }) => firstGiftToRecurringSetup(unit);
-  const cohorts = timingCohorts(index, eventForUnit, evidence.anchor, evidence.coverageStart!);
-  const result = eligibleCohortComparison(cohorts, policy);
-  if (!result) {
-    return indicator(
-      key,
-      "insufficient_data",
-      `There are not six monthly cohorts with at least ${policy.minimumTimingParticipants} first-time givers and ${policy.minimumTimingConversions} observed conversions each.`,
-      [
-        insufficientComparison("Average time", "days"),
-        insufficientComparison("Cohort share by matched age", "percent"),
-      ],
-    );
-  }
-
-  const recentOutcomes = result.outcomes.slice(0, policy.monthlyCohortsToCompare);
-  const previousOutcomes = result.outcomes.slice(policy.monthlyCohortsToCompare);
+  const cohorts = timingCohorts(
+    index,
+    eventForUnit,
+    evidence.anchor,
+    evidence.coverageStart!,
+    policy,
+  );
+  const result = quarterlyCohortComparison(cohorts);
+  const recentOutcomes = result.outcomes.slice(0, policy.quarterlyCohortsToCompare);
+  const previousOutcomes = result.outcomes.slice(policy.quarterlyCohortsToCompare);
   const recentParticipants = recentOutcomes.reduce((sum, outcome) => sum + outcome.participants, 0);
   const previousParticipants = previousOutcomes.reduce(
     (sum, outcome) => sum + outcome.participants,
@@ -736,46 +743,78 @@ function timingIndicator(
           0,
         ) / previousConverted
       : null;
-  const recentShare = (recentConverted / recentParticipants) * 100;
-  const previousShare = (previousConverted / previousParticipants) * 100;
+  const recentShare = recentParticipants ? (recentConverted / recentParticipants) * 100 : null;
+  const previousShare = previousParticipants
+    ? (previousConverted / previousParticipants) * 100
+    : null;
   const averageComparison = comparison(
-    "Average time among people who converted",
+    "Average time among people who set up by matched age",
     "days",
     recentAverage === null ? null : Number(recentAverage.toFixed(2)),
     previousAverage === null ? null : Number(previousAverage.toFixed(2)),
   );
   const shareComparison = comparison(
-    "Cohort share by matched age",
+    "Conversion share by matched age",
     "percent",
-    Number(recentShare.toFixed(1)),
-    Number(previousShare.toFixed(1)),
+    recentShare === null ? null : Number(recentShare.toFixed(2)),
+    previousShare === null ? null : Number(previousShare.toFixed(2)),
   );
-  let status: GivingHealthIndicatorStatus = "watch";
-  if (recentAverage !== null && previousAverage !== null) {
-    if (recentAverage < previousAverage && recentShare > previousShare) status = "healthy";
-    else if (recentAverage > previousAverage && recentShare < previousShare) status = "at_risk";
-  }
+  const currentCohorts = result.selected.slice(0, policy.quarterlyCohortsToCompare);
+  const referenceCohorts = result.selected.slice(policy.quarterlyCohortsToCompare);
   const cohortsData: GivingHealthCohorts = {
     commonAgeDays: result.commonAgeDays,
     currentParticipants: recentParticipants,
     currentConverted: recentConverted,
     referenceParticipants: previousParticipants,
     referenceConverted: previousConverted,
-    currentMonths: result.selected
-      .slice(0, policy.monthlyCohortsToCompare)
-      .map((cohort) => cohort.month)
-      .sort(),
-    referenceMonths: result.selected
-      .slice(policy.monthlyCohortsToCompare)
-      .map((cohort) => cohort.month)
-      .sort(),
+    currentPeriods: currentCohorts.map((cohort) => cohort.period).sort(),
+    referencePeriods: referenceCohorts.map((cohort) => cohort.period).sort(),
   };
+  const recentAverageAvailable = recentAverage !== null;
+  const previousAverageAvailable = previousAverage !== null;
+  const evidenceIssues: string[] = [];
+  if (cohorts.some((cohort) => !cohort.covered))
+    evidenceIssues.push("complete source coverage is not available for all six quarters");
+  if (
+    cohorts.some(
+      (cohort) => cohort.participants.length < policy.minimumTimingParticipantsPerQuarter,
+    )
+  )
+    evidenceIssues.push(
+      `at least one quarter has fewer than ${policy.minimumTimingParticipantsPerQuarter} first-time givers`,
+    );
+  if (recentConverted < policy.minimumTimingConversionsPerWindow)
+    evidenceIssues.push(
+      `the recent three-quarter window has fewer than ${policy.minimumTimingConversionsPerWindow} observed setups`,
+    );
+  if (previousConverted < policy.minimumTimingConversionsPerWindow)
+    evidenceIssues.push(
+      `the previous three-quarter window has fewer than ${policy.minimumTimingConversionsPerWindow} observed setups`,
+    );
+  if (!recentAverageAvailable || !previousAverageAvailable)
+    evidenceIssues.push(
+      "an average time cannot be calculated for a window with no observed setups",
+    );
+
+  let status: GivingHealthIndicatorStatus = evidenceIssues.length ? "insufficient_data" : "watch";
+  if (
+    !evidenceIssues.length &&
+    recentAverage !== null &&
+    previousAverage !== null &&
+    recentShare !== null &&
+    previousShare !== null
+  ) {
+    if (recentAverage < previousAverage && recentShare > previousShare) status = "healthy";
+    else if (recentAverage > previousAverage && recentShare < previousShare) status = "at_risk";
+  }
   const reason =
-    status === "healthy"
-      ? "The recent cohorts reached the event sooner and a larger share converted by the matched age."
-      : status === "at_risk"
-        ? "The recent cohorts took longer to reach the event and a smaller share converted by the matched age."
-        : "Average time and conversion share are mixed or unchanged.";
+    status === "insufficient_data"
+      ? `Available quarterly figures are shown, but ${evidenceIssues.join("; ")}.`
+      : status === "healthy"
+        ? "Recent givers set up sooner and a larger share had set up by the matched age."
+        : status === "at_risk"
+          ? "Recent givers took longer to set up and a smaller share had set up by the matched age."
+          : "Average setup time and conversion share are mixed or nearly unchanged.";
   return indicator(key, status, reason, [averageComparison, shareComparison], cohortsData);
 }
 
@@ -798,10 +837,13 @@ function allIndicatorsInsufficient(anchor: string, reason: string): GivingHealth
     general_giving_dollars: ["Matched MTD vs prior month", "YTD vs same cutoff last year"],
     general_giving_people: ["Matched MTD vs prior month", "Matched MTD vs same period last year"],
     first_time_givers: ["Matched MTD vs prior month", "Matched MTD vs same period last year"],
-    second_gift_timing: ["Average time among people who converted", "Cohort share by matched age"],
+    second_gift_timing: [
+      "Average time among people who converted",
+      "Conversion share by matched age",
+    ],
     recurring_setup_timing: [
       "Average time among people who converted",
-      "Cohort share by matched age",
+      "Conversion share by matched age",
     ],
   };
   return {

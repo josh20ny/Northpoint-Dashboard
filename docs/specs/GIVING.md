@@ -39,22 +39,25 @@ worsening means At Risk, and mixed or flat means Watch.
 
 For each timing signal, include average days among people who reached the
 event and the cohort share reaching it as follow-up progresses. Do not impose a
-fixed conversion deadline. Compare the latest three eligible monthly cohorts
-with the preceding three at equivalent ages. A timing cohort needs at least
-five first-time givers and five observed conversions; otherwise its indicator
-is Insufficient data. For each timing signal, both a shorter average and higher
+fixed conversion deadline. Compare the latest three completed calendar-quarter
+cohorts with the preceding three at the shortest common follow-up age. Each
+quarter needs at least three first-time-giver units, and each three-quarter
+comparison window needs at least three observed conversions; otherwise its
+status is Insufficient data. Show available aggregate counts, rates and averages
+below those floors, but do not invent an average when a window has no
+conversions. For each timing signal, both a shorter average and higher
 conversion share means Healthy; both a longer average and lower share means At
 Risk; mixed or flat means Watch.
 
-Group first-time givers by calendar month; this is a reporting group, not a
-required conversion deadline.
+Group first-time givers by calendar quarter; this is a reporting group, not a
+required conversion deadline. Recalculate weekly through the latest completed
+Sunday; a new cohort enters when its quarter is complete.
 
 First-time givers and second-gift timing use Northpoint-wide giving across all
 funds, based on the established person/family first-recorded-gift definition.
 The second gift may also be to any fund. For both timing indicators, calculate
-calendar days from a unit's first recorded gift date to its event. Compare
-complete calendar-month cohorts at the shortest common follow-up age available
-across the selected six cohorts.
+calendar days from a unit's first recorded gift date to its event. Compare the
+six complete calendar-quarter groups at their shortest common follow-up age.
 
 Planning Center exposes recurring-donation schedule records with a person
 relationship, status and `created_at`. The existing recurring-schedule measure
@@ -71,7 +74,7 @@ Health reads only validated Planning Center Giving publications and their
 retained source history. Incomplete mapping, allocation, person/family linkage,
 history or comparison-period coverage yields Insufficient data for the affected
 indicator; unknown records are not counted as zero. Person-linked source facts
-are processed on the server, and only aggregates and cohort months are returned.
+are processed on the server, and only aggregates and cohort quarters are returned.
 An explicit no-person donation is an unassigned gift, not a failed sync. It is
 excluded from individual first-time and timing cohorts; if it falls in a
 General Giving people-comparison period, that distinct-people indicator is

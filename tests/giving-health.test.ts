@@ -118,20 +118,31 @@ function healthyEvidence(): GivingHealthEvidence {
       );
   }
 
-  for (let month = 1; month <= 10; month++) {
-    const monthKey = `2026-${String(month).padStart(2, "0")}`;
-    const firstDate = `${monthKey}-01`;
+  for (let index = 1; index <= 10; index++) {
+    const id = `first-only-2026-10-${index}`;
+    facts.push(person(id, "2026-10-01"));
+    addGift(facts, `first-${id}`, "2026-10-01", id, "other");
+  }
+
+  const timingQuarters = [
+    { quarter: "2025-Q2", firstDate: "2025-04-01", convertedCount: 5, secondDays: 7, setupDays: 6 },
+    { quarter: "2025-Q3", firstDate: "2025-07-01", convertedCount: 5, secondDays: 7, setupDays: 6 },
+    { quarter: "2025-Q4", firstDate: "2025-10-01", convertedCount: 5, secondDays: 7, setupDays: 6 },
+    { quarter: "2026-Q1", firstDate: "2026-01-01", convertedCount: 8, secondDays: 2, setupDays: 1 },
+    { quarter: "2026-Q2", firstDate: "2026-04-01", convertedCount: 8, secondDays: 2, setupDays: 1 },
+    { quarter: "2026-Q3", firstDate: "2026-07-01", convertedCount: 8, secondDays: 2, setupDays: 1 },
+  ];
+  for (const cohort of timingQuarters) {
     for (let index = 1; index <= 10; index++) {
-      const id = `cohort-${monthKey}-${index}`;
+      const id = `cohort-${cohort.quarter}-${index}`;
+      const { firstDate } = cohort;
       facts.push(person(id, firstDate));
       addGift(facts, `first-${id}`, firstDate, id, "other");
 
-      const recent = month >= 8;
-      const convertedCount = recent ? 8 : 5;
-      if (index <= convertedCount) {
-        const secondDate = addDays(firstDate, recent ? 2 : 7);
+      if (index <= cohort.convertedCount) {
+        const secondDate = addDays(firstDate, cohort.secondDays);
         addGift(facts, `second-${id}`, secondDate, id, "other");
-        facts.push(recurringSchedule(`schedule-${id}`, id, addDays(firstDate, recent ? 1 : 6)));
+        facts.push(recurringSchedule(`schedule-${id}`, id, addDays(firstDate, cohort.setupDays)));
       }
     }
   }
@@ -149,35 +160,31 @@ function healthyEvidence(): GivingHealthEvidence {
 
 function worseningTimingEvidence() {
   const evidence = healthyEvidence();
-  const slowMonths = [8, 9, 10].map((month) => `2026-${String(month).padStart(2, "0")}`);
-  const fastMonths = [5, 6, 7].map((month) => `2026-${String(month).padStart(2, "0")}`);
   evidence.facts = evidence.facts.filter(
-    (fact) =>
-      !slowMonths.some(
-        (month) =>
-          fact.id.startsWith(`second-cohort-${month}-`) ||
-          fact.id.startsWith(`schedule-cohort-${month}-`),
-      ) &&
-      !fastMonths.some(
-        (month) =>
-          fact.id.startsWith(`second-cohort-${month}-`) ||
-          fact.id.startsWith(`schedule-cohort-${month}-`),
-      ),
+    (fact) => !fact.id.startsWith("second-cohort-") && !fact.id.startsWith("schedule-cohort-"),
   );
-  for (const month of slowMonths) {
-    const firstDate = `${month}-01`;
+  const currentQuarters = [
+    { quarter: "2026-Q1", firstDate: "2026-01-01" },
+    { quarter: "2026-Q2", firstDate: "2026-04-01" },
+    { quarter: "2026-Q3", firstDate: "2026-07-01" },
+  ];
+  const referenceQuarters = [
+    { quarter: "2025-Q2", firstDate: "2025-04-01" },
+    { quarter: "2025-Q3", firstDate: "2025-07-01" },
+    { quarter: "2025-Q4", firstDate: "2025-10-01" },
+  ];
+  for (const cohort of currentQuarters) {
     for (let index = 1; index <= 5; index++) {
-      const id = `cohort-${month}-${index}`;
-      addGift(evidence.facts, `second-${id}`, addDays(firstDate, 9), id, "other");
-      evidence.facts.push(recurringSchedule(`schedule-${id}`, id, addDays(firstDate, 8)));
+      const id = `cohort-${cohort.quarter}-${index}`;
+      addGift(evidence.facts, `second-${id}`, addDays(cohort.firstDate, 9), id, "other");
+      evidence.facts.push(recurringSchedule(`schedule-${id}`, id, addDays(cohort.firstDate, 8)));
     }
   }
-  for (const month of fastMonths) {
-    const firstDate = `${month}-01`;
+  for (const cohort of referenceQuarters) {
     for (let index = 1; index <= 8; index++) {
-      const id = `cohort-${month}-${index}`;
-      addGift(evidence.facts, `second-${id}`, addDays(firstDate, 2), id, "other");
-      evidence.facts.push(recurringSchedule(`schedule-${id}`, id, addDays(firstDate, 1)));
+      const id = `cohort-${cohort.quarter}-${index}`;
+      addGift(evidence.facts, `second-${id}`, addDays(cohort.firstDate, 2), id, "other");
+      evidence.facts.push(recurringSchedule(`schedule-${id}`, id, addDays(cohort.firstDate, 1)));
     }
   }
   return evidence;
@@ -222,12 +229,13 @@ describe("code-defined Giving health policy", () => {
             { currentValue: 80, referenceValue: 50 },
           ],
           cohorts: {
+            commonAgeDays: 151,
             currentParticipants: 30,
             currentConverted: 24,
             referenceParticipants: 30,
             referenceConverted: 15,
-            currentMonths: ["2026-08", "2026-09", "2026-10"],
-            referenceMonths: ["2026-05", "2026-06", "2026-07"],
+            currentPeriods: ["2026-Q1", "2026-Q2", "2026-Q3"],
+            referencePeriods: ["2025-Q2", "2025-Q3", "2025-Q4"],
           },
         },
         {
@@ -318,20 +326,56 @@ describe("code-defined Giving health policy", () => {
     );
   });
 
-  it("requires five participants and five observed conversions in each monthly timing cohort", () => {
+  it("shows available timing data while status is insufficient below the conversion floor", () => {
     const evidence = healthyEvidence();
     evidence.facts = evidence.facts.filter(
-      (fact) => !fact.type.startsWith("RecurringDonation") && !fact.id.startsWith("second-"),
+      (fact) => fact.type !== "RecurringDonation" && !fact.id.startsWith("second-"),
     );
     const result = evaluateGivingHealth(evidence);
-    expect(result.indicators.find((item) => item.key === "second_gift_timing")?.status).toBe(
-      "insufficient_data",
-    );
+    const recurring = result.indicators.find((item) => item.key === "recurring_setup_timing");
+    expect(recurring?.status).toBe("insufficient_data");
+    expect(recurring?.reason).toContain("fewer than 3 observed setups");
+    expect(recurring?.comparisons).toMatchObject([
+      { currentValue: null, referenceValue: null },
+      { currentValue: 0, referenceValue: 0 },
+    ]);
+    expect(recurring?.cohorts).toMatchObject({
+      currentParticipants: 30,
+      currentConverted: 0,
+      referenceParticipants: 30,
+      referenceConverted: 0,
+      currentPeriods: ["2026-Q1", "2026-Q2", "2026-Q3"],
+      referencePeriods: ["2025-Q2", "2025-Q3", "2025-Q4"],
+    });
     expect(result.status).toBe("insufficient_data");
     expect(GIVING_HEALTH_POLICY).toMatchObject({
-      monthlyCohortsToCompare: 3,
-      minimumTimingParticipants: 5,
-      minimumTimingConversions: 5,
+      quarterlyCohortsToCompare: 3,
+      minimumTimingParticipantsPerQuarter: 3,
+      minimumTimingConversionsPerWindow: 3,
+    });
+  });
+
+  it("keeps quarterly counts visible when a quarter is below the participant floor", () => {
+    const evidence = healthyEvidence();
+    for (const fact of evidence.facts) {
+      if (fact.type === "Person" && /^cohort-2026-Q3-(?:[3-9]|10)$/.test(fact.id)) {
+        fact.attributes.first_donated_at = "2026-10-01T12:00:00Z";
+      }
+    }
+
+    const result = evaluateGivingHealth(evidence);
+    const recurring = result.indicators.find((item) => item.key === "recurring_setup_timing");
+    expect(recurring?.status).toBe("insufficient_data");
+    expect(recurring?.reason).toContain("fewer than 3 first-time givers");
+    expect(recurring?.comparisons[1]).toMatchObject({
+      currentValue: 81.82,
+      referenceValue: 50,
+    });
+    expect(recurring?.cohorts).toMatchObject({
+      currentParticipants: 22,
+      currentConverted: 18,
+      referenceParticipants: 30,
+      referenceConverted: 15,
     });
   });
 

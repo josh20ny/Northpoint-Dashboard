@@ -1104,10 +1104,10 @@ export interface GivingHealthCohorts {
   referenceParticipants: number;
   /** @minimum 0 */
   referenceConverted: number;
-  /** @items.pattern ^\d{4}-\d{2}$ */
-  currentMonths: string[];
-  /** @items.pattern ^\d{4}-\d{2}$ */
-  referenceMonths: string[];
+  /** @items.pattern ^\d{4}-Q[1-4]$ */
+  currentPeriods: string[];
+  /** @items.pattern ^\d{4}-Q[1-4]$ */
+  referencePeriods: string[];
 }
 
 export type GivingHealthIndicatorKey = typeof GivingHealthIndicatorKey[keyof typeof GivingHealthIndicatorKey];

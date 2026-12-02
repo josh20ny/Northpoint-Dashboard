@@ -1912,8 +1912,8 @@ components:
           currentConverted,
           referenceParticipants,
           referenceConverted,
-          currentMonths,
-          referenceMonths,
+          currentPeriods,
+          referencePeriods,
         ]
       properties:
         commonAgeDays: { type: integer, minimum: 0 }
@@ -1921,12 +1921,12 @@ components:
         currentConverted: { type: integer, minimum: 0 }
         referenceParticipants: { type: integer, minimum: 0 }
         referenceConverted: { type: integer, minimum: 0 }
-        currentMonths:
+        currentPeriods:
           type: array
-          items: { type: string, pattern: "^\\d{4}-\\d{2}$" }
-        referenceMonths:
+          items: { type: string, pattern: "^\\d{4}-Q[1-4]$" }
+        referencePeriods:
           type: array
-          items: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+          items: { type: string, pattern: "^\\d{4}-Q[1-4]$" }
     GivingHealthIndicator:
       type: object
       required: [key, title, status, definition, reason, comparisons, cohorts]

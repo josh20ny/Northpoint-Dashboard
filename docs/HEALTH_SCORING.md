@@ -69,13 +69,17 @@ conversion share by the same cohort age means `Healthy`; both worsening means
 `At Risk`; mixed or flat means `Watch`.
 
 **Timing cohorts:** group the established person/family first-time-giver units
-by complete calendar month. Compare the latest three eligible cohorts with the
-preceding three at their shortest common follow-up age. Show average calendar
-days among converters, conversion share, matched age, cohort months and
-aggregate denominators. Each cohort needs at least five first-time givers and
-five observed conversions. Recurring setup is the first schedule created after
-the first gift, even if it later stops; active recurring schedules remain a
-separate snapshot.
+by complete calendar quarter. Compare the latest three completed quarters with
+the preceding three at their shortest common follow-up age. Show average
+calendar days among converters, conversion share, matched age, quarter labels
+and aggregate denominators. Each quarter needs at least three first-time-giver
+units, and each three-quarter comparison window needs at least three observed
+conversions to receive a status. Show available counts, rates and averages even
+below those floors; when a window has no conversions, its average remains
+unavailable and its status is Insufficient data. Recurring setup is the first
+schedule created after the first gift, even if it later stops; active recurring
+schedules remain a separate snapshot. Recalculate weekly through the latest
+completed Sunday.
 
 **Overall status:** equal-weight majority across the five indicators: three
 or more `Healthy` means `Healthy`, three or more `At Risk` means `At Risk`,
@@ -86,7 +90,7 @@ Use only a valid published Planning Center Giving source and retained PCO
 history. Incomplete period coverage, allocations, person/family links or
 history yields `Insufficient data` for the affected indicator. Process
 person-linked facts on the server; return only aggregate values and cohort
-months. An explicit no-person donation is an unassigned gift, not a failed sync:
+quarters. An explicit no-person donation is an unassigned gift, not a failed sync:
 it cannot be counted as an individual first-time giver or cohort event. If one
 falls in a General Giving people-comparison period, that distinct-people
 indicator is Insufficient data because the donor cannot be identified. The

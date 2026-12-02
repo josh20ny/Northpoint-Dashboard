@@ -105,11 +105,13 @@ fixed 90- or 180-day goal deadline. Compare cohorts at equivalent ages. PCO
 recurring-donation records include a person link, status and `created_at`;
 the timing event is first schedule creation after the first gift, whether or
 not the schedule remains active. Current active schedule count remains a
-separate snapshot. Group first-time givers by calendar month. Calculate from
-person-linked source history only on the server and expose aggregate results
-only. A monthly timing cohort needs at least five first-time givers and at
-least five observed conversions to receive a timing status; otherwise it is
-Insufficient data. Compare the latest three eligible monthly cohorts with the
+separate snapshot. Group first-time givers by complete calendar quarter.
+Calculate from person-linked source history only on the server and expose
+aggregate results only. Each quarter needs at least three first-time-giver
+units, and each three-quarter comparison window needs at least three observed
+conversions to receive a timing status. Show available counts, rates and
+averages even below those floors; an average remains unavailable if there are
+no observed conversions. Compare the latest three completed quarters with the
 preceding three at equivalent ages since first gift.
 
 Evaluate weekly through the latest completed Sunday using matched elapsed
@@ -124,7 +126,7 @@ Insufficient data rather than a partial score. Health uses validated Planning
 Center Giving publications and retained PCO history. Incomplete mapping,
 allocation, person/family links or period coverage yields Insufficient data for
 the affected signal; unknown records are not counted as zero. Person-linked
-source facts remain server-side; only aggregates and cohort months are returned.
+source facts remain server-side; only aggregates and cohort quarters are returned.
 
 ### Service Programming — approved
 

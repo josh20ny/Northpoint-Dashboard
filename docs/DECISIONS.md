@@ -603,3 +603,21 @@ This is not approval to deploy, enable unattended processing, collect more
 sensitive data, expand Planning Center scopes, or apply the development data
 boundary in production. Production privacy/retention and numeric small-cell
 suppression remain separate pre-production decisions.
+
+## Giving timing cohorts — 2026-12-02
+
+**APPROVED**, owner: product owner. Replace monthly recurring-setup cohorts with
+complete calendar-quarter cohorts, comparing the latest three completed
+quarters with the preceding three at the shortest common follow-up age. Require
+at least three first-time-giver units in each quarter and three observed setup
+events across each three-quarter comparison window for a health status.
+
+Show observed aggregate counts, conversion shares and average setup time when
+the evidence floor is missed. If a comparison window has no observed setups,
+leave its average unavailable and keep the status Insufficient data; never
+invent an average or performance status. The formula recalculates weekly through
+the latest completed Sunday. This changes the Giving health formula only; it
+does not change recurring active-count reporting, source permissions or the
+separate production privacy/small-count gate. This supersedes the previously
+approved monthly grouping, five-conversions-per-month floor and eligible-cohort
+selection for both timing indicators.

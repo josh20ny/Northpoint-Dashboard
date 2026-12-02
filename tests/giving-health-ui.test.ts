@@ -49,7 +49,7 @@ const health: GivingHealth = {
           percentChange: -71.4,
         },
         {
-          label: "Cohort share by matched age",
+          label: "Conversion share by matched age",
           unit: "percent",
           currentValue: 80,
           referenceValue: 50,
@@ -63,8 +63,42 @@ const health: GivingHealth = {
         currentConverted: 24,
         referenceParticipants: 30,
         referenceConverted: 15,
-        currentMonths: ["2026-08", "2026-09", "2026-10"],
-        referenceMonths: ["2026-05", "2026-06", "2026-07"],
+        currentPeriods: ["2026-Q1", "2026-Q2", "2026-Q3"],
+        referencePeriods: ["2025-Q2", "2025-Q3", "2025-Q4"],
+      },
+    },
+    {
+      key: "recurring_setup_timing",
+      title: "First gift to recurring setup",
+      status: "insufficient_data",
+      definition: "Recent quarterly cohorts set up recurring giving sooner.",
+      reason: "Available quarterly figures are shown, but the evidence floor is not met.",
+      comparisons: [
+        {
+          label: "Average time among people who set up by matched age",
+          unit: "days",
+          currentValue: null,
+          referenceValue: 16,
+          change: null,
+          percentChange: null,
+        },
+        {
+          label: "Conversion share by matched age",
+          unit: "percent",
+          currentValue: 0,
+          referenceValue: 1.86,
+          change: -1.86,
+          percentChange: -100,
+        },
+      ],
+      cohorts: {
+        commonAgeDays: 63,
+        currentParticipants: 210,
+        currentConverted: 0,
+        referenceParticipants: 215,
+        referenceConverted: 4,
+        currentPeriods: ["2026-Q1", "2026-Q2", "2026-Q3"],
+        referencePeriods: ["2025-Q2", "2025-Q3", "2025-Q4"],
       },
     },
   ],
@@ -79,12 +113,14 @@ describe("Giving health card", () => {
     expect(html).toContain("$1,200.00");
     expect(html).toContain("$500.00");
     expect(html).toContain("140.0%");
-    expect(html).toContain("Matched-age cohort");
+    expect(html).toContain("Matched-age quarterly cohorts");
     expect(html).toContain("59 days");
-    expect(html).toContain("Recent: Aug, Sep, Oct");
-    expect(html).toContain("Previous: May, Jun, Jul");
+    expect(html).toContain("Recent: Q1 2026, Q2 2026, Q3 2026");
+    expect(html).toContain("Previous: Q2 2025, Q3 2025, Q4 2025");
     expect(html).toContain("24 / 30 participants");
     expect(html).toContain("15 / 30 participants");
+    expect(html).toContain("1.86%");
+    expect(html).toContain("0 / 210 participants");
     expect(html).not.toMatch(/person-[a-z0-9]+|donor-[a-z0-9]+/i);
   });
 });

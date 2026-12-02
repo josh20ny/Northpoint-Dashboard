@@ -119,20 +119,22 @@ function CohortContext({ health }: { health: GivingHealth["indicators"][number] 
     currentConverted,
     referenceParticipants,
     referenceConverted,
-    currentMonths,
-    referenceMonths,
+    currentPeriods,
+    referencePeriods,
   } = health.cohorts;
-  const monthLabel = (month: string) =>
-    new Date(`${month}-01T12:00:00`).toLocaleDateString("en-US", { month: "short" });
+  const quarterLabel = (period: string) => {
+    const [year, quarter] = period.split("-Q");
+    return `Q${quarter} ${year}`;
+  };
 
   return (
     <div className="mt-3 border-t pt-2.5" data-testid={`text-giving-cohort-${health.key}`}>
       <p className="text-[10.5px] font-medium leading-4 text-muted-foreground">
-        Matched-age cohort · {commonAgeDays} {commonAgeDays === 1 ? "day" : "days"}
+        Matched-age quarterly cohorts · {commonAgeDays} {commonAgeDays === 1 ? "day" : "days"}
       </p>
       <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
-        Recent: {currentMonths.map(monthLabel).join(", ")} · Previous:{" "}
-        {referenceMonths.map(monthLabel).join(", ")}
+        Recent: {currentPeriods.map(quarterLabel).join(", ")} · Previous:{" "}
+        {referencePeriods.map(quarterLabel).join(", ")}
       </p>
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-[10px]">
         <div>

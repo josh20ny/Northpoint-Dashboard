@@ -241,8 +241,8 @@ export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneRef
 
 export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceConvertedMin = 0;
 
-export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentMonthsItemRegExp = new RegExp('^\\d{4}-\\d{2}$');
-export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceMonthsItemRegExp = new RegExp('^\\d{4}-\\d{2}$');
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentPeriodsItemRegExp = new RegExp('^\\d{4}-Q[1-4]$');
+export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferencePeriodsItemRegExp = new RegExp('^\\d{4}-Q[1-4]$');
 
 
 export const GetMinistryHealthResponse = zod.object({
@@ -325,8 +325,8 @@ export const GetMinistryHealthResponse = zod.object({
   "currentConverted": zod.number().int().min(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentConvertedMin),
   "referenceParticipants": zod.number().int().min(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceParticipantsMin),
   "referenceConverted": zod.number().int().min(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceConvertedMin),
-  "currentMonths": zod.array(zod.string().regex(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentMonthsItemRegExp)),
-  "referenceMonths": zod.array(zod.string().regex(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferenceMonthsItemRegExp))
+  "currentPeriods": zod.array(zod.string().regex(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentPeriodsItemRegExp)),
+  "referencePeriods": zod.array(zod.string().regex(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferencePeriodsItemRegExp))
 }),zod.null()])
 }))
 }),zod.null()])
