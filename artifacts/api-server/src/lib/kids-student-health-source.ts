@@ -4,7 +4,11 @@ import type { Principal } from "./auth";
 import { attendanceTransaction } from "./attendance";
 import { completedSunday } from "./attendance-calculation";
 import { compileMinistryFacts, type SourceFact, type SourceMapping } from "./ministry-calculation";
-import { checkInSourceDetails, findCheckInReviewCandidates } from "./ministry-checkin-review";
+import {
+  checkInSourceDetails,
+  findCheckInReviewCandidates,
+  type CheckInResolutionAction,
+} from "./ministry-checkin-review";
 import { readCheckInResolutions } from "./ministry-checkin-review-store";
 import {
   checkInTemplateIds,
@@ -107,6 +111,30 @@ export function reviewCouldAffectKidsStudentHealth(
       (mapping.objectType === "EventTime" && eventTimes.has(mapping.externalId))
     );
   });
+}
+
+export function collectKidsStudentAnyCheckIns(
+  facts: SourceFact[],
+  resolutions: ReadonlyMap<string, CheckInResolutionAction>,
+  pendingReviewIds: ReadonlySet<string>,
+  anchor: string,
+): KidsStudentAnyCheckIn[] {
+  const visits: KidsStudentAnyCheckIn[] = [];
+  for (const fact of facts) {
+    if (
+      fact.type !== "CheckIn" ||
+      resolutions.get(fact.id) === "exclude" ||
+      pendingReviewIds.has(fact.id)
+    ) {
+      continue;
+    }
+    const personId = relationId(fact, "person");
+    if (!personId) continue;
+    const serviceDate = checkInSourceDetails(fact, facts).serviceDate;
+    if (!serviceDate || serviceDate > anchor) continue;
+    visits.push({ personId, serviceDate });
+  }
+  return visits;
 }
 
 function factFromRow(row: NormalizedRow): SourceFact {
@@ -409,15 +437,13 @@ async function readKidsStudentHealthInTransaction(
     occurredAt: visit.occurredAt,
     checkInId: visit.checkInId,
   }));
-  const anyCheckIns: KidsStudentAnyCheckIn[] = [];
-  for (const fact of facts) {
-    if (fact.type !== "CheckIn" || resolutions.get(fact.id) === "exclude") continue;
-    const personId = relationId(fact, "person");
-    if (!personId) continue;
-    const serviceDate = checkInSourceDetails(fact, facts).serviceDate;
-    if (!serviceDate || serviceDate > anchor) continue;
-    anyCheckIns.push({ personId, serviceDate });
-  }
+  const unresolvedReviewIds = new Set(unresolvedReviews.map((candidate) => candidate.checkInId));
+  const anyCheckIns = collectKidsStudentAnyCheckIns(
+    facts,
+    resolutions,
+    unresolvedReviewIds,
+    anchor,
+  );
 
   const hasRoutingGaps = compiled.issues.some((issue) =>
     [
@@ -428,7 +454,7 @@ async function readKidsStudentHealthInTransaction(
   );
   const sourceIssue =
     relevantUnresolvedReviews.length > 0
-      ? "Some Check-Ins mapped to these ministries still need review; affected statuses are withheld until they are resolved."
+      ? "Some Check-Ins mapped to these ministries still need review; those records are excluded from the current health calculations."
       : !backfill.available
         ? "Complete Check-In history is not available for both comparison periods."
         : groups.issue

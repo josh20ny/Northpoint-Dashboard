@@ -4,7 +4,10 @@ import type {
   SourceFact,
   SourceMapping,
 } from "../artifacts/api-server/src/lib/ministry-calculation";
-import { reviewCouldAffectKidsStudentHealth } from "../artifacts/api-server/src/lib/kids-student-health-source";
+import {
+  collectKidsStudentAnyCheckIns,
+  reviewCouldAffectKidsStudentHealth,
+} from "../artifacts/api-server/src/lib/kids-student-health-source";
 
 const candidate = (overrides: Partial<CheckInReviewCandidate> = {}): CheckInReviewCandidate => ({
   checkInId: "source-checkin-1",
@@ -41,6 +44,25 @@ const mapping = (ministry: string): SourceMapping => ({
   effectiveTo: null,
 });
 
+const checkIn = (id: string, personId: string, periodId: string): SourceFact => ({
+  type: "CheckIn",
+  id,
+  attributes: { kind: "Guest" },
+  relationships: {
+    person: { data: { type: "Person", id: personId } },
+    event_period: { data: { type: "EventPeriod", id: periodId } },
+  },
+  sourceCollection: null,
+});
+
+const eventPeriod = (id: string): SourceFact => ({
+  type: "EventPeriod",
+  id,
+  attributes: { starts_at: "2026-11-08T16:00:00.000Z" },
+  relationships: {},
+  sourceCollection: null,
+});
+
 describe("kids and student Check-In review relevance", () => {
   it("only blocks health when an unresolved record could affect a supported ministry", () => {
     expect(
@@ -73,5 +95,24 @@ describe("kids and student Check-In review relevance", () => {
         "2026-11-29",
       ),
     ).toBe(false);
+  });
+
+  it("excludes pending-review Check-Ins from provisional return evidence", () => {
+    const facts = [
+      checkIn("pending", "person-pending", "period-pending"),
+      eventPeriod("period-pending"),
+      checkIn("included", "person-included", "period-included"),
+      eventPeriod("period-included"),
+      checkIn("excluded", "person-excluded", "period-excluded"),
+      eventPeriod("period-excluded"),
+    ];
+    expect(
+      collectKidsStudentAnyCheckIns(
+        facts,
+        new Map([["excluded", "exclude"]]),
+        new Set(["pending"]),
+        "2026-11-29",
+      ),
+    ).toEqual([{ personId: "person-included", serviceDate: "2026-11-08" }]);
   });
 });

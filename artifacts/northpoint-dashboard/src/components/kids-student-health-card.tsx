@@ -148,7 +148,7 @@ export function KidsStudentHealthCard({ health }: { health: KidsStudentHealth })
           data-testid="text-kids-student-source-quality"
         >
           {health.pendingReviewCount > 0
-            ? `${health.pendingReviewCount.toLocaleString("en-US")} Check-In records still need review. Affected Check-In indicators are marked Insufficient data; Sunday attendance uses its own completeness checks.`
+            ? `${health.pendingReviewCount.toLocaleString("en-US")} relevant Check-In records still need review. Unresolved records are excluded; other indicators show provisional statuses when eligible evidence meets their requirements, and results may change after review. Sunday attendance uses its own completeness checks.`
             : health.sourceQuality === "missing"
               ? "The Check-In source is not ready, so Check-In-based indicators cannot be scored. Sunday attendance uses its own completeness checks."
               : "Some source history or ministry attribution is incomplete. Available values remain visible, but affected health statuses are withheld."}

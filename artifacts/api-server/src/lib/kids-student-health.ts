@@ -217,8 +217,7 @@ function sourceIsComplete(
     !!evidence.coverageStart &&
     !!evidence.coverageEnd &&
     evidence.coverageStart <= referenceStart &&
-    evidence.coverageEnd >= anchor &&
-    evidence.pendingReviewCount === 0
+    evidence.coverageEnd >= anchor
   );
 }
 
@@ -499,6 +498,7 @@ export function evaluateKidsStudentHealth(
   indicators.push(timeToRegular);
 
   const insufficient = indicators.some((item) => item.status === "insufficient_data");
+  const insufficientIndicators = indicators.filter((item) => item.status === "insufficient_data");
   const healthyCount = indicators.filter((item) => item.status === "healthy").length;
   const atRiskCount = indicators.filter((item) => item.status === "at_risk").length;
   const status: KidsStudentHealth["status"] = insufficient
@@ -508,9 +508,12 @@ export function evaluateKidsStudentHealth(
       : atRiskCount >= policy.compositeAtRiskCount
         ? "at_risk"
         : "watch";
+  const insufficientIndicatorNames = insufficientIndicators
+    .map((item) => item.title.toLowerCase())
+    .join(", ");
   const reason =
     status === "insufficient_data"
-      ? "At least one indicator lacks enough complete, reviewed evidence to score the overall result."
+      ? `Overall health is not scored because ${insufficientIndicatorNames} ${insufficientIndicators.length === 1 ? "does" : "do"} not meet its evidence requirements.`
       : `${healthyCount} of 5 indicators are Healthy and ${atRiskCount} are At Risk; the overall result uses an equal-weight majority.`;
 
   return {
@@ -523,7 +526,11 @@ export function evaluateKidsStudentHealth(
     cohortReferenceStart,
     cohortReferenceEnd,
     matchedAgeDays: policy.matchedFollowupDays,
-    sourceQuality: !evidence.sourceReady ? "missing" : sourceComplete ? "complete" : "partial",
+    sourceQuality: !evidence.sourceReady
+      ? "missing"
+      : sourceComplete && evidence.pendingReviewCount === 0
+        ? "complete"
+        : "partial",
     pendingReviewCount: evidence.pendingReviewCount,
     indicators,
   };

@@ -209,7 +209,7 @@ describe("code-defined kids and student health policy", () => {
     expect(sparse.status).toBe("insufficient_data");
   });
 
-  it("withholds cohort statuses when the source is pending review but keeps aggregate values", () => {
+  it("shows evidence-qualified statuses while marking pending-review data partial", () => {
     const result = evaluateKidsStudentHealth({
       ...evidence(),
       pendingReviewCount: 4,
@@ -217,12 +217,29 @@ describe("code-defined kids and student health policy", () => {
     });
     expect(result.sourceQuality).toBe("partial");
     expect(result.pendingReviewCount).toBe(4);
-    expect(result.indicators.find((item) => item.key === "first_time_visits")).toMatchObject({
-      status: "insufficient_data",
-      currentValue: 39,
-      referenceValue: 23,
+    expect(result.indicators.map((item) => item.status)).toEqual([
+      "healthy",
+      "healthy",
+      "healthy",
+      "healthy",
+      "healthy",
+    ]);
+    expect(result.status).toBe("healthy");
+    expect(JSON.stringify(result)).not.toMatch(/cohort-person|checkin-/);
+  });
+
+  it("keeps the composite insufficient when an independent indicator lacks evidence", () => {
+    const source = evidence();
+    const result = evaluateKidsStudentHealth({
+      ...source,
+      attendance: [],
+      pendingReviewCount: 4,
+      sourceIssue: "Check-In history still has unresolved review items.",
     });
     expect(result.status).toBe("insufficient_data");
-    expect(JSON.stringify(result)).not.toMatch(/cohort-person|checkin-/);
+    expect(result.reason).toContain("sunday attendance");
+    expect(result.indicators.find((item) => item.key === "first_time_visits")?.status).toBe(
+      "healthy",
+    );
   });
 });

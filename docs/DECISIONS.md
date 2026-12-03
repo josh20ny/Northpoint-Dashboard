@@ -244,9 +244,8 @@ user-adjustable source can reuse the calculation.
 - **Evidence:** each first-time comparison side needs at least 10 people. Each
   time-to-event side needs at least 10 people and 3 conversions. Show available
   aggregate values below those floors, but mark the affected status Insufficient
-  data. Incomplete source coverage, unresolved Check-In reviews or uncertain
-  ministry attribution also withhold the affected statuses; unknown values are
-  not treated as zero.
+  data. Incomplete source coverage or uncertain ministry attribution also
+  withholds affected statuses; unknown values are not treated as zero.
 - **Overall status:** equal-weight majority across the five indicators: three
   or more Healthy means Healthy; three or more At Risk means At Risk;
   otherwise Watch. If any indicator is Insufficient data, the overall status
@@ -256,6 +255,25 @@ The four cards show the plain-language health definition, current/reference
 values, cohort evidence and status reasons in the existing ministry-page style.
 Only aggregate counts, rates and medians leave the server; person keys and
 Check-In identifiers do not.
+
+## Phase 7 pending Check-In reviews — 2026-12-03
+
+**APPROVED by the product owner.** Do not hide otherwise evidence-qualified
+kids/student health statuses solely because relevant Check-In records still
+need review. Exclude those unresolved records from first-visit, return and
+regular-attendance calculations. When the remaining source coverage and sample
+sizes satisfy the approved rules, show the available statuses as provisional
+and clearly warn that review may change them. Keep any indicator Insufficient
+data when its own source coverage or evidence floor is not met; the overall
+status remains Insufficient data if any indicator is still insufficient.
+Sunday attendance continues to use its independent completeness checks.
+
+**Why:** The owner wants useful health indicators while Check-In cleanup is
+underway, without treating unreviewed records as confirmed evidence.
+
+**How to apply:** Keep pending-review counts visible, exclude the pending
+records from calculations, and do not weaken the approved evidence floors or
+other source-completeness requirements.
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

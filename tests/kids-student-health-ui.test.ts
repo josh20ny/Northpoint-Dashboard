@@ -26,9 +26,9 @@ const health: KidsStudentHealth = {
     {
       key: "first_time_visits",
       title: "First-time visits",
-      status: "insufficient_data",
+      status: "healthy",
       definition: "Healthy when more people make their first Check-In across these ministries.",
-      reason: "Check-In history still has unresolved review items.",
+      reason: "More people made their first eligible Check-In in the recent 13 weeks.",
       unit: "people",
       currentValue: 18,
       referenceValue: 15,
@@ -69,10 +69,12 @@ describe("kids and student ministry health card", () => {
     const html = renderToStaticMarkup(React.createElement(KidsStudentHealthCard, { health }));
     expect(html).toContain("Overall ministry health");
     expect(html).toContain("Insufficient data");
+    expect(html).toContain("Healthy");
     expect(html).toContain("Healthy when more people make their first Check-In");
     expect(html).toContain("Recent first visits: Jun 28, 2026");
     expect(html).toContain("60 days");
-    expect(html).toContain("4 Check-In records still need review");
+    expect(html).toContain("4 relevant Check-In records still need review");
+    expect(html).toContain("other indicators show provisional statuses");
     expect(html).toContain("14 / 20 · 70%");
     expect(html).toContain("attending at least two of any three Sundays");
     expect(html).not.toMatch(/private-person-id|checkin-[a-z0-9]+/i);
