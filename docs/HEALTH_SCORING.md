@@ -137,12 +137,14 @@ three Healthy means Healthy; at least three At Risk means At Risk; otherwise
 Watch. If any signal lacks evidence, the overall status is Insufficient data.
 Incomplete source coverage or uncertain ministry attribution withholds affected
 statuses. Relevant Check-In records awaiting review are excluded from health
-calculations; if the remaining eligible evidence meets the approved coverage
-and sample-size requirements, show the resulting statuses provisionally and
-warn that they may change after review. The overall status remains Insufficient
-data if any indicator still lacks evidence. The card shows aggregate values,
-denominators, cohort dates and the health definition; person keys and source
-record identifiers never leave the server.
+calculations; their quality impact is limited to the routed ministry and Sunday
+when those are known. Undated unresolved records remain unscoped. If the
+remaining eligible evidence meets the approved coverage and sample-size
+requirements, show the resulting statuses provisionally and warn that they may
+change after review. The overall status remains Insufficient data if any
+indicator still lacks evidence. The card shows aggregate values, denominators,
+cohort dates and the health definition; person keys and source record identifiers
+never leave the server.
 
 The API keeps only the aggregate health result in a bounded, in-memory cache
 for up to one week. Its key includes the completed week, attendance metrics,

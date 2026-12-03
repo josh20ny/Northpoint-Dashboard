@@ -375,6 +375,9 @@ export function compileMinistryFacts(
   const issues = new Set<string>();
   const partialServingKeys = new Set<string>();
   const unscopedServingIssues = new Set<string>();
+  const partialCheckInWeeks = new Set<string>();
+  const partialCheckInMinistriesByWeek = new Map<string, Set<string>>();
+  let unscopedCheckInIssue = false;
   const output = new Map<string, MetricFact>();
   const identities = new Map<string, Set<string>>();
   const checkInVisits = includeCheckInVisits
@@ -563,6 +566,36 @@ export function compileMinistryFacts(
     });
     configuredServiceRouteCache.set(cacheKey, configured);
     return configured;
+  };
+  const markCheckInImpact = (
+    checkIn: SourceFact,
+    date: Date,
+    period: SourceFact | undefined,
+    starts: { time: SourceFact; date: Date }[],
+  ) => {
+    const week = reportingWeekEnding(date);
+    const eventId =
+      (period && ref(period, "event")) ??
+      starts.map(({ time }) => ref(time, "event")).find(Boolean) ??
+      null;
+    const directMappings = [
+      ...match("Event", eventId, date),
+      ...refs(checkIn, "locations").flatMap((id) => match("Location", id, date)),
+    ];
+    const sessionMappings = starts.flatMap(({ time, date: startDate }) =>
+      serviceSessions(time, startDate),
+    );
+    const ministries = new Set([
+      ...directMappings.map((mapping) => mapping.ministry),
+      ...sessionMappings.map((mapping) => mapping.ministry),
+    ]);
+    if (!ministries.size) {
+      partialCheckInWeeks.add(week);
+      return;
+    }
+    const affected = partialCheckInMinistriesByWeek.get(week) ?? new Set<string>();
+    for (const ministry of ministries) affected.add(ministry);
+    partialCheckInMinistriesByWeek.set(week, affected);
   };
   const apply = (matches: SourceMapping[], date: Date, count: number, id: string) => {
     const unique = new Map<string, SourceMapping>();
@@ -879,15 +912,21 @@ export function compileMinistryFacts(
       // Attendance uses actual event dates, never check-in creation/import date.
       if (!d || !period) {
         issues.add("checkin_date_person_or_period_missing");
+        if (d) markCheckInImpact(e, d, period, starts);
+        else unscopedCheckInIssue = true;
         continue;
       }
       if (!sunday(chicagoDate(d))) {
         issues.add("non_sunday_checkins_excluded");
         continue;
       }
-      if (review && !resolution) continue;
+      if (review && !resolution) {
+        markCheckInImpact(e, d, period, starts);
+        continue;
+      }
       if (!person && resolution !== "include") {
         issues.add("checkin_date_person_or_period_missing");
+        markCheckInImpact(e, d, period, starts);
         continue;
       }
       const eventId = ref(period, "event");
@@ -985,6 +1024,10 @@ export function compileMinistryFacts(
             : sourceKind;
         if (!["regular", "volunteer", "guest"].includes(kind)) {
           issues.add("unknown_checkin_kind");
+          const week = reportingWeekEnding(d);
+          const affected = partialCheckInMinistriesByWeek.get(week) ?? new Set<string>();
+          affected.add(m.ministry);
+          partialCheckInMinistriesByWeek.set(week, affected);
           continue;
         }
         const identity = resolution === "include" && review ? `checkin:${e.id}` : person!;
@@ -1131,6 +1174,13 @@ export function compileMinistryFacts(
     "serving_invalid_response_status",
   ]);
   const incomplete = [...issues].some((x) => {
+    if (
+      product === "check_ins" &&
+      (x.startsWith("unresolved_checkins_pending:") ||
+        x.startsWith("checkin_") ||
+        x === "unknown_checkin_kind")
+    )
+      return unscopedCheckInIssue;
     if (x.startsWith("unmapped_") || x === "group_event_not_eligible" || x === "non_sunday_checkins_excluded")
       return false;
     if (
@@ -1141,20 +1191,33 @@ export function compileMinistryFacts(
       return false;
     return true;
   });
-  if (incomplete)
+  const markPartial = (row: MetricFact) => {
+    row.quality = "partial";
+    if (!row.flags.includes("incomplete_source_linkage"))
+      row.flags.push("incomplete_source_linkage");
+  };
+  if (incomplete) {
     for (const r of output.values()) {
       // Fund linkage cannot change an independently valid all-fund total or
       // refund. Only withhold the financial measures that depend on it.
       if (product === "giving" && [...issues].every((issue) => issue.startsWith("designation_")) &&
         !["giving_total", "fund_giving"].includes(r.measure)) continue;
-      r.quality = "partial";
-      if (!r.flags.includes("incomplete_source_linkage"))
-        r.flags.push("incomplete_source_linkage");
+      markPartial(r);
       // Serving can still show the lower bound from fully linked assignments.
       // Its partial quality and incomplete-linkage flag make excluded records
       // visible without withholding otherwise usable ministry totals.
       if (product !== "check_ins" && product !== "serving") r.value = null;
     }
+  } else if (product === "check_ins") {
+    for (const row of output.values()) {
+      const affectedMinistries = partialCheckInMinistriesByWeek.get(row.week);
+      if (
+        partialCheckInWeeks.has(row.week) ||
+        affectedMinistries?.has(row.ministry)
+      )
+        markPartial(row);
+    }
+  }
   if (product === "serving") {
     for (const key of partialServingKeys) {
       const row = output.get(key);

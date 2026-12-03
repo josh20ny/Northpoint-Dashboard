@@ -698,6 +698,158 @@ describe("ministry source-to-metric semantics", () => {
       false,
     );
   });
+  it("scopes unresolved Check-In quality to its mapped Sunday", () => {
+    const result = compileMinistryFacts(
+      "check_ins",
+      [
+        e(
+          "EventPeriod",
+          "reviewed-period",
+          { starts_at: "2026-11-08T15:00:00Z" },
+          { event: r("Event", "9") },
+        ),
+        e(
+          "EventPeriod",
+          "complete-period",
+          { starts_at: "2026-11-15T15:00:00Z" },
+          { event: r("Event", "9") },
+        ),
+        e(
+          "EventPeriod",
+          "other-ministry-period",
+          { starts_at: "2026-11-08T16:00:00Z" },
+          { event: r("Event", "10") },
+        ),
+        e("Person", "reviewed-person", {}),
+        e("Person", "complete-person", {}),
+        e("Person", "other-ministry-person", {}),
+        e(
+          "CheckIn",
+          "unresolved-checkin",
+          { kind: "Regular" },
+          {
+            event_period: r("EventPeriod", "reviewed-period"),
+            person: { data: null },
+            locations: { data: [] },
+          },
+        ),
+        e(
+          "CheckIn",
+          "reviewed-sunday-checkin",
+          { kind: "Regular" },
+          {
+            event_period: r("EventPeriod", "reviewed-period"),
+            person: r("Person", "reviewed-person"),
+            locations: { data: [] },
+          },
+        ),
+        e(
+          "CheckIn",
+          "complete-sunday-checkin",
+          { kind: "Regular" },
+          {
+            event_period: r("EventPeriod", "complete-period"),
+            person: r("Person", "complete-person"),
+            locations: { data: [] },
+          },
+        ),
+        e(
+          "CheckIn",
+          "other-ministry-checkin",
+          { kind: "Regular" },
+          {
+            event_period: r("EventPeriod", "other-ministry-period"),
+            person: r("Person", "other-ministry-person"),
+            locations: { data: [] },
+          },
+        ),
+      ],
+      [
+        mapping("check_ins", "Event", "9", "attendance", "upstreet"),
+        mapping("check_ins", "Event", "10", "attendance", "waumba-land"),
+      ],
+      start,
+      end,
+      now,
+    );
+
+    expect(result.issues).toContain("unresolved_checkins_pending:1");
+    expect(result.values).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          ministry: "upstreet",
+          week: "2026-11-08",
+          value: 1,
+          quality: "partial",
+        }),
+        expect.objectContaining({
+          ministry: "waumba-land",
+          week: "2026-11-08",
+          value: 1,
+          quality: "complete",
+        }),
+        expect.objectContaining({
+          ministry: "upstreet",
+          week: "2026-11-15",
+          value: 1,
+          quality: "complete",
+        }),
+      ]),
+    );
+  });
+  it("keeps the wider source incomplete when an unresolved Check-In has no date", () => {
+    const result = compileMinistryFacts(
+      "check_ins",
+      [
+        e(
+          "EventPeriod",
+          "first-period",
+          { starts_at: "2026-11-08T15:00:00Z" },
+          { event: r("Event", "9") },
+        ),
+        e(
+          "EventPeriod",
+          "second-period",
+          { starts_at: "2026-11-15T15:00:00Z" },
+          { event: r("Event", "9") },
+        ),
+        e("Person", "first-person", {}),
+        e("Person", "second-person", {}),
+        e("CheckIn", "undated-checkin", { kind: "Regular" }),
+        e(
+          "CheckIn",
+          "first-sunday-checkin",
+          { kind: "Regular" },
+          {
+            event_period: r("EventPeriod", "first-period"),
+            person: r("Person", "first-person"),
+            locations: { data: [] },
+          },
+        ),
+        e(
+          "CheckIn",
+          "second-sunday-checkin",
+          { kind: "Regular" },
+          {
+            event_period: r("EventPeriod", "second-period"),
+            person: r("Person", "second-person"),
+            locations: { data: [] },
+          },
+        ),
+      ],
+      [mapping("check_ins", "Event", "9", "attendance", "upstreet")],
+      start,
+      end,
+      now,
+    );
+
+    expect(result.values).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ week: "2026-11-08", quality: "partial" }),
+        expect.objectContaining({ week: "2026-11-15", quality: "partial" }),
+      ]),
+    );
+  });
   it("classifies current student service check-ins through mapped Group memberships only", () => {
     const checkIns = [
       e("EventPeriod", "period", { starts_at: "2026-11-08T15:00:00Z" }, { event: r("Event", "9") }),
