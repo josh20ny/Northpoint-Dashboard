@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import type { KidsStudentHealth } from "@workspace/api-zod";
 import type { Principal } from "./auth";
@@ -5,7 +6,7 @@ import { attendanceTransaction } from "./attendance";
 import { completedSunday } from "./attendance-calculation";
 import { compileMinistryFacts, type SourceFact, type SourceMapping } from "./ministry-calculation";
 import {
-  checkInSourceDetails,
+  createCheckInSourceDetailsResolver,
   findCheckInReviewCandidates,
   type CheckInResolutionAction,
 } from "./ministry-checkin-review";
@@ -59,6 +60,59 @@ type NormalizedRow = {
 };
 
 const KIDS_STUDENT_MINISTRIES = new Set(["waumba-land", "upstreet", "transit", "insideout"]);
+const KIDS_HEALTH_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const KIDS_HEALTH_CACHE_MAX_ENTRIES = 32;
+
+type KidsHealthCacheEntry = {
+  expiresAt: number;
+  result: Promise<KidsStudentHealth>;
+};
+
+const kidsHealthCache = new Map<string, KidsHealthCacheEntry>();
+
+type KidsHealthCacheSignatureInput = {
+  account: string;
+  role: Principal["role"];
+  ministry: string;
+  anchor: string;
+  metrics: AttendanceMetric[];
+  run: SourceRun | null;
+  publication: Pick<Publication, "id" | "coverageStart" | "coverageEnd"> | null;
+  backfill: { available: boolean; coverageStart: string | null };
+  checkInMappings: SourceMapping[];
+  groupMappings: SourceMapping[];
+  groupsRun: { id: string; finishedAt: string } | null;
+  resolutions: ReadonlyMap<string, CheckInResolutionAction>;
+};
+
+export function fingerprintKidsStudentHealthCache(input: KidsHealthCacheSignatureInput): string {
+  // Version every input that can change the aggregate result; never cache by ministry and week alone.
+  const resolutionVersion = [...input.resolutions.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const run = input.run
+    ? {
+        id: input.run.id,
+        status: input.run.status,
+        hasError: Boolean(input.run.error),
+        coverageStart: input.run.coverageStart,
+        finishedAt: input.run.finishedAt,
+      }
+    : null;
+  const fingerprint = JSON.stringify({
+    account: input.account,
+    role: input.role,
+    ministry: input.ministry,
+    anchor: input.anchor,
+    metrics: input.metrics,
+    run,
+    publication: input.publication,
+    backfill: input.backfill,
+    checkInMappings: input.checkInMappings,
+    groupMappings: input.groupMappings,
+    groupsRun: input.groupsRun,
+    resolutionVersion,
+  });
+  return createHash("sha256").update(fingerprint).digest("hex");
+}
 
 function laterDate(first: string | null, second: string | null) {
   if (!first) return second;
@@ -120,6 +174,7 @@ export function collectKidsStudentAnyCheckIns(
   anchor: string,
 ): KidsStudentAnyCheckIn[] {
   const visits: KidsStudentAnyCheckIn[] = [];
+  const sourceDetails = createCheckInSourceDetailsResolver(facts);
   for (const fact of facts) {
     if (
       fact.type !== "CheckIn" ||
@@ -130,7 +185,7 @@ export function collectKidsStudentAnyCheckIns(
     }
     const personId = relationId(fact, "person");
     if (!personId) continue;
-    const serviceDate = checkInSourceDetails(fact, facts).serviceDate;
+    const serviceDate = sourceDetails(fact).serviceDate;
     if (!serviceDate || serviceDate > anchor) continue;
     visits.push({ personId, serviceDate });
   }
@@ -186,6 +241,21 @@ async function latestCheckInPublication(
   }
 }
 
+async function latestCheckInPublicationVersion(
+  c: PoolClient,
+  account: string,
+): Promise<Pick<Publication, "id" | "coverageStart" | "coverageEnd"> | null> {
+  const result = await c.query<Pick<Publication, "id" | "coverageStart" | "coverageEnd">>(
+    `SELECT id,coverage_start::text AS "coverageStart",
+            coverage_end::text AS "coverageEnd"
+     FROM ministry_publications
+     WHERE product='check_ins' AND account_ref=$1 AND source_kind='pco'
+     ORDER BY created_at DESC,id DESC LIMIT 1`,
+    [account],
+  );
+  return result.rows[0] ?? null;
+}
+
 async function checkInBackfillCoverage(c: PoolClient, account: string) {
   const result = await c.query<{ available: boolean; coverageStart: string | null }>(
     `SELECT EXISTS(
@@ -205,6 +275,17 @@ async function checkInBackfillCoverage(c: PoolClient, account: string) {
   };
 }
 
+async function latestCompleteGroupsRun(c: PoolClient, account: string) {
+  const result = await c.query<{ id: string; finishedAt: string }>(
+    `SELECT id,finished_at::text AS "finishedAt"
+     FROM pco_sync_runs
+     WHERE account_ref=$1 AND product='groups' AND status='complete' AND error IS NULL
+     ORDER BY started_at DESC,id DESC LIMIT 1`,
+    [account],
+  );
+  return result.rows[0] ?? null;
+}
+
 async function sourceMappings(c: PoolClient, account: string, product: string) {
   const result = await c.query<SourceMapping>(
     `SELECT id,product,object_type AS "objectType",external_id AS "externalId",
@@ -221,6 +302,48 @@ async function sourceMappings(c: PoolClient, account: string, product: string) {
   return result.rows;
 }
 
+async function kidsHealthCacheKey(
+  principal: Principal,
+  ministry: string,
+  anchor: string,
+  metrics: AttendanceMetric[],
+): Promise<string | null> {
+  return attendanceTransaction(principal, false, false, async (c) => {
+    await c.query("SELECT set_config('np.role','admin',true)");
+    try {
+      const connection = await c.query<{ accountRef: string }>(
+        "SELECT account_ref AS \"accountRef\" FROM pco_connections WHERE id='planning_center'",
+      );
+      const account = connection.rows[0]?.accountRef;
+      if (!account) return null;
+
+      const run = await latestCheckInRun(c, account);
+      const publication = await latestCheckInPublicationVersion(c, account);
+      const backfill = await checkInBackfillCoverage(c, account);
+      const checkInMappings = await sourceMappings(c, account, "check_ins");
+      const groupMappings = await sourceMappings(c, account, "groups");
+      const groupsRun = await latestCompleteGroupsRun(c, account);
+      const resolutions = await readCheckInResolutions(c, account);
+      return fingerprintKidsStudentHealthCache({
+        account,
+        role: principal.role,
+        ministry,
+        anchor,
+        metrics,
+        run,
+        publication,
+        backfill,
+        checkInMappings,
+        groupMappings,
+        groupsRun,
+        resolutions,
+      });
+    } finally {
+      await c.query("SELECT set_config('np.role',$1,true)", [principal.role]);
+    }
+  });
+}
+
 async function groupSnapshot(c: PoolClient, account: string) {
   const groupMappings = await sourceMappings(c, account, "groups");
   const classificationMappings = groupMappings.filter(
@@ -228,14 +351,7 @@ async function groupSnapshot(c: PoolClient, account: string) {
       ["Group", "GroupType"].includes(mapping.objectType) &&
       mapping.measure === "student_group_classification",
   );
-  const run = await c.query<{ id: string; finishedAt: string }>(
-    `SELECT id,finished_at::text AS "finishedAt"
-     FROM pco_sync_runs
-     WHERE account_ref=$1 AND product='groups' AND status='complete' AND error IS NULL
-     ORDER BY started_at DESC,id DESC LIMIT 1`,
-    [account],
-  );
-  const latest = run.rows[0];
+  const latest = await latestCompleteGroupsRun(c, account);
   if (!latest)
     return {
       facts: [] as SourceFact[],
@@ -491,7 +607,18 @@ export async function readKidsStudentHealth(
   anchor: string,
   metrics: AttendanceMetric[],
 ): Promise<KidsStudentHealth> {
-  return attendanceTransaction(principal, false, false, async (c) => {
+  const cacheKey = await kidsHealthCacheKey(principal, ministry, anchor, metrics);
+  if (cacheKey) {
+    const cached = kidsHealthCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      kidsHealthCache.delete(cacheKey);
+      kidsHealthCache.set(cacheKey, cached);
+      return cached.result;
+    }
+    if (cached) kidsHealthCache.delete(cacheKey);
+  }
+
+  const result = attendanceTransaction(principal, false, false, async (c) => {
     await c.query("SELECT set_config('np.role','admin',true)");
     try {
       return await readKidsStudentHealthInTransaction(c, principal, ministry, anchor, metrics);
@@ -499,4 +626,22 @@ export async function readKidsStudentHealth(
       await c.query("SELECT set_config('np.role',$1,true)", [principal.role]);
     }
   });
+  if (!cacheKey) return result;
+
+  while (kidsHealthCache.size >= KIDS_HEALTH_CACHE_MAX_ENTRIES) {
+    const oldest = kidsHealthCache.keys().next().value;
+    if (oldest === undefined) break;
+    kidsHealthCache.delete(oldest);
+  }
+  const entry: KidsHealthCacheEntry = {
+    expiresAt: Date.now() + KIDS_HEALTH_CACHE_TTL_MS,
+    result,
+  };
+  kidsHealthCache.set(cacheKey, entry);
+  try {
+    return await result;
+  } catch (error) {
+    if (kidsHealthCache.get(cacheKey) === entry) kidsHealthCache.delete(cacheKey);
+    throw error;
+  }
 }

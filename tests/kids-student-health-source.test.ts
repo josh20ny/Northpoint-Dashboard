@@ -6,6 +6,7 @@ import type {
 } from "../artifacts/api-server/src/lib/ministry-calculation";
 import {
   collectKidsStudentAnyCheckIns,
+  fingerprintKidsStudentHealthCache,
   reviewCouldAffectKidsStudentHealth,
 } from "../artifacts/api-server/src/lib/kids-student-health-source";
 
@@ -114,5 +115,41 @@ describe("kids and student Check-In review relevance", () => {
         "2026-11-29",
       ),
     ).toEqual([{ personId: "person-included", serviceDate: "2026-11-08" }]);
+  });
+
+  it("changes the health cache fingerprint when source or review versions change", () => {
+    const input = {
+      account: "pco-account",
+      role: "staff" as const,
+      ministry: "upstreet",
+      anchor: "2026-11-29",
+      metrics: [],
+      run: null,
+      publication: null,
+      backfill: { available: true, coverageStart: "2018-01-07" },
+      checkInMappings: [],
+      groupMappings: [],
+      groupsRun: null,
+      resolutions: new Map<string, "include" | "exclude">(),
+    };
+    const baseline = fingerprintKidsStudentHealthCache(input);
+    expect(
+      fingerprintKidsStudentHealthCache({
+        ...input,
+        resolutions: new Map([["checkin-1", "include"]]),
+      }),
+    ).not.toBe(baseline);
+    expect(
+      fingerprintKidsStudentHealthCache({
+        ...input,
+        run: {
+          id: "sync-2",
+          status: "complete",
+          error: null,
+          coverageStart: "2018-01-07",
+          finishedAt: "2026-11-30T12:00:00.000Z",
+        },
+      }),
+    ).not.toBe(baseline);
   });
 });

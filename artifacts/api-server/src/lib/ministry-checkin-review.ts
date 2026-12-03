@@ -77,11 +77,17 @@ function sourceDetailsFromMaps(
 }
 
 export function checkInSourceDetails(fact: SourceFact, facts: SourceFact[]): CheckInSourceDetails {
-  return sourceDetailsFromMaps(
-    fact,
-    new Map(facts.filter((item) => item.type === "EventPeriod").map((item) => [item.id, item])),
-    new Map(facts.filter((item) => item.type === "EventTime").map((item) => [item.id, item])),
+  return createCheckInSourceDetailsResolver(facts)(fact);
+}
+
+export function createCheckInSourceDetailsResolver(facts: SourceFact[]) {
+  const periods = new Map(
+    facts.filter((item) => item.type === "EventPeriod").map((item) => [item.id, item]),
   );
+  const times = new Map(
+    facts.filter((item) => item.type === "EventTime").map((item) => [item.id, item]),
+  );
+  return (fact: SourceFact) => sourceDetailsFromMaps(fact, periods, times);
 }
 
 export function findCheckInReviewCandidates(

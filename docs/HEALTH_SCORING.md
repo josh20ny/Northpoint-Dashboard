@@ -144,6 +144,12 @@ data if any indicator still lacks evidence. The card shows aggregate values,
 denominators, cohort dates and the health definition; person keys and source
 record identifiers never leave the server.
 
+The API keeps only the aggregate health result in a bounded, in-memory cache
+for up to one week. Its key includes the completed week, attendance metrics,
+Check-In run/publication, Groups snapshot, active mappings and review decisions,
+so those changes trigger a fresh calculation. Person-linked facts are not
+cached, and no database table or migration is added for this optimization.
+
 ## Remaining Phase 7 work
 
 Repeat the plain-language definition, formula review, and readable card for
