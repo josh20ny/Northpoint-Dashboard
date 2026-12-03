@@ -120,6 +120,7 @@ describe("code-defined kids and student health policy", () => {
       ],
     });
     expect(KIDS_STUDENT_HEALTH_POLICY).toMatchObject({
+      minimumAttendanceWeeks: 1,
       comparisonWindowWeeks: 13,
       matchedFollowupDays: 60,
       minimumParticipants: 10,
@@ -226,6 +227,48 @@ describe("code-defined kids and student health policy", () => {
     ]);
     expect(result.status).toBe("healthy");
     expect(JSON.stringify(result)).not.toMatch(/cohort-person|checkin-/);
+  });
+
+  it("scores any available partial Sunday totals and marks the result provisional", () => {
+    const source = evidence();
+    source.attendance = source.attendance
+      .filter((_, index) => index === 0 || index === 4)
+      .map((week) => ({ ...week, quality: "partial" }));
+    const result = evaluateKidsStudentHealth(source);
+    const attendance = result.indicators.find((item) => item.key === "attendance");
+
+    expect(attendance).toMatchObject({
+      status: "healthy",
+      currentValue: 110,
+      referenceValue: 100,
+      currentSampleSize: 1,
+      referenceSampleSize: 1,
+    });
+    expect(attendance?.reason).toContain("1 recent and 1 reference partial totals");
+    expect(result.sourceQuality).toBe("partial");
+  });
+
+  it("averages all available partial totals without filling missing weeks with zero", () => {
+    const source = evidence();
+    const weeklyTotals = [172, 163, 225, 162, 156, 126, 144, 156];
+    source.attendance = source.attendance.map((week, index) => ({
+      ...week,
+      value: weeklyTotals[index]!,
+      quality: "partial",
+    }));
+    const result = evaluateKidsStudentHealth(source);
+    const attendance = result.indicators.find((item) => item.key === "attendance");
+
+    expect(attendance).toMatchObject({
+      status: "at_risk",
+      currentValue: 145.5,
+      referenceValue: 180.5,
+      difference: -35,
+      currentSampleSize: 4,
+      referenceSampleSize: 4,
+    });
+    expect(attendance?.reason).toContain("4 recent and 4 reference partial totals");
+    expect(result.sourceQuality).toBe("partial");
   });
 
   it("keeps the composite insufficient when an independent indicator lacks evidence", () => {

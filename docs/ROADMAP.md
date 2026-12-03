@@ -18,8 +18,11 @@ user adjustments. Service Programming's adult attendance rule and readable
 health card are implemented for review. Giving's five-signal formula and
 aggregate health card are implemented for review. The shared five-indicator
 policy and readable cards for Waumba Land, UpStreet, Transit and InsideOut are
-also implemented for review. Other ministries remain unscored until their own
-definitions and formulas are approved. The old rule registry and saved rows
+also implemented for review. Their attendance comparison now uses every
+available non-null weekly total, including partial totals, and labels those
+results provisional; one reported Sunday per window is sufficient. Other
+ministries remain unscored until their own definitions and formulas are
+approved. The old rule registry and saved rows
 are removed from development, while the table and paused API remain available
 for a later rebuild. No database migration is needed. Production
 privacy/small-count policy and age-based freshness remain separate gates. See

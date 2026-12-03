@@ -180,8 +180,11 @@ does not redefine existing Phase 5 ministry-specific first-time series.
 The owner approved and the code implements this shared policy independently for
 each of the four ministries:
 
-- Compare the latest four completed Sunday totals with the preceding four-week
-  average. Require at least three complete Sundays on each side. Stable or
+- Compare the latest four Sunday totals with the preceding four-week average,
+  using all available non-null `complete`, `verified` or `partial` totals. Each
+  window needs at least one reported Sunday; missing/null weeks are excluded,
+  not zero-filled. If partial totals are used, mark the status provisional, show
+  the actual denominators and warn that it may change after review. Stable or
   higher is Healthy; lower is At Risk.
 - Compare first-time people in the latest 13 weeks with the preceding 13 weeks.
   Higher is Healthy, lower is At Risk, equal is Watch. Require at least 10

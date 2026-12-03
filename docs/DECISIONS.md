@@ -275,6 +275,30 @@ underway, without treating unreviewed records as confirmed evidence.
 records from calculations, and do not weaken the approved evidence floors or
 other source-completeness requirements.
 
+## Phase 7 partial Sunday attendance — owner-approved update
+
+**APPROVED by the product owner.** For the Waumba Land, UpStreet, Transit and
+InsideOut attendance indicator, use every available non-null weekly total in
+each four-Sunday window, including totals with `partial` quality. One reported
+Sunday in each window is enough to calculate the averages; missing or null
+weeks are excluded, not counted as zero. Stable or higher recent attendance is
+Healthy; lower is At Risk. When either window uses partial totals, mark the
+attendance result provisional, show each window's reported-Sunday denominator
+and warn that review may change the result.
+
+This supersedes only the previous three-complete-Sunday attendance floor and
+independent-completeness-check language. Pending Check-In records remain
+excluded from person-level first-visit, return and regular-attendance
+calculations. Other approved evidence requirements are unchanged.
+
+**Why:** The owner wants the health formula to use currently published partial
+attendance totals instead of withholding the indicator while related Check-In
+records are reviewed.
+
+**How to apply:** Include non-null `complete`, `verified` and `partial`
+attendance values in the four-week averages. Keep the missingness and review
+warning visible; do not infer zero attendance for weeks without a total.
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without

@@ -24,6 +24,26 @@ const health: KidsStudentHealth = {
   pendingReviewCount: 4,
   indicators: [
     {
+      key: "attendance",
+      title: "Sunday attendance",
+      status: "at_risk",
+      definition: "Healthy when the latest four-Sunday average is stable or higher.",
+      reason:
+        "The recent four-week average is lower. The averages include 4 recent and 4 reference partial totals; this result is provisional and may change after review.",
+      unit: "people",
+      currentValue: 145.5,
+      referenceValue: 180.5,
+      difference: -35,
+      currentSampleSize: 4,
+      referenceSampleSize: 4,
+      currentConversions: null,
+      referenceConversions: null,
+      currentShare: null,
+      referenceShare: null,
+      currentMedianDays: null,
+      referenceMedianDays: null,
+    },
+    {
       key: "first_time_visits",
       title: "First-time visits",
       status: "healthy",
@@ -74,7 +94,11 @@ describe("kids and student ministry health card", () => {
     expect(html).toContain("Recent first visits: Jun 28, 2026");
     expect(html).toContain("60 days");
     expect(html).toContain("4 relevant Check-In records still need review");
-    expect(html).toContain("other indicators show provisional statuses");
+    expect(html).toContain(
+      "Sunday attendance uses every available weekly total, including partial values",
+    );
+    expect(html).toContain("Recent: 4/4 Sundays with totals");
+    expect(html).toContain("4 recent and 4 reference partial totals");
     expect(html).toContain("14 / 20 · 70%");
     expect(html).toContain("attending at least two of any three Sundays");
     expect(html).not.toMatch(/private-person-id|checkin-[a-z0-9]+/i);

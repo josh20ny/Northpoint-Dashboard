@@ -115,11 +115,14 @@ PCO Check-In. Existing Phase 5 ministry-specific first-time series are
 unchanged.
 
 **Weekly comparisons:** use the latest completed Sunday. Compare attendance
-averages across the latest four and preceding four completed Sundays, requiring
-at least three complete Sundays in each window. Compare first-time counts across
-the latest 13 weeks and preceding 13 weeks. Stable/higher attendance is
-Healthy; lower attendance is At Risk. More first-time people is Healthy, fewer
-is At Risk, and equal is Watch. Each first-time side needs 10 people.
+averages across the latest four and preceding four Sundays, using every
+available non-null total with `complete`, `verified` or `partial` quality. Each
+window needs at least one reported Sunday; null/missing weeks are excluded, not
+zero-filled. If a used total is partial, show the attendance result as
+provisional and include the actual Sunday denominators. Stable/higher attendance
+is Healthy; lower attendance is At Risk. Compare first-time counts across the
+latest 13 weeks and preceding 13 weeks. More first-time people is Healthy,
+fewer is At Risk, and equal is Watch. Each first-time side needs 10 people.
 
 **Matched-age cohorts:** use consecutive 13-week first-time cohorts, each with
 60 days of follow-up. A return is a PCO Check-In on a later calendar day. A
@@ -141,10 +144,11 @@ calculations; their quality impact is limited to the routed ministry and Sunday
 when those are known. Undated unresolved records remain unscoped. If the
 remaining eligible evidence meets the approved coverage and sample-size
 requirements, show the resulting statuses provisionally and warn that they may
-change after review. The overall status remains Insufficient data if any
-indicator still lacks evidence. The card shows aggregate values, denominators,
-cohort dates and the health definition; person keys and source record identifiers
-never leave the server.
+change after review. The attendance comparison can use published partial totals
+while those reviews remain open, and its status is provisional. The overall
+status remains Insufficient data if any indicator still lacks evidence. The card
+shows aggregate values, denominators, cohort dates and the health definition;
+person keys and source record identifiers never leave the server.
 
 The API keeps only the aggregate health result in a bounded, in-memory cache
 for up to one week. Its key includes the completed week, attendance metrics,

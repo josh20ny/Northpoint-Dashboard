@@ -41,8 +41,8 @@ function SampleContext({ indicator }: { indicator: KidsStudentHealthIndicator })
   if (indicator.key === "attendance") {
     return (
       <p className="mt-2 text-[10px] text-muted-foreground">
-        {indicator.currentSampleSize} complete Sundays vs {indicator.referenceSampleSize} complete
-        Sundays
+        Recent: {indicator.currentSampleSize}/4 Sundays with totals · Reference:{" "}
+        {indicator.referenceSampleSize}/4
       </p>
     );
   }
@@ -148,10 +148,10 @@ export function KidsStudentHealthCard({ health }: { health: KidsStudentHealth })
           data-testid="text-kids-student-source-quality"
         >
           {health.pendingReviewCount > 0
-            ? `${health.pendingReviewCount.toLocaleString("en-US")} relevant Check-In records still need review. Unresolved records are excluded; other indicators show provisional statuses when eligible evidence meets their requirements, and results may change after review. Sunday attendance uses its own completeness checks.`
+            ? `${health.pendingReviewCount.toLocaleString("en-US")} relevant Check-In records still need review. Unresolved records are excluded. Eligible indicators show provisional statuses that may change after review. Sunday attendance uses every available weekly total, including partial values.`
             : health.sourceQuality === "missing"
-              ? "The Check-In source is not ready, so Check-In-based indicators cannot be scored. Sunday attendance uses its own completeness checks."
-              : "Some source history or ministry attribution is incomplete. Available values remain visible, but affected health statuses are withheld."}
+              ? "The Check-In source is not ready, so Check-In-based indicators cannot be scored. Sunday attendance can still use published partial totals when available."
+              : "Some source history or ministry attribution is incomplete. Sunday attendance uses available totals, including partial values; affected statuses are provisional and may change as the source is corrected."}
         </div>
       )}
 

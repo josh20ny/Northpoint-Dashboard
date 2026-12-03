@@ -5,7 +5,7 @@ export const KIDS_STUDENT_HEALTH_DEFINITION =
 
 export type KidsStudentHealthPolicy = {
   attendanceWindowWeeks: number;
-  minimumCompleteAttendanceWeeks: number;
+  minimumAttendanceWeeks: number;
   comparisonWindowWeeks: number;
   matchedFollowupDays: number;
   minimumParticipants: number;
@@ -19,7 +19,7 @@ export type KidsStudentHealthPolicy = {
 /** Keep the adjustable attendance cadence in one code-owned policy object. */
 export const KIDS_STUDENT_HEALTH_POLICY: KidsStudentHealthPolicy = {
   attendanceWindowWeeks: 4,
-  minimumCompleteAttendanceWeeks: 3,
+  minimumAttendanceWeeks: 1,
   comparisonWindowWeeks: 13,
   matchedFollowupDays: 60,
   minimumParticipants: 10,
@@ -243,14 +243,24 @@ export function evaluateKidsStudentHealth(
   const referenceWeeks = weeks
     .slice(0, policy.attendanceWindowWeeks)
     .map((week) => byWeek.get(week));
-  const recentValues = recentWeeks.flatMap((week) =>
-    week?.quality === "complete" && week.value !== null ? [week.value] : [],
-  );
-  const referenceValues = referenceWeeks.flatMap((week) =>
-    week?.quality === "complete" && week.value !== null ? [week.value] : [],
-  );
+  const reportableAttendance = (
+    week: KidsStudentAttendanceWeek | undefined,
+  ): week is KidsStudentAttendanceWeek & { value: number } =>
+    !!week && week.value !== null && ["complete", "verified", "partial"].includes(week.quality);
+  const recentAttendance = recentWeeks.filter(reportableAttendance);
+  const referenceAttendance = referenceWeeks.filter(reportableAttendance);
+  const recentValues = recentAttendance.map((week) => week.value);
+  const referenceValues = referenceAttendance.map((week) => week.value);
   const attendanceCurrent = average(recentValues);
   const attendanceReference = average(referenceValues);
+  const recentPartialCount = recentAttendance.filter((week) => week.quality === "partial").length;
+  const referencePartialCount = referenceAttendance.filter(
+    (week) => week.quality === "partial",
+  ).length;
+  const attendancePartialNote =
+    recentPartialCount + referencePartialCount > 0
+      ? ` The averages include ${recentPartialCount} recent and ${referencePartialCount} reference partial totals; this result is provisional and may change after review.`
+      : "";
 
   const matureEnd = latestSundayOnOrBefore(shiftDate(anchor, -policy.matchedFollowupDays));
   const cohortCurrentEnd = matureEnd;
@@ -330,16 +340,20 @@ export function evaluateKidsStudentHealth(
   attendance.currentSampleSize = recentValues.length;
   attendance.referenceSampleSize = referenceValues.length;
   if (
-    recentValues.length < policy.minimumCompleteAttendanceWeeks ||
-    referenceValues.length < policy.minimumCompleteAttendanceWeeks
+    recentValues.length < policy.minimumAttendanceWeeks ||
+    referenceValues.length < policy.minimumAttendanceWeeks
   ) {
-    attendance.reason = `At least ${policy.minimumCompleteAttendanceWeeks} complete Sundays are needed in each four-week window; found ${recentValues.length} and ${referenceValues.length}.`;
+    const evidenceFloor =
+      policy.minimumAttendanceWeeks === 1
+        ? "At least one reported Sunday total is needed"
+        : `At least ${policy.minimumAttendanceWeeks} reported Sunday totals are needed`;
+    attendance.reason = `${evidenceFloor} in each four-week window; found ${recentValues.length} and ${referenceValues.length}.`;
   } else if (attendanceCurrent! >= attendanceReference!) {
     attendance.status = "healthy";
-    attendance.reason = "The recent four-week average is stable or higher.";
+    attendance.reason = `The recent four-week average is stable or higher.${attendancePartialNote}`;
   } else {
     attendance.status = "at_risk";
-    attendance.reason = "The recent four-week average is lower.";
+    attendance.reason = `The recent four-week average is lower.${attendancePartialNote}`;
   }
   indicators.push(attendance);
 
@@ -528,7 +542,10 @@ export function evaluateKidsStudentHealth(
     matchedAgeDays: policy.matchedFollowupDays,
     sourceQuality: !evidence.sourceReady
       ? "missing"
-      : sourceComplete && evidence.pendingReviewCount === 0
+      : sourceComplete &&
+          evidence.pendingReviewCount === 0 &&
+          recentPartialCount === 0 &&
+          referencePartialCount === 0
         ? "complete"
         : "partial",
     pendingReviewCount: evidence.pendingReviewCount,
