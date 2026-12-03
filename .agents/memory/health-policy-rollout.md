@@ -33,18 +33,19 @@ and InsideOut, scored separately per ministry: Sunday attendance is stable or
 growing; first-time visits increase; first-time people return; time from first
 to second visit decreases or stays at one week; and time from first visit to
 regular attendance decreases. “Regular” currently means attending two of every
-three Sundays. First-time means the person's earliest Check-In anywhere in
-available history, not their first visit to a particular ministry; aging from
-Waumba Land into UpStreet does not reset it. Keep that cadence easy to change
-later in code. After that first event, any PCO Check-In anywhere at Northpoint
-counts as a return and toward regular attendance, regardless of ministry.
+three Sundays. For Phase 7 health, first-time means the person's earliest
+Check-In across these four ministries in available history; prior Check-Ins in
+other ministries do not disqualify them, and aging from Waumba Land into
+UpStreet does not reset it. Keep that cadence easy to change later in code.
+After that first event, any PCO Check-In anywhere at Northpoint counts as a
+return and toward regular attendance, regardless of ministry.
 Formula details and evidence floors still require approval.
 
 **Why:** The owner said these four ministries use the same health definition
 and asked for the attendance cadence to be adjustable later.
 
-**How to apply:** Count a first-time event once across Check-In ministries and
-attribute it to its eligible first-visit ministry. Score each ministry's
+**How to apply:** Count a first-time event once across the four selected
+ministries and attribute it to that first ministry. Score each ministry's
 attendance separately. Count later return and regular-attendance visits across
 any Northpoint PCO Check-In ministry. Return aggregate measures only, preserve
 unknown/partial data, and keep the current policy code defined with a future

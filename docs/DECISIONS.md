@@ -192,6 +192,30 @@ and is Insufficient data if any indicator lacks adequate evidence.
 Timing uses calendar days from first-gift date to the event; the six selected
 complete monthly cohorts are compared at their shortest common follow-up age.
 
+## Phase 7 kids/student first-visit scope — 2026-12-02
+
+**APPROVED by the product owner.** For Phase 7 health, the first-time
+population is a person's first Check-In across Waumba Land, UpStreet, Transit
+and InsideOut in available history. Attribute that event once to the ministry
+of the first visit. A Check-In in another Northpoint ministry does not
+disqualify someone, and aging from Waumba Land into UpStreet does not reset
+first-time status. Later return visits and the two-of-three-Sundays regularity
+measure may use any linked Northpoint PCO Check-In.
+
+This approves the population and cross-ministry attribution only. The exact
+comparison windows, health boundaries, evidence floors, composite rule and
+weekly calculation details remain open for review. Existing Phase 5
+ministry-specific first-time series are not redefined by this decision.
+
+**Why:** The owner selected the shared population across the four kids/student
+ministries after a read-only preview showed that a strict Northpoint-wide
+first-check-in rule leaves no recent first-time cohorts for Transit or
+InsideOut.
+
+**How to apply:** Keep the first-time cohort separate from existing
+ministry-specific reporting. Apply the shared health rule independently to
+each ministry, and keep person-level source data server-side.
+
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 
 **APPROVED**, owner: product owner. Accept accurately retrieved PCO data without

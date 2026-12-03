@@ -159,6 +159,29 @@ definitions and formulas are approved. Age-based freshness thresholds,
 production privacy/small-count policy, and weekly report delivery remain
 separate open decisions.
 
+### Waumba Land, UpStreet, Transit and InsideOut — shared definition approved
+
+The owner's shared meaning is: “A ministry is healthy when Sunday attendance
+is stable or growing, first-time visits are increasing, first-time people are
+returning, and the length of time between a first visit and a second visit is
+decreasing or steady at 1. Also, the length of time between a first-time visit
+and becoming a regular attender is decreasing.” The owner clarified that “1”
+means one week and that regular attendance means two of every three Sundays;
+keep that cadence easy to adjust in code.
+
+For Phase 7 health only, first-time means the earliest Check-In across these
+four ministries in available history, attributed once to the ministry of that
+first visit. A Check-In in another Northpoint ministry does not disqualify
+someone, and aging from Waumba Land into UpStreet does not reset first-time
+status. Later return and regular-attendance visits may use any linked
+Northpoint PCO Check-In. This does not redefine existing Phase 5
+ministry-specific first-time series.
+
+Evaluate these health metrics weekly through the latest completed Sunday.
+The health formula, comparison windows, status boundaries, evidence floors and
+composite rule are still awaiting owner review. Display the plain-language
+definition under the health section and follow the existing site styling.
+
 ## Forecast
 Actual vs target vs statistical forecast shown independently. Always expose model and training window, uncertainty bands, errors and 'forecast vs target' comparisons. See `FORECASTING.md`.
 
