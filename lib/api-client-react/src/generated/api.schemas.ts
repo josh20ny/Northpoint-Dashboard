@@ -1080,6 +1080,106 @@ export interface ServiceProgrammingHealth {
   yearOverYear: ServiceProgrammingHealthSignal;
 }
 
+export type KidsStudentHealthIndicatorKey = typeof KidsStudentHealthIndicatorKey[keyof typeof KidsStudentHealthIndicatorKey];
+
+
+export const KidsStudentHealthIndicatorKey = {
+  attendance: 'attendance',
+  first_time_visits: 'first_time_visits',
+  return_share: 'return_share',
+  time_to_second: 'time_to_second',
+  time_to_regular: 'time_to_regular',
+} as const;
+
+export type KidsStudentHealthIndicatorStatus = typeof KidsStudentHealthIndicatorStatus[keyof typeof KidsStudentHealthIndicatorStatus];
+
+
+export const KidsStudentHealthIndicatorStatus = {
+  healthy: 'healthy',
+  watch: 'watch',
+  at_risk: 'at_risk',
+  insufficient_data: 'insufficient_data',
+} as const;
+
+export type KidsStudentHealthIndicatorUnit = typeof KidsStudentHealthIndicatorUnit[keyof typeof KidsStudentHealthIndicatorUnit];
+
+
+export const KidsStudentHealthIndicatorUnit = {
+  people: 'people',
+  days: 'days',
+  percent: 'percent',
+} as const;
+
+export interface KidsStudentHealthIndicator {
+  key: KidsStudentHealthIndicatorKey;
+  title: string;
+  status: KidsStudentHealthIndicatorStatus;
+  definition: string;
+  reason: string;
+  unit: KidsStudentHealthIndicatorUnit;
+  /** @nullable */
+  currentValue: number | null;
+  /** @nullable */
+  referenceValue: number | null;
+  /** @nullable */
+  difference: number | null;
+  /** @nullable */
+  currentSampleSize: number | null;
+  /** @nullable */
+  referenceSampleSize: number | null;
+  /** @nullable */
+  currentConversions: number | null;
+  /** @nullable */
+  referenceConversions: number | null;
+  /** @nullable */
+  currentShare: number | null;
+  /** @nullable */
+  referenceShare: number | null;
+  /** @nullable */
+  currentMedianDays: number | null;
+  /** @nullable */
+  referenceMedianDays: number | null;
+}
+
+export type KidsStudentHealthStatus = typeof KidsStudentHealthStatus[keyof typeof KidsStudentHealthStatus];
+
+
+export const KidsStudentHealthStatus = {
+  healthy: 'healthy',
+  watch: 'watch',
+  at_risk: 'at_risk',
+  insufficient_data: 'insufficient_data',
+} as const;
+
+export type KidsStudentHealthSourceQuality = typeof KidsStudentHealthSourceQuality[keyof typeof KidsStudentHealthSourceQuality];
+
+
+export const KidsStudentHealthSourceQuality = {
+  complete: 'complete',
+  partial: 'partial',
+  missing: 'missing',
+} as const;
+
+export interface KidsStudentHealth {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  week: string;
+  status: KidsStudentHealthStatus;
+  definition: string;
+  reason: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  cohortCurrentStart: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  cohortCurrentEnd: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  cohortReferenceStart: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  cohortReferenceEnd: string;
+  matchedAgeDays: number;
+  sourceQuality: KidsStudentHealthSourceQuality;
+  pendingReviewCount: number;
+  indicators: KidsStudentHealthIndicator[];
+}
+
 export interface GivingHealthComparison {
   label: string;
   unit: string;
@@ -1171,6 +1271,7 @@ export interface MinistryHealthResponse {
   evaluations: MetricHealthEvaluation[];
   serviceProgramming: ServiceProgrammingHealth | null;
   givingHealth: GivingHealth | null;
+  kidsStudentHealth: KidsStudentHealth | null;
 }
 
 export type MetricHealthPreviewWeeks = typeof MetricHealthPreviewWeeks[keyof typeof MetricHealthPreviewWeeks];

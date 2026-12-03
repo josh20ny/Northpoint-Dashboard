@@ -16,12 +16,14 @@ Phase 7 remains in development and is not closed. The owner approved a
 code-defined, one-ministry-at-a-time approach with an extension seam for future
 user adjustments. Service Programming's adult attendance rule and readable
 health card are implemented for review. Giving's five-signal formula and
-aggregate health card are also implemented for owner review. Other ministries
-remain unscored until their own definitions and formulas are approved. The old
-rule registry and saved rows are removed from development, while the table and
-paused API remain available for a later rebuild. No database migration is
-needed. Production privacy/small-count policy and age-based freshness remain
-separate gates. See [health scoring](HEALTH_SCORING.md),
+aggregate health card are implemented for review. The shared five-indicator
+policy and readable cards for Waumba Land, UpStreet, Transit and InsideOut are
+also implemented for review. Other ministries remain unscored until their own
+definitions and formulas are approved. The old rule registry and saved rows
+are removed from development, while the table and paused API remain available
+for a later rebuild. No database migration is needed. Production
+privacy/small-count policy and age-based freshness remain separate gates. See
+[health scoring](HEALTH_SCORING.md),
 [metric definitions](METRICS.md) and [open decisions](OPEN_QUESTIONS.md).
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and

@@ -97,11 +97,55 @@ indicator is Insufficient data because the donor cannot be identified. The
 health endpoint recalculates on each read at the latest completed Sunday; it
 adds no snapshot table or scheduler.
 
+## Waumba Land, UpStreet, Transit and InsideOut
+
+**Approved definition:** a ministry is healthy when Sunday attendance is stable
+or growing, first-time visits are increasing, first-time people return, the
+median time to a second visit is decreasing or no more than one week, and the
+median time to regular attendance is decreasing. Regular attendance means at
+least two Check-In Sundays within any three consecutive Sundays. The cadence
+lives in a code-owned policy object, separate from the evaluator.
+
+**First-time population:** count a person once, at their earliest eligible
+attendee Check-In (regular or guest) across these four ministries in available
+linked history. Check-Ins in other Northpoint ministries do not disqualify the
+person. Aging from Waumba Land into UpStreet does not reset first-time status.
+Later returns and regular-attendance evidence may use any linked Northpoint
+PCO Check-In. Existing Phase 5 ministry-specific first-time series are
+unchanged.
+
+**Weekly comparisons:** use the latest completed Sunday. Compare attendance
+averages across the latest four and preceding four completed Sundays, requiring
+at least three complete Sundays in each window. Compare first-time counts across
+the latest 13 weeks and preceding 13 weeks. Stable/higher attendance is
+Healthy; lower attendance is At Risk. More first-time people is Healthy, fewer
+is At Risk, and equal is Watch. Each first-time side needs 10 people.
+
+**Matched-age cohorts:** use consecutive 13-week first-time cohorts, each with
+60 days of follow-up. A return is a PCO Check-In on a later calendar day. A
+higher return share is Healthy, a lower share is At Risk, and an equal share is
+Watch. Time-to-second is Healthy if the median improves or is no more than
+seven days; it is At Risk only when the median worsens beyond seven days and
+return share also falls; otherwise it is Watch. Time-to-regular measures the
+median time to the two-of-three-Sundays pattern; shorter is Healthy, longer is
+At Risk, equal is Watch. Each side needs at least 10 people and 3 conversions
+for a timed status. Display available aggregate values below the floors but
+mark the status Insufficient data.
+
+**Overall status:** equal-weight majority across all five indicators: at least
+three Healthy means Healthy; at least three At Risk means At Risk; otherwise
+Watch. If any signal lacks evidence, the overall status is Insufficient data.
+Incomplete coverage, unresolved Check-In reviews or uncertain ministry
+attribution withhold affected statuses. The card shows aggregate values,
+denominators, cohort dates and the health definition; person keys and source
+record identifiers never leave the server.
+
 ## Remaining Phase 7 work
 
 Repeat the plain-language definition, formula review, and readable card for
 each remaining ministry. Do not infer thresholds or health from a ministry's
-existing KPIs. Giving's formula and card are implemented for owner review;
-Phase 7 remains open until all ministry policies are reviewed.
+existing KPIs. The Service Programming, Giving, and shared four-ministry
+policies are implemented for owner review; Phase 7 remains open until every
+remaining ministry has an approved policy.
 Age-based freshness, production privacy/small-count policy, and report delivery
 remain separate gates.

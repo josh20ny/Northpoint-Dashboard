@@ -369,6 +369,7 @@ export function compileMinistryFacts(
   groupSnapshotAt: Date | null = null,
   gradeFacts: SourceFact[] = [],
   historyComplete = true,
+  includeCheckInVisits = false,
 ) {
   if (!sunday(start) || !sunday(end) || end < start) throw new Error("Invalid Sunday range");
   const issues = new Set<string>();
@@ -376,6 +377,19 @@ export function compileMinistryFacts(
   const unscopedServingIssues = new Set<string>();
   const output = new Map<string, MetricFact>();
   const identities = new Map<string, Set<string>>();
+  const checkInVisits = includeCheckInVisits
+    ? new Map<
+        string,
+        {
+          checkInId: string;
+          personId: string;
+          ministry: string;
+          serviceDate: string;
+          occurredAt: string;
+          kind: "regular" | "guest";
+        }
+      >()
+    : null;
   const add = (
     ministry: string,
     measure: string,
@@ -846,6 +860,7 @@ export function compileMinistryFacts(
       person: string | null;
       kind: string;
       identity: string;
+      checkInId: string;
     }[] = [];
     for (const e of entities.filter((e) => e.type === "CheckIn")) {
       const resolution = checkInResolutions.get(e.id);
@@ -973,7 +988,7 @@ export function compileMinistryFacts(
           continue;
         }
         const identity = resolution === "include" && review ? `checkin:${e.id}` : person!;
-        candidates.push({ m, d, person, kind, identity });
+        candidates.push({ m, d, person, kind, identity, checkInId: e.id });
         if (kind === "regular" && person)
           rememberFirstVisit(m.ministry, m.scope, person, d);
       }
@@ -1049,12 +1064,28 @@ export function compileMinistryFacts(
           person,
           kind,
           identity: person,
+          checkInId: e.id,
         });
         if (kind === "regular")
           rememberFirstVisit(ministries[0]!, session.scope, person, d);
       }
     }
-    for (const { m, d, person, kind, identity } of candidates) {
+    for (const { m, d, person, kind, identity, checkInId } of candidates) {
+      if (
+        checkInVisits &&
+        m.measure === "attendance" &&
+        person &&
+        (kind === "regular" || kind === "guest")
+      ) {
+        checkInVisits.set(`${checkInId}|${m.ministry}`, {
+          checkInId,
+          personId: person,
+          ministry: m.ministry,
+          serviceDate: chicagoDate(d),
+          occurredAt: d.toISOString(),
+          kind,
+        });
+      }
       if (
         (m.measure === "attendance" && ["regular", "guest"].includes(kind)) ||
         (m.measure === "volunteers" && kind === "volunteer")
@@ -1147,5 +1178,9 @@ export function compileMinistryFacts(
       });
     }
   }
-  return { values: [...output.values()], issues: [...issues].sort() };
+  return {
+    values: [...output.values()],
+    issues: [...issues].sort(),
+    ...(checkInVisits ? { checkInVisits: [...checkInVisits.values()] } : {}),
+  };
 }

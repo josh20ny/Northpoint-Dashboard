@@ -25,6 +25,7 @@ import {
   SERVICE_PROGRAMMING_HEALTH_POLICY,
 } from "./service-programming-health";
 import { readGivingHealth } from "./giving-health-source";
+import { readKidsStudentHealth } from "./kids-student-health-source";
 import { evaluateMetricHealth, nextEffectiveRule, sundayRange } from "./metric-health-calculation";
 
 type DbRule = MetricHealthRuleRecord & { effectiveFrom: string | null };
@@ -39,6 +40,7 @@ type MetricHealthPoint = {
   quality: string;
   denominator: number | null;
   sourceAsOf: string | null;
+  period?: "week" | "month";
   priorWeek?: string | null;
   priorValue?: number | null;
   yearComparisonStatus?: string;
@@ -51,6 +53,7 @@ const columns = `id,rule_key AS "ruleKey",version,ministry,measure,scope,directi
   created_by AS "createdBy",created_at AS "createdAt",
   published_by AS "publishedBy",published_at AS "publishedAt",publish_note AS "publishNote"`;
 const SAFE_GIVING_MEASURES = new Set(["giving_total", "giving_units", "recurring_schedules"]);
+const KIDS_STUDENT_HEALTH_MINISTRIES = new Set(["waumba-land", "upstreet", "transit", "insideout"]);
 const HEALTH_ONLY_MEASURES = {
   adult_in_person_attendance: {
     title: "Adult in-person attendance",
@@ -308,6 +311,9 @@ export async function readMinistryHealth(
   const anchor =
     workspace.end < workspace.latestCompletedWeek ? workspace.end : workspace.latestCompletedWeek;
   const givingHealth = ministry === "giving" ? await readGivingHealth(principal, anchor) : null;
+  const kidsStudentHealth = KIDS_STUDENT_HEALTH_MINISTRIES.has(ministry)
+    ? await readKidsStudentHealth(principal, ministry, anchor, workspace.metrics)
+    : null;
   // Database rule reads stay dormant while policies are approved in code; the
   // schema remains a future configuration seam.
   const rules: DbRule[] = [];
@@ -318,6 +324,7 @@ export async function readMinistryHealth(
     latestCompletedWeek: workspace.latestCompletedWeek,
     serviceProgramming,
     givingHealth,
+    kidsStudentHealth,
     evaluations: buildRuleTimeline(
       ministry,
       workspace.start,

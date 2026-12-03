@@ -155,4 +155,43 @@ describe("Admin Check-In review safety", () => {
     expect(excluded.issues).toEqual([]);
     expect(excluded.values.find((value) => value.measure === "attendance")?.value).toBe(1);
   });
+
+  it("returns routed person-linked visits only for an explicit internal request", () => {
+    const facts = [...context, checkIn("300", "Regular", "private-person-id")];
+    const normal = compileMinistryFacts(
+      "check_ins",
+      facts,
+      [sourceMapping],
+      "2026-11-08",
+      "2026-11-08",
+      new Date("2026-11-10T12:00:00Z"),
+    );
+    expect(normal).not.toHaveProperty("checkInVisits");
+
+    const withInternalVisits = compileMinistryFacts(
+      "check_ins",
+      facts,
+      [sourceMapping],
+      "2026-11-08",
+      "2026-11-08",
+      new Date("2026-11-10T12:00:00Z"),
+      new Map(),
+      [],
+      [],
+      null,
+      [],
+      true,
+      true,
+    );
+    expect(withInternalVisits.checkInVisits).toMatchObject([
+      {
+        checkInId: "300",
+        personId: "private-person-id",
+        ministry: "upstreet",
+        serviceDate: "2026-11-08",
+        kind: "regular",
+      },
+    ]);
+    expect(JSON.stringify(withInternalVisits.values)).not.toContain("private-person-id");
+  });
 });

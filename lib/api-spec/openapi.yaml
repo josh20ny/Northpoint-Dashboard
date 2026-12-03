@@ -1893,6 +1893,80 @@ components:
         reason: { type: string }
         recentTrend: { $ref: "#/components/schemas/ServiceProgrammingHealthSignal" }
         yearOverYear: { $ref: "#/components/schemas/ServiceProgrammingHealthSignal" }
+    KidsStudentHealthIndicator:
+      type: object
+      required:
+        [
+          key,
+          title,
+          status,
+          definition,
+          reason,
+          unit,
+          currentValue,
+          referenceValue,
+          difference,
+          currentSampleSize,
+          referenceSampleSize,
+          currentConversions,
+          referenceConversions,
+          currentShare,
+          referenceShare,
+          currentMedianDays,
+          referenceMedianDays,
+        ]
+      properties:
+        key:
+          type: string
+          enum: [attendance, first_time_visits, return_share, time_to_second, time_to_regular]
+        title: { type: string }
+        status: { type: string, enum: [healthy, watch, at_risk, insufficient_data] }
+        definition: { type: string }
+        reason: { type: string }
+        unit: { type: string, enum: [people, days, percent] }
+        currentValue: { type: [number, "null"] }
+        referenceValue: { type: [number, "null"] }
+        difference: { type: [number, "null"] }
+        currentSampleSize: { type: [integer, "null"] }
+        referenceSampleSize: { type: [integer, "null"] }
+        currentConversions: { type: [integer, "null"] }
+        referenceConversions: { type: [integer, "null"] }
+        currentShare: { type: [number, "null"] }
+        referenceShare: { type: [number, "null"] }
+        currentMedianDays: { type: [number, "null"] }
+        referenceMedianDays: { type: [number, "null"] }
+    KidsStudentHealth:
+      type: object
+      required:
+        [
+          week,
+          status,
+          definition,
+          reason,
+          cohortCurrentStart,
+          cohortCurrentEnd,
+          cohortReferenceStart,
+          cohortReferenceEnd,
+          matchedAgeDays,
+          sourceQuality,
+          pendingReviewCount,
+          indicators,
+        ]
+      properties:
+        week: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        status: { type: string, enum: [healthy, watch, at_risk, insufficient_data] }
+        definition: { type: string }
+        reason: { type: string }
+        cohortCurrentStart: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        cohortCurrentEnd: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        cohortReferenceStart: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        cohortReferenceEnd: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        matchedAgeDays: { type: integer }
+        sourceQuality: { type: string, enum: [complete, partial, missing] }
+        pendingReviewCount: { type: integer }
+        indicators:
+          type: array
+          items: { $ref: "#/components/schemas/KidsStudentHealthIndicator" }
     GivingHealthComparison:
       type: object
       required: [label, unit, currentValue, referenceValue, change, percentChange]
@@ -1966,7 +2040,16 @@ components:
     MinistryHealthResponse:
       type: object
       required:
-        [ministry, start, end, latestCompletedWeek, evaluations, serviceProgramming, givingHealth]
+        [
+          ministry,
+          start,
+          end,
+          latestCompletedWeek,
+          evaluations,
+          serviceProgramming,
+          givingHealth,
+          kidsStudentHealth,
+        ]
       properties:
         ministry: { type: string }
         start: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
@@ -1980,6 +2063,10 @@ components:
         givingHealth:
           oneOf:
             - { $ref: "#/components/schemas/GivingHealth" }
+            - { type: "null" }
+        kidsStudentHealth:
+          oneOf:
+            - { $ref: "#/components/schemas/KidsStudentHealth" }
             - { type: "null" }
     MetricHealthPreview:
       type: object

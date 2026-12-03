@@ -243,6 +243,11 @@ export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneRef
 
 export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentPeriodsItemRegExp = new RegExp('^\\d{4}-Q[1-4]$');
 export const getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferencePeriodsItemRegExp = new RegExp('^\\d{4}-Q[1-4]$');
+export const getMinistryHealthResponseKidsStudentHealthOneWeekRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseKidsStudentHealthOneCohortCurrentStartRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseKidsStudentHealthOneCohortCurrentEndRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseKidsStudentHealthOneCohortReferenceStartRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getMinistryHealthResponseKidsStudentHealthOneCohortReferenceEndRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
 export const GetMinistryHealthResponse = zod.object({
@@ -328,6 +333,38 @@ export const GetMinistryHealthResponse = zod.object({
   "currentPeriods": zod.array(zod.string().regex(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneCurrentPeriodsItemRegExp)),
   "referencePeriods": zod.array(zod.string().regex(getMinistryHealthResponseGivingHealthOneIndicatorsItemCohortsOneReferencePeriodsItemRegExp))
 }),zod.null()])
+}))
+}),zod.null()]),
+  "kidsStudentHealth": zod.union([zod.object({
+  "week": zod.string().regex(getMinistryHealthResponseKidsStudentHealthOneWeekRegExp),
+  "status": zod.enum(['healthy', 'watch', 'at_risk', 'insufficient_data']),
+  "definition": zod.string(),
+  "reason": zod.string(),
+  "cohortCurrentStart": zod.string().regex(getMinistryHealthResponseKidsStudentHealthOneCohortCurrentStartRegExp),
+  "cohortCurrentEnd": zod.string().regex(getMinistryHealthResponseKidsStudentHealthOneCohortCurrentEndRegExp),
+  "cohortReferenceStart": zod.string().regex(getMinistryHealthResponseKidsStudentHealthOneCohortReferenceStartRegExp),
+  "cohortReferenceEnd": zod.string().regex(getMinistryHealthResponseKidsStudentHealthOneCohortReferenceEndRegExp),
+  "matchedAgeDays": zod.number().int(),
+  "sourceQuality": zod.enum(['complete', 'partial', 'missing']),
+  "pendingReviewCount": zod.number().int(),
+  "indicators": zod.array(zod.object({
+  "key": zod.enum(['attendance', 'first_time_visits', 'return_share', 'time_to_second', 'time_to_regular']),
+  "title": zod.string(),
+  "status": zod.enum(['healthy', 'watch', 'at_risk', 'insufficient_data']),
+  "definition": zod.string(),
+  "reason": zod.string(),
+  "unit": zod.enum(['people', 'days', 'percent']),
+  "currentValue": zod.number().nullable(),
+  "referenceValue": zod.number().nullable(),
+  "difference": zod.number().nullable(),
+  "currentSampleSize": zod.number().int().nullable(),
+  "referenceSampleSize": zod.number().int().nullable(),
+  "currentConversions": zod.number().int().nullable(),
+  "referenceConversions": zod.number().int().nullable(),
+  "currentShare": zod.number().nullable(),
+  "referenceShare": zod.number().nullable(),
+  "currentMedianDays": zod.number().nullable(),
+  "referenceMedianDays": zod.number().nullable()
 }))
 }),zod.null()])
 })

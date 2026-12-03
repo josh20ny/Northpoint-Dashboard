@@ -195,17 +195,16 @@ complete monthly cohorts are compared at their shortest common follow-up age.
 ## Phase 7 kids/student first-visit scope — 2026-12-02
 
 **APPROVED by the product owner.** For Phase 7 health, the first-time
-population is a person's first Check-In across Waumba Land, UpStreet, Transit
-and InsideOut in available history. Attribute that event once to the ministry
-of the first visit. A Check-In in another Northpoint ministry does not
-disqualify someone, and aging from Waumba Land into UpStreet does not reset
-first-time status. Later return visits and the two-of-three-Sundays regularity
-measure may use any linked Northpoint PCO Check-In.
+population is a person's first eligible attendee Check-In (regular or guest)
+across Waumba Land, UpStreet, Transit and InsideOut in available history.
+Attribute that event once to the ministry of the first visit. A Check-In in
+another Northpoint ministry does not disqualify someone, and aging from Waumba
+Land into UpStreet does not reset first-time status. Later return visits and
+the two-of-three-Sundays regularity measure may use any linked Northpoint PCO
+Check-In.
 
-This approves the population and cross-ministry attribution only. The exact
-comparison windows, health boundaries, evidence floors, composite rule and
-weekly calculation details remain open for review. Existing Phase 5
-ministry-specific first-time series are not redefined by this decision.
+Existing Phase 5 ministry-specific first-time series are not redefined by this
+decision. The health formula is approved separately below.
 
 **Why:** The owner selected the shared population across the four kids/student
 ministries after a read-only preview showed that a strict Northpoint-wide
@@ -215,6 +214,48 @@ InsideOut.
 **How to apply:** Keep the first-time cohort separate from existing
 ministry-specific reporting. Apply the shared health rule independently to
 each ministry, and keep person-level source data server-side.
+
+## Phase 7 kids/student health formula — 2026-12-02
+
+**APPROVED by the product owner.** Apply the same five-indicator policy
+independently to Waumba Land, UpStreet, Transit and InsideOut. Recalculate
+weekly through the latest completed Sunday. The policy is code-defined now,
+with its inputs kept separate from the evaluator so a future approved
+user-adjustable source can reuse the calculation.
+
+- **Sunday attendance:** compare the latest four completed Sunday totals with
+  the preceding four-week average. At least three complete Sundays are required
+  in each window. Stable or higher is Healthy; lower is At Risk.
+- **First-time visits:** compare the latest 13 weeks with the preceding 13
+  weeks, counting each person's first eligible attendee Check-In (regular or
+  guest) across these four ministries once. Higher is Healthy, lower is At Risk,
+  and equal is Watch.
+- **Return share and time to second visit:** compare consecutive 13-week
+  first-time cohorts after each person has the same 60-day follow-up. A return
+  is another linked PCO Check-In on a later calendar day. A higher return share
+  is Healthy, a lower share is At Risk, and an unchanged share is Watch. The
+  median time to a second visit is Healthy when it improves or is no more than
+  seven days; it is At Risk only when the median worsens beyond seven days and
+  the return share also falls; otherwise it is Watch.
+- **Time to regular attendance:** regular means attending at least two of any
+  three consecutive Sundays. Compare median days from first visit to first
+  reaching that pattern at the same 60-day cohort age. A shorter median is
+  Healthy, a longer median is At Risk, and an unchanged median is Watch.
+- **Evidence:** each first-time comparison side needs at least 10 people. Each
+  time-to-event side needs at least 10 people and 3 conversions. Show available
+  aggregate values below those floors, but mark the affected status Insufficient
+  data. Incomplete source coverage, unresolved Check-In reviews or uncertain
+  ministry attribution also withhold the affected statuses; unknown values are
+  not treated as zero.
+- **Overall status:** equal-weight majority across the five indicators: three
+  or more Healthy means Healthy; three or more At Risk means At Risk;
+  otherwise Watch. If any indicator is Insufficient data, the overall status
+  is Insufficient data.
+
+The four cards show the plain-language health definition, current/reference
+values, cohort evidence and status reasons in the existing ministry-page style.
+Only aggregate counts, rates and medians leave the server; person keys and
+Check-In identifiers do not.
 
 ## Phase 5 source trust, order and Giving visibility — 2026-11-10
 

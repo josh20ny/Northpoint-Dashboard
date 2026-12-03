@@ -89,6 +89,7 @@ beforeEach(() => {
     evaluations: [],
     serviceProgramming: null,
     givingHealth: null,
+    kidsStudentHealth: null,
   });
   repo.listMetricHealthRules.mockResolvedValue({ rules: [record], asOf: now });
   repo.createMetricHealthRule.mockResolvedValue(record);
@@ -146,6 +147,7 @@ describe("metric health authorization and contract validation", () => {
         },
       },
       givingHealth: null,
+      kidsStudentHealth: null,
     });
     const serviceProgramming = await request(app("staff")).get(
       "/v1/ministry-health/service-programming",
@@ -190,11 +192,63 @@ describe("metric health authorization and contract validation", () => {
           },
         ],
       },
+      kidsStudentHealth: null,
     });
     const giving = await request(app("staff")).get("/v1/ministry-health/giving");
     expect(giving.status).toBe(200);
     expect(giving.body.givingHealth.status).toBe("insufficient_data");
     expect(JSON.stringify(giving.body)).not.toMatch(/person-123|donor-name|schedule-123/);
+    repo.readMinistryHealth.mockResolvedValueOnce({
+      ministry: "waumba-land",
+      start: "2026-11-01",
+      end: "2026-11-29",
+      latestCompletedWeek: "2026-11-29",
+      evaluations: [],
+      serviceProgramming: null,
+      givingHealth: null,
+      kidsStudentHealth: {
+        week: "2026-11-29",
+        status: "insufficient_data",
+        definition: "Shared student-ministry definition.",
+        reason: "Source review is incomplete.",
+        cohortCurrentStart: "2026-06-28",
+        cohortCurrentEnd: "2026-09-20",
+        cohortReferenceStart: "2026-03-22",
+        cohortReferenceEnd: "2026-06-14",
+        matchedAgeDays: 60,
+        sourceQuality: "partial",
+        pendingReviewCount: 2,
+        indicators: [
+          {
+            key: "first_time_visits",
+            title: "First-time visits",
+            status: "insufficient_data",
+            definition: "More first-time people in the recent period.",
+            reason: "Two source rows still need review.",
+            unit: "people",
+            currentValue: 12,
+            referenceValue: 10,
+            difference: 2,
+            currentSampleSize: 12,
+            referenceSampleSize: 10,
+            currentConversions: null,
+            referenceConversions: null,
+            currentShare: null,
+            referenceShare: null,
+            currentMedianDays: null,
+            referenceMedianDays: null,
+          },
+        ],
+      },
+    });
+    const kids = await request(app("staff")).get("/v1/ministry-health/waumba-land");
+    expect(kids.status).toBe(200);
+    expect(kids.body.kidsStudentHealth).toMatchObject({
+      status: "insufficient_data",
+      pendingReviewCount: 2,
+      indicators: [{ currentValue: 12, referenceValue: 10 }],
+    });
+    expect(JSON.stringify(kids.body)).not.toMatch(/person-123|private-checkin-id/);
     expect((await request(app("leadership")).get("/v1/ministry-health/connection")).status).toBe(
       200,
     );

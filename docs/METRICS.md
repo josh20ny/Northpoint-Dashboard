@@ -154,8 +154,8 @@ trending upward over time and is consistently growing year over year.”
   or separate scheduler.
 
 The rule and its denominators are displayed together, with the plain-language
-definition beneath the card. Other ministries stay unscored until their own
-definitions and formulas are approved. Age-based freshness thresholds,
+definition beneath the card. Ministries without an approved policy stay
+unscored. Age-based freshness thresholds,
 production privacy/small-count policy, and weekly report delivery remain
 separate open decisions.
 
@@ -169,18 +169,45 @@ and becoming a regular attender is decreasing.” The owner clarified that “1�
 means one week and that regular attendance means two of every three Sundays;
 keep that cadence easy to adjust in code.
 
-For Phase 7 health only, first-time means the earliest Check-In across these
-four ministries in available history, attributed once to the ministry of that
-first visit. A Check-In in another Northpoint ministry does not disqualify
-someone, and aging from Waumba Land into UpStreet does not reset first-time
-status. Later return and regular-attendance visits may use any linked
-Northpoint PCO Check-In. This does not redefine existing Phase 5
-ministry-specific first-time series.
+For Phase 7 health only, first-time means the earliest eligible attendee
+Check-In (regular or guest) across these four ministries in available history,
+attributed once to the ministry of that first visit. A Check-In in another
+Northpoint ministry does not disqualify someone, and aging from Waumba Land
+into UpStreet does not reset first-time status. Later return and
+regular-attendance visits may use any linked Northpoint PCO Check-In. This
+does not redefine existing Phase 5 ministry-specific first-time series.
 
-Evaluate these health metrics weekly through the latest completed Sunday.
-The health formula, comparison windows, status boundaries, evidence floors and
-composite rule are still awaiting owner review. Display the plain-language
-definition under the health section and follow the existing site styling.
+The owner approved and the code implements this shared policy independently for
+each of the four ministries:
+
+- Compare the latest four completed Sunday totals with the preceding four-week
+  average. Require at least three complete Sundays on each side. Stable or
+  higher is Healthy; lower is At Risk.
+- Compare first-time people in the latest 13 weeks with the preceding 13 weeks.
+  Higher is Healthy, lower is At Risk, equal is Watch. Require at least 10
+  first-time people on each side.
+- Compare consecutive 13-week first-time cohorts after the same 60-day
+  follow-up. A return is a linked PCO Check-In on a later calendar day. Higher
+  return share is Healthy, lower is At Risk, equal is Watch.
+- For time to a second visit, a median that improves or is no more than seven
+  days is Healthy. A worsening median above seven days is At Risk only when
+  return share also falls; otherwise it is Watch. For time to regular
+  attendance, compare the first point at which someone attends at least two of
+  any three consecutive Sundays; a shorter median is Healthy, a longer median
+  At Risk, and an unchanged median Watch.
+- Each timed cohort side needs at least 10 people and 3 conversions. Show
+  available aggregates below those floors but mark the status Insufficient data.
+  Incomplete history, unresolved Check-In reviews or uncertain ministry
+  attribution also withhold the affected statuses; never count unknown as zero.
+- The equal-weight composite is Healthy with at least three Healthy indicators,
+  At Risk with at least three At Risk indicators, otherwise Watch. If any
+  indicator is Insufficient data, the overall result is Insufficient data.
+
+Recalculate weekly through the latest completed Sunday. The code-owned policy is
+separate from its evaluator so a future approved user-adjustable policy source
+can be added without replacing the formula. Display the definition beneath the
+health summary, with readable current/reference values and cohort counts in the
+existing site style. Person-level Check-In data stays server-side.
 
 ## Forecast
 Actual vs target vs statistical forecast shown independently. Always expose model and training window, uncertainty bands, errors and 'forecast vs target' comparisons. See `FORECASTING.md`.
