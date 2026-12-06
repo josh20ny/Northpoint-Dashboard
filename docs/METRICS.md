@@ -212,7 +212,7 @@ can be added without replacing the formula. Display the definition beneath the
 health summary, with readable current/reference values and cohort counts in the
 existing site style. Person-level Check-In data stays server-side.
 
-### Connection — formula approved; implementation in progress
+### Connection — formula approved; implemented for owner review
 
 Connection health has four equal-weight indicators: distinct people submitting
 the approved PCO group-interest form (1173343) in the latest 13 weeks versus the
@@ -235,6 +235,9 @@ conversion shares. The policy is code-defined and separated from its evaluator
 for a future approved adjustable source. See the
 [Connection specification](specs/CONNECTION.md) and the
 [approved decision](DECISIONS.md#phase-7-connection-health-formula--2026-12-06).
+The scheduled People sync now includes the form submission endpoint; a
+completed People run after this change and complete Groups data are required
+before the first reliable weekly result can be calculated.
 
 ## Forecast
 Actual vs target vs statistical forecast shown independently. Always expose model and training window, uncertainty bands, errors and 'forecast vs target' comparisons. See `FORECASTING.md`.

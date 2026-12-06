@@ -169,7 +169,7 @@ describe("Planning Center secure transport and source contract", () => {
     const page = roots("people").find((root) => root.type === "FormSubmission")!;
     const query = new URL(pagePath(page, "people"), "https://api.planningcenteronline.com");
     expect(query.pathname).toBe("/people/v2/forms/1173343/form_submissions");
-    expect(query.searchParams.get("fields[FormSubmission]")).toBe("created_at,updated_at,person");
+    expect(query.searchParams.get("fields[FormSubmission]")).toBe("created_at,person");
     expect(query.searchParams.has("include")).toBe(false);
     expect(query.searchParams.has("fields[Person]")).toBe(false);
     expect(query.toString()).not.toContain("FormSubmissionValue");
@@ -194,7 +194,6 @@ describe("Planning Center secure transport and source contract", () => {
       id: "1001",
       attributes: {
         created_at: "2026-10-04T15:00:00Z",
-        updated_at: "2026-10-04T15:00:00Z",
       },
       relationships: {
         person: { data: { type: "Person", id: "42" } },

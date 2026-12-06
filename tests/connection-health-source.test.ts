@@ -58,18 +58,8 @@ describe("Connection health source shaping", () => {
       row("FormSubmission", "submission-2", { created_at: "2026-10-05T15:00:00Z" }),
     ];
     const groupsRows = [
-      row(
-        "Group",
-        "100",
-        { archived_at: null },
-        { group_type: reference("GroupType", "10") },
-      ),
-      row(
-        "Group",
-        "101",
-        { archived_at: null },
-        { group_type: reference("GroupType", "11") },
-      ),
+      row("Group", "100", { archived_at: null }, { group_type: reference("GroupType", "10") }),
+      row("Group", "101", { archived_at: null }, { group_type: reference("GroupType", "11") }),
       row(
         "Group",
         "102",
@@ -124,12 +114,7 @@ describe("Connection health source shaping", () => {
 
   it("respects mapping effective dates when matching a membership", () => {
     const groupRows = [
-      row(
-        "Group",
-        "201",
-        { archived_at: null },
-        { group_type: reference("GroupType", "20") },
-      ),
+      row("Group", "201", { archived_at: null }, { group_type: reference("GroupType", "20") }),
       row(
         "Membership",
         "membership-1",
@@ -150,5 +135,55 @@ describe("Connection health source shaping", () => {
       true,
     );
     expect(result.memberships).toEqual([]);
+  });
+
+  it("supports the synthetic Groups category identifier used for uncategorized groups", () => {
+    const groupRows = [
+      row("Group", "301", { archived_at: null }, { group_type: reference("GroupType", "unique") }),
+      row(
+        "Membership",
+        "membership-unique",
+        { joined_at: "2026-10-10" },
+        {
+          person: reference("Person", "1"),
+          group: reference("Group", "301"),
+        },
+      ),
+    ];
+    const result = collectConnectionHealthEvidence(
+      "2026-11-29",
+      [],
+      groupRows,
+      [mapping("GroupType", "unique")],
+      [],
+      true,
+      true,
+    );
+    expect(result.memberships).toEqual([{ personId: "1", joinedAt: "2026-10-10" }]);
+  });
+
+  it("withholds source readiness when relevant submission or membership dates are missing", () => {
+    const result = collectConnectionHealthEvidence(
+      "2026-11-29",
+      [row("FormSubmission", "submission-missing-date", {}, { person: reference("Person", "1") })],
+      [
+        row("Group", "401", { archived_at: null }, { group_type: reference("GroupType", "40") }),
+        row(
+          "Membership",
+          "membership-missing-date",
+          {},
+          {
+            person: reference("Person", "1"),
+            group: reference("Group", "401"),
+          },
+        ),
+      ],
+      [mapping("GroupType", "40")],
+      [],
+      true,
+      true,
+    );
+    expect(result.formSourceReady).toBe(false);
+    expect(result.groupsSourceReady).toBe(false);
   });
 });

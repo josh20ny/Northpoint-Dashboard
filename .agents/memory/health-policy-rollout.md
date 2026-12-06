@@ -62,15 +62,15 @@ use the Northpoint-wide all-fund first-recorded-gift definition.
 
 The owner confirmed that first-time giver counts and second-gift timing use the
 existing Northpoint-wide first-recorded-gift definition across all funds; the
-second gift may be to any fund. Timing cohorts are grouped by calendar month,
-with no fixed conversion deadline and a minimum of five first-time givers and
-five conversions per cohort. Compare the latest three eligible monthly
-cohorts with the preceding three at equivalent ages. Both a shorter average
-and higher conversion share means Healthy; both worsening means At Risk;
-mixed or flat means Watch. The overall score is an equal-weight majority:
-three or more Healthy means Healthy, three or more At Risk means At Risk,
-otherwise Watch. The composite is Insufficient data unless all five
-indicators have adequate evidence.
+second gift may be to any fund. Timing cohorts use complete calendar quarters,
+comparing the latest three completed quarters with the preceding three at the
+shortest common follow-up age. Require at least three first-time-giver units in
+each quarter and three observed conversions across each three-quarter
+comparison window. Both a shorter average and higher conversion share means
+Healthy; both worsening means At Risk; mixed or flat means Watch. The overall
+score is an equal-weight majority: three or more Healthy means Healthy, three
+or more At Risk means At Risk, otherwise Watch. The composite is Insufficient
+data unless all five indicators have adequate evidence.
 
 **Why:** The owner explicitly described these five Giving outcomes, asked for a
 separate indicator for each plus an overall cumulative health result, and
@@ -93,7 +93,9 @@ side. Group totals compare the latest completed Sunday with the same Sunday 52
 weeks earlier. Higher counts/shorter timing mean Healthy; lower counts/longer
 timing mean At Risk; equal means Watch. The 3-of-4 composite is Insufficient
 data if any indicator lacks evidence. The form source must never request
-answers or return person-linked values. Use exact, complete group snapshots;
+answers or return person-linked values. The owner explicitly approved matching
+Person IDs between People Forms and Groups for this metric only; do not infer a
+general cross-product identity policy. Use exact, complete group snapshots;
 current rosters cannot establish prior counts.
 
 **Why:** The owner wants interest, joining progression and group/population

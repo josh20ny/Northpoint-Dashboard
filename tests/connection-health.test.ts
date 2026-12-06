@@ -115,6 +115,9 @@ describe("Connection health policy", () => {
     ]);
     expect(result.cohortCurrentStart.localeCompare(result.cohortCurrentEnd)).toBeLessThan(0);
     expect(result.cohortReferenceEnd.localeCompare(result.cohortCurrentStart)).toBeLessThan(0);
+    expect(
+      result.indicators.find((indicator) => indicator.key === "group_count")?.currentLabel,
+    ).toBe("As of Nov 29, 2026");
   });
 
   it("requires complete matched-date snapshots instead of substituting nearby weeks", () => {
@@ -203,5 +206,44 @@ describe("Connection health policy", () => {
     );
     const result = evaluateConnectionHealth(source);
     expect(result.status).toBe("at_risk");
+  });
+
+  it("maps four unchanged indicators to Watch", () => {
+    const source = evidence();
+    const referenceStart = shiftDate(shiftDate(anchor, -90), -91);
+    for (let index = 0; index < 4; index++)
+      source.submissions.push({
+        personId: `volume-reference-extra-${index}`,
+        submittedAt: `${shiftDate(referenceStart, index + 3)}T16:00:00Z`,
+      });
+    const submittedByPerson = new Map(
+      source.submissions.map((submission) => [
+        submission.personId,
+        submission.submittedAt.slice(0, 10),
+      ]),
+    );
+    source.memberships = source.memberships.map((membership) => ({
+      ...membership,
+      joinedAt: shiftDate(submittedByPerson.get(membership.personId)!, 20),
+    }));
+    source.metrics = source.metrics.map((metric) =>
+      metric.week === anchor
+        ? {
+            ...metric,
+            value: source.metrics.find(
+              (candidate) =>
+                candidate.measure === metric.measure && candidate.week === shiftDate(anchor, -364),
+            )!.value,
+          }
+        : metric,
+    );
+    const result = evaluateConnectionHealth(source);
+    expect(result.indicators.map((indicator) => indicator.status)).toEqual([
+      "watch",
+      "watch",
+      "watch",
+      "watch",
+    ]);
+    expect(result.status).toBe("watch");
   });
 });

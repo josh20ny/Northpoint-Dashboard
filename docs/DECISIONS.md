@@ -760,6 +760,10 @@ answers, include Person profiles, or return person-linked results. Use only
 complete, comparable group snapshots at the exact comparison Sundays; do not
 interpolate or substitute a nearby snapshot.
 
+The owner also explicitly approved matching Person IDs between the People form
+submission and Groups membership records for this Connection metric only. This
+is not a general cross-product identity policy.
+
 **Why:** The owner wants Connection health to measure interest, progression
 into groups, and growth in both groups and participants while keeping a future
 adjustment option without an active admin editor.

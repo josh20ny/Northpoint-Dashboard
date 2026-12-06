@@ -13,7 +13,7 @@ export const fields: Record<string, string[]> = {
   Grade: ["key", "value"],
   // The Connection health scan keeps only submission time and PCO person
   // linkage; it never fetches form answers or includes Person resources.
-  FormSubmission: ["created_at", "updated_at"],
+  FormSubmission: ["created_at"],
   ServiceType: ["name", "created_at", "updated_at", "archived_at", "deleted_at"],
   Plan: ["title", "created_at", "updated_at", "sort_date"],
   PlanTime: ["starts_at", "ends_at", "time_type", "created_at", "updated_at"],
@@ -252,7 +252,8 @@ export function sourceEntity(value: unknown, product?: Product): SourceEntity {
   }
   const relationships: SourceEntity["relationships"] = {};
   const all = v.relationships as Record<string, { data?: unknown }> | undefined;
-  // Preserve source links but do not assert that person IDs across products match.
+  // Preserve links without general cross-product identity assumptions. The
+  // Connection health aggregate reader performs only its owner-approved match.
   for (const [key, contract] of Object.entries(relationshipFields[v.type] ?? {})) {
     // An explicit null person (e.g. a one-time guest) or empty collection is
     // valid. An omitted requested relationship is unknown, not an empty link.

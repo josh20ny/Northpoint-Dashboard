@@ -193,9 +193,8 @@ evidence counts and status reasons.
 
 Repeat the plain-language definition, formula review, and readable card for
 each remaining ministry. Do not infer thresholds or health from a ministry's
-existing KPIs. The Service Programming, Giving, and shared four-ministry
-policies are implemented for owner review; Connection is approved and its
-implementation is being completed. Phase 7 remains open until every remaining
-ministry has an approved policy.
+existing KPIs. The Service Programming, Giving, shared four-ministry, and
+Connection policies are implemented for owner review. Phase 7 remains open until
+every remaining ministry has an approved policy.
 Age-based freshness, production privacy/small-count policy, and report delivery
 remain separate gates.

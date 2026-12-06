@@ -96,7 +96,16 @@ function periodsForTiming(anchor: string, policy: ConnectionHealthPolicy) {
 }
 
 function dateRange(start: string, end: string) {
-  return `${start}–${end}`;
+  return `${displayDate(start)}–${displayDate(end)}`;
+}
+
+function displayDate(value: string) {
+  return new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function emptyIndicator(
@@ -148,8 +157,8 @@ function compareSnapshot(
 ): ConnectionHealthIndicator {
   const current = metricAt(metrics, key, currentWeek);
   const reference = metricAt(metrics, key, referenceWeek);
-  const currentLabel = `As of ${currentWeek}`;
-  const referenceLabel = `As of ${referenceWeek}`;
+  const currentLabel = `As of ${displayDate(currentWeek)}`;
+  const referenceLabel = `As of ${displayDate(referenceWeek)}`;
   if (!current || !reference || current.value === null || reference.value === null) {
     return {
       ...emptyIndicator(
@@ -301,9 +310,9 @@ function timedIndicator(
             ? "at_risk"
             : "watch";
   const reason = !evidence.formSourceReady
-    ? "A complete Planning Center form-submission scan is not available."
+    ? "A complete Planning Center form scan with valid submission dates is required."
     : !evidence.groupsSourceReady
-      ? "A complete Groups membership source is not available."
+      ? "A complete Groups membership scan with valid join dates is required."
       : current.unlinked > 0 || reference.unlinked > 0
         ? "Some form responses in these cohorts are not linked to a person, so their join timing cannot be evaluated."
         : !enough
@@ -366,7 +375,7 @@ function volumeIndicator(
       currentLabel,
       referenceLabel,
       !evidence.formSourceReady
-        ? "A complete Planning Center form-submission scan is not available."
+        ? "A complete Planning Center form scan with valid submission dates is required."
         : !enough
           ? "Some submissions are not linked to a person, so distinct people cannot be counted reliably."
           : difference > 0
@@ -429,9 +438,9 @@ export function evaluateConnectionHealth(
       ? "partial"
       : "complete";
   const sourceNote = !evidence.formSourceReady
-    ? "A completed People sync that includes the approved group-interest form is required."
+    ? "A completed People sync with valid dates for the approved group-interest form is required."
     : !evidence.groupsSourceReady
-      ? "A complete Groups membership sync is required for time-to-join."
+      ? "A complete Groups membership sync with valid join dates is required for time-to-join."
       : insufficient.length
         ? `${insufficient.map((indicator) => indicator.title).join(", ")} need more complete history or evidence.`
         : "All four indicators have complete source evidence.";

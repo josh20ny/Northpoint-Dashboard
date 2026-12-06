@@ -43,7 +43,9 @@ function relationId(
   const data = relationships?.[name]?.data;
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const value = data as { type?: unknown; id?: unknown };
+  const expectedType = name === "person" ? "Person" : name === "group" ? "Group" : "GroupType";
   return typeof value.id === "string" &&
+    value.type === expectedType &&
     (/^[0-9]{1,30}$/.test(value.id) || (name === "group_type" && value.id === "unique"))
     ? value.id
     : null;
@@ -159,18 +161,22 @@ export function collectConnectionHealthEvidence(
   formSourceReady: boolean,
   groupsSourceReady: boolean,
 ): ConnectionHealthEvidence {
-  const submissions: ConnectionHealthSubmission[] = peopleRows
-    .filter((row) => row.objectType === "FormSubmission")
-    .flatMap((row) => {
-      const submittedAt = row.normalized.attributes?.created_at;
-      if (typeof submittedAt !== "string" || !Number.isFinite(Date.parse(submittedAt))) return [];
-      return [{ personId: relationId(row.normalized.sourceRelationships, "person"), submittedAt }];
-    });
+  const formRows = peopleRows.filter((row) => row.objectType === "FormSubmission");
+  const formTimestampsComplete = formRows.every((row) => {
+    const submittedAt = row.normalized.attributes?.created_at;
+    return typeof submittedAt === "string" && Number.isFinite(Date.parse(submittedAt));
+  });
+  const submissions: ConnectionHealthSubmission[] = formRows.flatMap((row) => {
+    const submittedAt = row.normalized.attributes?.created_at;
+    if (typeof submittedAt !== "string" || !Number.isFinite(Date.parse(submittedAt))) return [];
+    return [{ personId: relationId(row.normalized.sourceRelationships, "person"), submittedAt }];
+  });
 
   const groups = new Map(
     groupsRows.filter((row) => row.objectType === "Group").map((row) => [row.externalId, row]),
   );
   const memberships: ConnectionHealthMembership[] = [];
+  let membershipEvidenceComplete = true;
   for (const row of groupsRows) {
     if (row.objectType !== "Membership") continue;
     const joinedAt = row.normalized.attributes?.joined_at;
@@ -178,16 +184,27 @@ export function collectConnectionHealthEvidence(
     const groupId = relationId(row.normalized.sourceRelationships, "group");
     const group = groupId ? groups.get(groupId) : null;
     const groupAttributes = group?.normalized.attributes;
-    if (
-      typeof joinedAt !== "string" ||
-      !validCalendarDate(joinedAt) ||
-      !personId ||
-      !groupId ||
-      !group ||
-      groupAttributes?.archived_at !== null
-    )
+    if (!groupId || !group) {
+      membershipEvidenceComplete = false;
       continue;
+    }
     const groupTypeId = relationId(group.normalized.sourceRelationships, "group_type");
+    const hasRelevantMapping = mappings.some(
+      (mapping) =>
+        mapping.product === "groups" &&
+        mapping.measure === "group_attendance" &&
+        ((mapping.objectType === "Group" && mapping.externalId === groupId) ||
+          (mapping.objectType === "GroupType" && mapping.externalId === groupTypeId)),
+    );
+    if (groupAttributes?.archived_at === undefined) {
+      if (hasRelevantMapping) membershipEvidenceComplete = false;
+      continue;
+    }
+    if (groupAttributes.archived_at !== null) continue;
+    if (typeof joinedAt !== "string" || !validCalendarDate(joinedAt) || !personId) {
+      if (hasRelevantMapping) membershipEvidenceComplete = false;
+      continue;
+    }
     const eligible =
       groupMappingApplies(mappings, "Group", groupId, joinedAt) ||
       (groupTypeId !== null && groupMappingApplies(mappings, "GroupType", groupTypeId, joinedAt));
@@ -198,8 +215,8 @@ export function collectConnectionHealthEvidence(
     submissions,
     memberships,
     metrics,
-    formSourceReady,
-    groupsSourceReady,
+    formSourceReady: formSourceReady && formTimestampsComplete,
+    groupsSourceReady: groupsSourceReady && membershipEvidenceComplete,
   };
 }
 
