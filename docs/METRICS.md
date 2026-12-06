@@ -212,6 +212,30 @@ can be added without replacing the formula. Display the definition beneath the
 health summary, with readable current/reference values and cohort counts in the
 existing site style. Person-level Check-In data stays server-side.
 
+### Connection — formula approved; implementation in progress
+
+Connection health has four equal-weight indicators: distinct people submitting
+the approved PCO group-interest form (1173343) in the latest 13 weeks versus the
+preceding 13 weeks; median time from submission to an eligible membership
+`joined_at`; active group count; and distinct active group participants.
+Time-to-join compares consecutive 13-week cohorts at the same 90-day follow-up
+age and needs at least five interested people and three joins per cohort.
+Group counts and participants compare the latest completed Sunday with the same
+Sunday 52 weeks earlier. Only complete, comparable snapshots at those exact
+dates count; do not fill a missing date from a nearby week or infer past roster
+membership from a current PCO snapshot. Each signal maps higher/lower/equal to
+Healthy/At Risk/Watch (shorter/longer/equal for time-to-join). The equal-weight
+composite needs at least three Healthy or three At Risk signals; otherwise it is
+Watch, and any missing signal makes the composite Insufficient data.
+
+The People source requests submission timestamps and person linkage only, never
+form answers or full Person resources. Person-key matching and membership
+matching stay on the server; the API returns aggregate values, denominators and
+conversion shares. The policy is code-defined and separated from its evaluator
+for a future approved adjustable source. See the
+[Connection specification](specs/CONNECTION.md) and the
+[approved decision](DECISIONS.md#phase-7-connection-health-formula--2026-12-06).
+
 ## Forecast
 Actual vs target vs statistical forecast shown independently. Always expose model and training window, uncertainty bands, errors and 'forecast vs target' comparisons. See `FORECASTING.md`.
 

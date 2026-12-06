@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ConnectionHealth } from './connectionHealth';
 import type { GivingHealth } from './givingHealth';
 import type { KidsStudentHealth } from './kidsStudentHealth';
 import type { MetricHealthEvaluation } from './metricHealthEvaluation';
@@ -22,4 +23,5 @@ export interface MinistryHealthResponse {
   serviceProgramming: ServiceProgrammingHealth | null;
   givingHealth: GivingHealth | null;
   kidsStudentHealth: KidsStudentHealth | null;
+  connectionHealth: ConnectionHealth | null;
 }

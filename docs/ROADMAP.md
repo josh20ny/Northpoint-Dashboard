@@ -94,10 +94,13 @@ or full-project historical acceptance.
 
 The Phase 5 development record documents the expandable provider interface and improvements to per-product PCO processing, including checkpoints where the underlying product supports them. Groups keeps full-history reconciliation. See [Phase 5 status](PHASE5_STATUS.md) for actual implementation and remaining operational gates. Phase 5B keeps the Integrations controls, clarifies sync wording and simplifies the Admin landing page and directory.
 
-**Phase 7 is in development and remains open.** Service Programming and Giving
-have approved code-defined rules and cards implemented for review. Other
-ministries still need their own owner-reviewed definitions, formulas and cards
-before development closeout.
+**Phase 7 is in development and remains open.** Service Programming, Giving,
+and the shared Waumba Land/UpStreet/Transit/InsideOut health policies have
+approved code-defined rules and cards implemented for review. Connection's
+four-indicator formula is approved and its implementation is in progress. The
+remaining ministries still need their own owner-reviewed definitions, formulas
+and cards before development closeout. Age-based freshness, production
+privacy/small-count policy, and report delivery remain separate gates.
 Phase 6 scorecard development is closed; production release remains a separate
 gate. See the [Phase 6 closeout](PHASE_6.md), [scorecard record](SCORECARDS.md),
 and Phase 5B [brief and closeout](PHASE_5B.md) and [audit](PHASE_5B_AUDIT.md).

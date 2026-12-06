@@ -90,6 +90,7 @@ beforeEach(() => {
     serviceProgramming: null,
     givingHealth: null,
     kidsStudentHealth: null,
+    connectionHealth: null,
   });
   repo.listMetricHealthRules.mockResolvedValue({ rules: [record], asOf: now });
   repo.createMetricHealthRule.mockResolvedValue(record);
@@ -148,6 +149,7 @@ describe("metric health authorization and contract validation", () => {
       },
       givingHealth: null,
       kidsStudentHealth: null,
+      connectionHealth: null,
     });
     const serviceProgramming = await request(app("staff")).get(
       "/v1/ministry-health/service-programming",
@@ -193,6 +195,7 @@ describe("metric health authorization and contract validation", () => {
         ],
       },
       kidsStudentHealth: null,
+      connectionHealth: null,
     });
     const giving = await request(app("staff")).get("/v1/ministry-health/giving");
     expect(giving.status).toBe(200);
@@ -240,6 +243,7 @@ describe("metric health authorization and contract validation", () => {
           },
         ],
       },
+      connectionHealth: null,
     });
     const kids = await request(app("staff")).get("/v1/ministry-health/waumba-land");
     expect(kids.status).toBe(200);
@@ -249,6 +253,38 @@ describe("metric health authorization and contract validation", () => {
       indicators: [{ currentValue: 12, referenceValue: 10 }],
     });
     expect(JSON.stringify(kids.body)).not.toMatch(/person-123|private-checkin-id/);
+    repo.readMinistryHealth.mockResolvedValueOnce({
+      ministry: "connection",
+      start: "2026-11-01",
+      end: "2026-11-29",
+      latestCompletedWeek: "2026-11-29",
+      evaluations: [],
+      serviceProgramming: null,
+      givingHealth: null,
+      kidsStudentHealth: null,
+      connectionHealth: {
+        week: "2026-11-29",
+        status: "watch",
+        definition: "People join groups and group participation grows.",
+        reason: "The Connection indicators are mixed or unchanged.",
+        sourceQuality: "complete",
+        sourceNote: "All four indicators have complete source evidence.",
+        cohortCurrentStart: "2026-06-01",
+        cohortCurrentEnd: "2026-08-30",
+        cohortReferenceStart: "2026-03-02",
+        cohortReferenceEnd: "2026-05-31",
+        matchedAgeDays: 90,
+        indicators: [],
+      },
+    });
+    const connection = await request(app("staff")).get("/v1/ministry-health/connection");
+    expect(connection.status).toBe(200);
+    expect(connection.body.connectionHealth).toMatchObject({
+      status: "watch",
+      matchedAgeDays: 90,
+      sourceQuality: "complete",
+    });
+    expect(JSON.stringify(connection.body)).not.toMatch(/person-123|submission-123|membership-123/);
     expect((await request(app("leadership")).get("/v1/ministry-health/connection")).status).toBe(
       200,
     );

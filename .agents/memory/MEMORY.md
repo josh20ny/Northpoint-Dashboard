@@ -13,4 +13,4 @@
 - [Services ministry routing](services-ministry-routing.md) — Kids' Check-In shared, Safety separate under Guest Services, Sunday Morning → Service Programming.
 - [PCO Services roster APIs](services-roster-api.md) — PlanPersonTime links only identify PlanPerson records; accepted Serving counts still need the person/team roster.
 - [Isolated PostgreSQL verification](isolated-postgres-testing.md) — run rollback-only database suites on a disposable cluster, never the connected development database.
-- [Ministry health policies](health-policy-rollout.md) — Phase 7 rules are code-defined ministry by ministry; Service Programming and Giving formulas are owner-approved.
+- [Ministry health policies](health-policy-rollout.md) — Phase 7 rules are code-defined ministry by ministry; Service Programming, Giving, kids/student and Connection decisions are owner-approved.

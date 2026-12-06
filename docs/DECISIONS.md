@@ -728,3 +728,43 @@ does not change recurring active-count reporting, source permissions or the
 separate production privacy/small-count gate. This supersedes the previously
 approved monthly grouping, five-conversions-per-month floor and eligible-cohort
 selection for both timing indicators.
+
+## Phase 7 Connection health formula — 2026-12-06
+
+**APPROVED**, owner: product owner. Keep health rules code-defined while
+separating each policy from its evaluator so an approved adjustable policy
+source can be added later. Do not restore the retired Admin editor.
+
+Connection health has four equally weighted indicators:
+
+1. Distinct people submitting the approved Planning Center group-interest form
+   (form `1173343`) in the latest 13 weeks versus the preceding 13 weeks.
+2. Median days from the form submission to the first eligible group membership
+   (`joined_at`), comparing consecutive 13-week cohorts with the same 90-day
+   follow-up age. Each cohort side needs at least five interested people and
+   three joins. Show cohort size, join count and conversion share.
+3. Active group count on the latest completed Sunday versus the same Sunday 52
+   weeks earlier.
+4. Distinct people in eligible active groups on those same two Sundays.
+
+For the first, third and fourth indicators, higher is Healthy, lower is At Risk,
+and equal is Watch. For time-to-join, a shorter median is Healthy, a longer
+median is At Risk, and an unchanged median is Watch. Three or more Healthy
+indicators means overall Healthy; three or more At Risk means At Risk;
+otherwise Watch. If any indicator lacks its required evidence, overall health
+is Insufficient data. Recalculate weekly through the latest completed Sunday.
+
+The form scan may retain only submission timestamps and the linked PCO person
+identifier needed for server-side aggregate calculations. Do not request form
+answers, include Person profiles, or return person-linked results. Use only
+complete, comparable group snapshots at the exact comparison Sundays; do not
+interpolate or substitute a nearby snapshot.
+
+**Why:** The owner wants Connection health to measure interest, progression
+into groups, and growth in both groups and participants while keeping a future
+adjustment option without an active admin editor.
+
+**How to apply:** Keep the policy configurable in code and the calculation
+server-side. Use existing People and Groups syncs, preserve missing source
+coverage as Insufficient data, and show the definition, dates, denominators and
+status reason on the ministry page.

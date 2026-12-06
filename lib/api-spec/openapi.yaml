@@ -1967,6 +1967,80 @@ components:
         indicators:
           type: array
           items: { $ref: "#/components/schemas/KidsStudentHealthIndicator" }
+    ConnectionHealthIndicator:
+      type: object
+      required:
+        [
+          key,
+          title,
+          status,
+          definition,
+          reason,
+          unit,
+          currentLabel,
+          referenceLabel,
+          currentValue,
+          referenceValue,
+          difference,
+          currentSampleSize,
+          referenceSampleSize,
+          currentConversions,
+          referenceConversions,
+          currentShare,
+          referenceShare,
+        ]
+      properties:
+        key:
+          type: string
+          enum: [group_interest, time_to_join, group_count, group_participants]
+        title: { type: string }
+        status: { type: string, enum: [healthy, watch, at_risk, insufficient_data] }
+        definition: { type: string }
+        reason: { type: string }
+        unit: { type: string, enum: [people, groups, days] }
+        currentLabel: { type: string }
+        referenceLabel: { type: string }
+        currentValue: { type: [number, "null"] }
+        referenceValue: { type: [number, "null"] }
+        difference: { type: [number, "null"] }
+        currentSampleSize: { type: [integer, "null"] }
+        referenceSampleSize: { type: [integer, "null"] }
+        currentConversions: { type: [integer, "null"] }
+        referenceConversions: { type: [integer, "null"] }
+        currentShare: { type: [number, "null"] }
+        referenceShare: { type: [number, "null"] }
+    ConnectionHealth:
+      type: object
+      required:
+        [
+          week,
+          status,
+          definition,
+          reason,
+          sourceQuality,
+          sourceNote,
+          cohortCurrentStart,
+          cohortCurrentEnd,
+          cohortReferenceStart,
+          cohortReferenceEnd,
+          matchedAgeDays,
+          indicators,
+        ]
+      properties:
+        week: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        status: { type: string, enum: [healthy, watch, at_risk, insufficient_data] }
+        definition: { type: string }
+        reason: { type: string }
+        sourceQuality: { type: string, enum: [complete, partial, missing] }
+        sourceNote: { type: string }
+        cohortCurrentStart: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        cohortCurrentEnd: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        cohortReferenceStart: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        cohortReferenceEnd: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        matchedAgeDays: { type: integer, minimum: 0 }
+        indicators:
+          type: array
+          items: { $ref: "#/components/schemas/ConnectionHealthIndicator" }
     GivingHealthComparison:
       type: object
       required: [label, unit, currentValue, referenceValue, change, percentChange]
@@ -2049,6 +2123,7 @@ components:
           serviceProgramming,
           givingHealth,
           kidsStudentHealth,
+          connectionHealth,
         ]
       properties:
         ministry: { type: string }
@@ -2067,6 +2142,10 @@ components:
         kidsStudentHealth:
           oneOf:
             - { $ref: "#/components/schemas/KidsStudentHealth" }
+            - { type: "null" }
+        connectionHealth:
+          oneOf:
+            - { $ref: "#/components/schemas/ConnectionHealth" }
             - { type: "null" }
     MetricHealthPreview:
       type: object

@@ -1,6 +1,6 @@
 ---
 name: Ministry health policy rollout
-description: Owner-approved Phase 7 rule approach and Service Programming/Giving formulas.
+description: Owner-approved Phase 7 rule approach and ministry-specific health definitions.
 ---
 
 Phase 7 health policies are code-defined and reviewed one ministry at a time.
@@ -82,3 +82,24 @@ together, with denominators; compare equal-age cohorts and do not impose a
 fixed goal deadline. Count recurring setup at the first schedule creation after
 the first gift, even if it later stops; show current active schedule count
 separately.
+
+The owner approved Connection health as four equal-weight indicators: distinct
+people submitting PCO group-interest form 1173343 in the latest 13 weeks versus
+the preceding 13 weeks; median days from submission to the first eligible
+Groups membership `joined_at`; active group count; and distinct active group
+participants. Time-to-join compares consecutive 13-week cohorts with the same
+90-day follow-up and needs at least five interested people and three joins per
+side. Group totals compare the latest completed Sunday with the same Sunday 52
+weeks earlier. Higher counts/shorter timing mean Healthy; lower counts/longer
+timing mean At Risk; equal means Watch. The 3-of-4 composite is Insufficient
+data if any indicator lacks evidence. The form source must never request
+answers or return person-linked values. Use exact, complete group snapshots;
+current rosters cannot establish prior counts.
+
+**Why:** The owner wants interest, joining progression and group/population
+growth measured while retaining a future adjustment seam without an active
+Admin editor.
+
+**How to apply:** Keep matching and evaluation server-side, return aggregates
+with evidence counts, fail closed on incomplete coverage, and refresh through
+the latest completed Sunday.

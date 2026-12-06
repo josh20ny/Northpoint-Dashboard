@@ -12,6 +12,7 @@ import type { PoolClient } from "pg";
 import type { Principal } from "./auth";
 import { AccessError, adminTransaction, validCalendarDate } from "./administration";
 import { attendanceTransaction, readAttendance } from "./attendance";
+import { completedSunday, shiftDate } from "./attendance-calculation";
 import { recordAudit } from "./audit";
 import {
   MEASURES,
@@ -26,6 +27,8 @@ import {
 } from "./service-programming-health";
 import { readGivingHealth } from "./giving-health-source";
 import { readKidsStudentHealth } from "./kids-student-health-source";
+import { readConnectionHealth } from "./connection-health-source";
+import type { ConnectionHealthMetric } from "./connection-health";
 import { evaluateMetricHealth, nextEffectiveRule, sundayRange } from "./metric-health-calculation";
 
 type DbRule = MetricHealthRuleRecord & { effectiveFrom: string | null };
@@ -164,7 +167,13 @@ async function readHealthSourceWindow(
       })),
     };
   }
-  const workspace = await readMinistryData(principal, ministry, start, end, 4, true);
+  const historyStart =
+    ministry === "connection"
+      ? start && start < shiftDate(end ?? completedSunday(new Date()), -400)
+        ? start
+        : shiftDate(end ?? completedSunday(new Date()), -400)
+      : start;
+  const workspace = await readMinistryData(principal, ministry, historyStart, end, 4, true);
   return {
     ministry,
     start: workspace.start,
@@ -304,6 +313,8 @@ export async function readMinistryHealth(
   end?: string,
 ): Promise<MinistryHealthResponse> {
   const workspace = await readHealthSourceWindow(principal, ministry, start, end);
+  const displayStart =
+    ministry === "connection" ? (start ?? shiftDate(workspace.end, -84)) : workspace.start;
   const serviceProgramming =
     ministry === "service-programming"
       ? await readServiceProgrammingHealth(principal, workspace)
@@ -314,24 +325,35 @@ export async function readMinistryHealth(
   const kidsStudentHealth = KIDS_STUDENT_HEALTH_MINISTRIES.has(ministry)
     ? await readKidsStudentHealth(principal, ministry, anchor, workspace.metrics)
     : null;
+  const connectionMetrics: ConnectionHealthMetric[] = workspace.metrics.flatMap((metric) =>
+    metric.measure === "group_count" || metric.measure === "group_participants"
+      ? [
+          {
+            measure: metric.measure as ConnectionHealthMetric["measure"],
+            week: metric.week,
+            value: metric.value,
+            quality: metric.quality,
+          },
+        ]
+      : [],
+  );
+  const connectionHealth =
+    ministry === "connection"
+      ? await readConnectionHealth(principal, anchor, connectionMetrics)
+      : null;
   // Database rule reads stay dormant while policies are approved in code; the
   // schema remains a future configuration seam.
   const rules: DbRule[] = [];
   return {
     ministry,
-    start: workspace.start,
+    start: displayStart,
     end: workspace.end,
     latestCompletedWeek: workspace.latestCompletedWeek,
     serviceProgramming,
     givingHealth,
     kidsStudentHealth,
-    evaluations: buildRuleTimeline(
-      ministry,
-      workspace.start,
-      workspace.end,
-      rules,
-      workspace.metrics,
-    ),
+    connectionHealth,
+    evaluations: buildRuleTimeline(ministry, displayStart, workspace.end, rules, workspace.metrics),
   };
 }
 

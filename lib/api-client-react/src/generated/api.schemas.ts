@@ -1180,6 +1180,104 @@ export interface KidsStudentHealth {
   indicators: KidsStudentHealthIndicator[];
 }
 
+export type ConnectionHealthIndicatorKey = typeof ConnectionHealthIndicatorKey[keyof typeof ConnectionHealthIndicatorKey];
+
+
+export const ConnectionHealthIndicatorKey = {
+  group_interest: 'group_interest',
+  time_to_join: 'time_to_join',
+  group_count: 'group_count',
+  group_participants: 'group_participants',
+} as const;
+
+export type ConnectionHealthIndicatorStatus = typeof ConnectionHealthIndicatorStatus[keyof typeof ConnectionHealthIndicatorStatus];
+
+
+export const ConnectionHealthIndicatorStatus = {
+  healthy: 'healthy',
+  watch: 'watch',
+  at_risk: 'at_risk',
+  insufficient_data: 'insufficient_data',
+} as const;
+
+export type ConnectionHealthIndicatorUnit = typeof ConnectionHealthIndicatorUnit[keyof typeof ConnectionHealthIndicatorUnit];
+
+
+export const ConnectionHealthIndicatorUnit = {
+  people: 'people',
+  groups: 'groups',
+  days: 'days',
+} as const;
+
+export interface ConnectionHealthIndicator {
+  key: ConnectionHealthIndicatorKey;
+  title: string;
+  status: ConnectionHealthIndicatorStatus;
+  definition: string;
+  reason: string;
+  unit: ConnectionHealthIndicatorUnit;
+  currentLabel: string;
+  referenceLabel: string;
+  /** @nullable */
+  currentValue: number | null;
+  /** @nullable */
+  referenceValue: number | null;
+  /** @nullable */
+  difference: number | null;
+  /** @nullable */
+  currentSampleSize: number | null;
+  /** @nullable */
+  referenceSampleSize: number | null;
+  /** @nullable */
+  currentConversions: number | null;
+  /** @nullable */
+  referenceConversions: number | null;
+  /** @nullable */
+  currentShare: number | null;
+  /** @nullable */
+  referenceShare: number | null;
+}
+
+export type ConnectionHealthStatus = typeof ConnectionHealthStatus[keyof typeof ConnectionHealthStatus];
+
+
+export const ConnectionHealthStatus = {
+  healthy: 'healthy',
+  watch: 'watch',
+  at_risk: 'at_risk',
+  insufficient_data: 'insufficient_data',
+} as const;
+
+export type ConnectionHealthSourceQuality = typeof ConnectionHealthSourceQuality[keyof typeof ConnectionHealthSourceQuality];
+
+
+export const ConnectionHealthSourceQuality = {
+  complete: 'complete',
+  partial: 'partial',
+  missing: 'missing',
+} as const;
+
+export interface ConnectionHealth {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  week: string;
+  status: ConnectionHealthStatus;
+  definition: string;
+  reason: string;
+  sourceQuality: ConnectionHealthSourceQuality;
+  sourceNote: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  cohortCurrentStart: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  cohortCurrentEnd: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  cohortReferenceStart: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  cohortReferenceEnd: string;
+  /** @minimum 0 */
+  matchedAgeDays: number;
+  indicators: ConnectionHealthIndicator[];
+}
+
 export interface GivingHealthComparison {
   label: string;
   unit: string;
@@ -1272,6 +1370,7 @@ export interface MinistryHealthResponse {
   serviceProgramming: ServiceProgrammingHealth | null;
   givingHealth: GivingHealth | null;
   kidsStudentHealth: KidsStudentHealth | null;
+  connectionHealth: ConnectionHealth | null;
 }
 
 export type MetricHealthPreviewWeeks = typeof MetricHealthPreviewWeeks[keyof typeof MetricHealthPreviewWeeks];

@@ -10,6 +10,7 @@ import { formatMetricValue } from "@/lib/ministry-data";
 import { ServiceProgrammingHealthCard } from "@/components/service-programming-health-card";
 import { GivingHealthCard } from "@/components/giving-health-card";
 import { KidsStudentHealthCard } from "@/components/kids-student-health-card";
+import { ConnectionHealthCard } from "@/components/connection-health-card";
 
 const KIDS_STUDENT_MINISTRIES = new Set(["waumba-land", "upstreet", "transit", "insideout"]);
 
@@ -77,6 +78,21 @@ export function MinistryHealthSection({ ministry }: { ministry: string }) {
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
         </div>
+      ) : ministry === "connection" ? (
+        <>
+          {workspace.connectionHealth ? (
+            <ConnectionHealthCard health={workspace.connectionHealth} />
+          ) : (
+            <p role="alert" className="px-5 py-4 text-[13px] text-muted-foreground">
+              Connection health is unavailable for this week.
+            </p>
+          )}
+          {query.isRefetchError && (
+            <p role="alert" className="px-5 py-3 text-[12px] text-amber-800">
+              Refresh failed. Showing the last loaded result.
+            </p>
+          )}
+        </>
       ) : ministry === "service-programming" ? (
         <>
           {workspace.serviceProgramming ? (

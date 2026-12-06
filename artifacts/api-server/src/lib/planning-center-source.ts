@@ -11,6 +11,9 @@ import {
 export const fields: Record<string, string[]> = {
   Person: ["created_at", "updated_at", "status", "inactivated_at", "grade"],
   Grade: ["key", "value"],
+  // The Connection health scan keeps only submission time and PCO person
+  // linkage; it never fetches form answers or includes Person resources.
+  FormSubmission: ["created_at", "updated_at"],
   ServiceType: ["name", "created_at", "updated_at", "archived_at", "deleted_at"],
   Plan: ["title", "created_at", "updated_at", "sort_date"],
   PlanTime: ["starts_at", "ends_at", "time_type", "created_at", "updated_at"],
@@ -42,6 +45,7 @@ const relationshipFields: Record<string, Record<string, { type: string; many?: b
     event_times: { type: "EventTime", many: true },
     locations: { type: "Location", many: true },
   },
+  FormSubmission: { person: { type: "Person" } },
   EventPeriod: { event: { type: "Event" } },
   EventTime: { event: { type: "Event" }, event_period: { type: "EventPeriod" } },
 };
@@ -71,15 +75,15 @@ export function incrementalSinceDate(
   completedAt: Date | string | null | undefined,
   overlapDays = PCO_INCREMENTAL_OVERLAP_DAYS,
 ): string | null {
-  const timestamp = completedAt instanceof Date ? completedAt.getTime() : Date.parse(completedAt ?? "");
-  if (!Number.isFinite(timestamp) || !Number.isInteger(overlapDays) || overlapDays < 0)
-    return null;
+  const timestamp =
+    completedAt instanceof Date ? completedAt.getTime() : Date.parse(completedAt ?? "");
+  if (!Number.isFinite(timestamp) || !Number.isInteger(overlapDays) || overlapDays < 0) return null;
   const date = new Date(timestamp);
   date.setUTCDate(date.getUTCDate() - overlapDays);
   return date.toISOString().slice(0, 10);
 }
 const allowedPaths: Record<string, RegExp> = {
-  people: /^\/people\/v2(?:\/people)?$/,
+  people: /^\/people\/v2(?:\/people|\/forms\/1173343\/form_submissions)?$/,
   services: /^\/services\/v2\/service_types(?:\/[0-9]+\/plans(?:\/[0-9]+\/plan_times)?)?$/,
   check_ins: /^\/check-ins\/v2\/(?:events|check_ins)$/,
 };
@@ -89,7 +93,9 @@ export function pagePath(page: Page, product: Product) {
   const pathAllowed =
     product === "people"
       ? (page.type === "Person" && u.pathname === "/people/v2/people") ||
-        (page.type === "Grade" && u.pathname === "/people/v2")
+        (page.type === "Grade" && u.pathname === "/people/v2") ||
+        (page.type === "FormSubmission" &&
+          u.pathname === "/people/v2/forms/1173343/form_submissions")
       : allowedPaths[product].test(u.pathname);
   if (
     u.origin !== PCO_ORIGIN ||
@@ -110,6 +116,9 @@ export function pagePath(page: Page, product: Product) {
   const includedTypes = new Set(
     Object.values(relationshipFields[page.type] ?? {}).map((relationship) => relationship.type),
   );
+  // The relationship ID is enough for matching. Never request or include the
+  // linked person's profile fields for a form submission.
+  if (page.type === "FormSubmission") includedTypes.delete("Person");
   for (const [type, attrs] of Object.entries(fields)) {
     if (type !== page.type && !includedTypes.has(type)) continue;
     const requested =
@@ -123,8 +132,7 @@ export function pagePath(page: Page, product: Product) {
       [...requested, ...Object.keys(relationshipFields[type] ?? {})].join(","),
     );
   }
-  if (page.type === "CheckIn")
-    query.set("include", "event_period,event_times,locations,person");
+  if (page.type === "CheckIn") query.set("include", "event_period,event_times,locations,person");
   if (page.since) {
     if (page.type === "CheckIn") {
       const dateField = page.windowField === "updated_at" ? "updated_at" : "created_at";
@@ -149,6 +157,7 @@ export function roots(product: Product): Page[] {
     return [
       { path: "/people/v2/people", type: "Person" },
       { path: "/people/v2", type: "Grade" },
+      { path: "/people/v2/forms/1173343/form_submissions", type: "FormSubmission" },
     ];
   if (product === "services") return [{ path: "/services/v2/service_types", type: "ServiceType" }];
   return [
@@ -174,14 +183,20 @@ export function scanRoots(
       ? {
           ...p,
           since,
-          ...(until && ((product === "check_ins" && p.type === "CheckIn") || product === "serving") ? { until } : {}),
+          ...(until && ((product === "check_ins" && p.type === "CheckIn") || product === "serving")
+            ? { until }
+            : {}),
           ...(incrementalField ? { windowField: incrementalField } : {}),
         }
       : p,
   );
   if (since && (product === "giving" || product === "check_ins")) {
     const original = pages.find((p) => p.type === (product === "giving" ? "Donation" : "CheckIn"))!;
-    pages.push({ ...original, ...(until && product === "check_ins" ? { until } : {}), windowField: "updated_at" });
+    pages.push({
+      ...original,
+      ...(until && product === "check_ins" ? { until } : {}),
+      windowField: "updated_at",
+    });
   }
   return pages;
 }
@@ -273,7 +288,7 @@ export function parsePage(
   const extra = included.map((entity) => sourceEntity(entity, product));
   const allowedTypes =
     product === "people"
-      ? ["Person"]
+      ? ["Person", "FormSubmission"]
       : product === "services"
         ? ["ServiceType", "Plan", "PlanTime"]
         : ["CheckIn", "Event", "EventPeriod", "EventTime", "Location", "Person"];
@@ -301,7 +316,11 @@ export function parsePage(
       Number(u.searchParams.get("offset")) <= Number(current.searchParams.get("offset") ?? 0)
     )
       throw new ProviderError(422);
-    nextPages.push({ type: page.type, path: pagePath({ ...page, path: next }, product), ...scanWindow });
+    nextPages.push({
+      type: page.type,
+      path: pagePath({ ...page, path: next }, product),
+      ...scanWindow,
+    });
   }
   for (const e of main) {
     if (e.type === "ServiceType")

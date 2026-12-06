@@ -20,7 +20,10 @@ import {
   incrementalSinceDate,
   validDateWindow,
 } from "../artifacts/api-server/src/lib/planning-center-source";
-import { ministryPagePath, parseMinistryPage } from "../artifacts/api-server/src/lib/ministry-source";
+import {
+  ministryPagePath,
+  parseMinistryPage,
+} from "../artifacts/api-server/src/lib/ministry-source";
 import { createPlanningCenterRouter } from "../artifacts/api-server/src/routes/planning-center";
 import type { AuthProvider, Principal } from "../artifacts/api-server/src/lib/auth";
 import { syncView } from "../artifacts/api-server/src/lib/planning-center";
@@ -162,6 +165,48 @@ describe("Planning Center secure transport and source contract", () => {
       }).attributes,
     ).toEqual({ key: 7, value: "7th Grade" });
   });
+  it("reads only linked group-interest form submissions from the approved form", () => {
+    const page = roots("people").find((root) => root.type === "FormSubmission")!;
+    const query = new URL(pagePath(page, "people"), "https://api.planningcenteronline.com");
+    expect(query.pathname).toBe("/people/v2/forms/1173343/form_submissions");
+    expect(query.searchParams.get("fields[FormSubmission]")).toBe("created_at,updated_at,person");
+    expect(query.searchParams.has("include")).toBe(false);
+    expect(query.searchParams.has("fields[Person]")).toBe(false);
+    expect(query.toString()).not.toContain("FormSubmissionValue");
+    expect(
+      sourceEntity(
+        {
+          type: "FormSubmission",
+          id: "1001",
+          attributes: {
+            created_at: "2026-10-04T15:00:00Z",
+            updated_at: "2026-10-04T15:00:00Z",
+            selected_options_by_field: { privateAnswer: "do-not-retain" },
+          },
+          relationships: {
+            person: { data: { type: "Person", id: "42" } },
+          },
+        },
+        "people",
+      ),
+    ).toEqual({
+      type: "FormSubmission",
+      id: "1001",
+      attributes: {
+        created_at: "2026-10-04T15:00:00Z",
+        updated_at: "2026-10-04T15:00:00Z",
+      },
+      relationships: {
+        person: { data: { type: "Person", id: "42" } },
+      },
+    });
+    expect(() =>
+      pagePath(
+        { path: "/people/v2/forms/1173344/form_submissions", type: "FormSubmission" },
+        "people",
+      ),
+    ).toThrow();
+  });
   it("builds overlapping, provider-filtered incremental roots without risking Groups coverage", () => {
     expect(incrementalSinceDate("2026-11-13T13:25:24.025Z")).toBe("2026-11-10");
     expect(incrementalSinceDate("not-a-date")).toBeNull();
@@ -180,12 +225,16 @@ describe("Planning Center secure transport and source contract", () => {
       (page) => page.type === "CheckIn" && page.windowField === "updated_at",
     )!;
     expect(
-      new URL(pagePath(newCheckIns, "check_ins"), "https://api.planningcenteronline.com")
-        .searchParams.get("where[created_at][gte]"),
+      new URL(
+        pagePath(newCheckIns, "check_ins"),
+        "https://api.planningcenteronline.com",
+      ).searchParams.get("where[created_at][gte]"),
     ).toBe("2026-11-10T00:00:00Z");
     expect(
-      new URL(pagePath(changedCheckIns, "check_ins"), "https://api.planningcenteronline.com")
-        .searchParams.get("where[updated_at][gte]"),
+      new URL(
+        pagePath(changedCheckIns, "check_ins"),
+        "https://api.planningcenteronline.com",
+      ).searchParams.get("where[updated_at][gte]"),
     ).toBe("2026-11-10T00:00:00Z");
 
     const servingType = scanRoots("serving", "2026-11-10", "incremental")[0]!;
@@ -240,9 +289,10 @@ describe("Planning Center secure transport and source contract", () => {
     ).nextPages[0]!;
     expect(nextPeoplePage).toMatchObject({ since, windowField: "updated_at" });
     expect(
-      new URL(pagePath(nextPeoplePage, "people"), "https://api.planningcenteronline.com").searchParams.get(
-        "where[updated_at][gte]",
-      ),
+      new URL(
+        pagePath(nextPeoplePage, "people"),
+        "https://api.planningcenteronline.com",
+      ).searchParams.get("where[updated_at][gte]"),
     ).toBe(`${since}T00:00:00Z`);
 
     const serviceTypePage = scanRoots("services", since, "incremental")[0]!;

@@ -156,12 +156,46 @@ Check-In run/publication, Groups snapshot, active mappings and review decisions,
 so those changes trigger a fresh calculation. Person-linked facts are not
 cached, and no database table or migration is added for this optimization.
 
+## Connection
+
+The approved definition is: “Connection is healthy when more people express
+interest in a group, they join sooner, and active groups and distinct
+participants grow year over year.”
+
+- **Group interest:** count distinct linked people who submitted Planning
+  Center form `1173343` in the latest 13 weeks and compare with the preceding
+  13 weeks. Higher is Healthy, lower is At Risk, equal is Watch.
+- **Time to join:** compare the median calendar days from each form submission
+  to the first eligible PCO Groups membership `joined_at` in consecutive
+  13-week submission cohorts. Give each submission the same 90-day follow-up.
+  Each cohort side needs at least five interested people and three joins for
+  status. Show the cohort sizes, joins and conversion shares.
+- **Active groups and participants:** compare each measure at the latest
+  completed Sunday with the same Sunday 52 weeks earlier. Higher is Healthy,
+  lower is At Risk, equal is Watch. Participants are counted once across the
+  eligible active Groups population.
+- **Overall:** equal-weight majority; three or more Healthy means Healthy,
+  three or more At Risk means At Risk, otherwise Watch. Any indicator without
+  required source coverage or sample evidence makes the overall result
+  Insufficient data.
+
+The existing People sync fetches only the approved form's submission timestamp
+and person relationship. It does not request answers or include Person profiles.
+The calculation matches person identifiers only on the server and returns
+aggregate evidence. Group history must contain a complete value at each exact
+comparison Sunday; current snapshots do not establish past roster counts, and
+nearby dates are not substituted. No new database table or migration is needed.
+The code-owned policy stays separate from the evaluator for a future approved
+adjustment source. The ministry card shows the definition, comparison windows,
+evidence counts and status reasons.
+
 ## Remaining Phase 7 work
 
 Repeat the plain-language definition, formula review, and readable card for
 each remaining ministry. Do not infer thresholds or health from a ministry's
 existing KPIs. The Service Programming, Giving, and shared four-ministry
-policies are implemented for owner review; Phase 7 remains open until every
-remaining ministry has an approved policy.
+policies are implemented for owner review; Connection is approved and its
+implementation is being completed. Phase 7 remains open until every remaining
+ministry has an approved policy.
 Age-based freshness, production privacy/small-count policy, and report delivery
 remain separate gates.

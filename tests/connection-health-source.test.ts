@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import type { SourceMapping } from "../artifacts/api-server/src/lib/ministry-calculation";
+import {
+  collectConnectionHealthEvidence,
+  type ConnectionHealthSourceRow,
+} from "../artifacts/api-server/src/lib/connection-health-source";
+
+function row(
+  objectType: string,
+  externalId: string,
+  attributes: Record<string, unknown>,
+  sourceRelationships: Record<string, { data: unknown }> = {},
+): ConnectionHealthSourceRow {
+  return {
+    objectType,
+    externalId,
+    normalized: {
+      sourceType: objectType,
+      sourceId: externalId,
+      attributes,
+      sourceRelationships,
+    },
+  };
+}
+
+function mapping(
+  objectType: string,
+  externalId: string,
+  effectiveTo: string | null = null,
+): SourceMapping {
+  return {
+    id: `${objectType}-${externalId}`,
+    product: "groups",
+    objectType,
+    externalId,
+    ministry: "connection",
+    measure: "group_attendance",
+    scope: "active-groups",
+    effectiveFrom: "2025-01-01",
+    effectiveTo,
+  };
+}
+
+const reference = (type: string, id: string) => ({ data: { type, id } });
+
+describe("Connection health source shaping", () => {
+  it("keeps only submission dates/person links and eligible active-group joins", () => {
+    const peopleRows = [
+      row(
+        "FormSubmission",
+        "submission-1",
+        {
+          created_at: "2026-10-04T15:00:00Z",
+          selected_options_by_field: { privateAnswer: "not retained" },
+        },
+        { person: reference("Person", "1") },
+      ),
+      row("FormSubmission", "submission-2", { created_at: "2026-10-05T15:00:00Z" }),
+    ];
+    const groupsRows = [
+      row(
+        "Group",
+        "100",
+        { archived_at: null },
+        { group_type: reference("GroupType", "10") },
+      ),
+      row(
+        "Group",
+        "101",
+        { archived_at: null },
+        { group_type: reference("GroupType", "11") },
+      ),
+      row(
+        "Group",
+        "102",
+        { archived_at: "2026-09-01T12:00:00Z" },
+        { group_type: reference("GroupType", "10") },
+      ),
+      row(
+        "Membership",
+        "membership-eligible",
+        { joined_at: "2026-10-10" },
+        {
+          person: reference("Person", "1"),
+          group: reference("Group", "100"),
+        },
+      ),
+      row(
+        "Membership",
+        "membership-unmapped",
+        { joined_at: "2026-10-10" },
+        {
+          person: reference("Person", "2"),
+          group: reference("Group", "101"),
+        },
+      ),
+      row(
+        "Membership",
+        "membership-archived",
+        { joined_at: "2026-10-10" },
+        {
+          person: reference("Person", "3"),
+          group: reference("Group", "102"),
+        },
+      ),
+    ];
+    const result = collectConnectionHealthEvidence(
+      "2026-11-29",
+      peopleRows,
+      groupsRows,
+      [mapping("GroupType", "10")],
+      [],
+      true,
+      true,
+    );
+    expect(result.submissions).toEqual([
+      { personId: "1", submittedAt: "2026-10-04T15:00:00Z" },
+      { personId: null, submittedAt: "2026-10-05T15:00:00Z" },
+    ]);
+    expect(result.memberships).toEqual([{ personId: "1", joinedAt: "2026-10-10" }]);
+    expect(JSON.stringify(result)).not.toContain("privateAnswer");
+    expect(JSON.stringify(result)).not.toContain("membership-eligible");
+  });
+
+  it("respects mapping effective dates when matching a membership", () => {
+    const groupRows = [
+      row(
+        "Group",
+        "201",
+        { archived_at: null },
+        { group_type: reference("GroupType", "20") },
+      ),
+      row(
+        "Membership",
+        "membership-1",
+        { joined_at: "2024-12-31" },
+        {
+          person: reference("Person", "1"),
+          group: reference("Group", "201"),
+        },
+      ),
+    ];
+    const result = collectConnectionHealthEvidence(
+      "2026-11-29",
+      [],
+      groupRows,
+      [mapping("GroupType", "20")],
+      [],
+      true,
+      true,
+    );
+    expect(result.memberships).toEqual([]);
+  });
+});
