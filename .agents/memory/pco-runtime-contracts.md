@@ -146,3 +146,17 @@ running.
 `roots("people")`. If grade labels are fetched from Planning Center in the
 future, read the singleton `Organization` resource's `grades` attribute through
 an explicit singleton parser rather than a collection page parser.
+
+Planning Center's CheckInTime resource is the exact association between a
+CheckIn, EventTime and Location. The CheckIn's separate `event_times` and
+`locations` relationships do not preserve that pair when either is multi-valued.
+
+**Why:** A passing synthetic test allowed every linked service time to combine
+with every linked room. That can assign one attendance record to a service/room
+combination the source never associated.
+
+**How to apply:** Include and normalize CheckInTime for service-level attendance.
+Only infer from the CheckIn arrays when there is at most one time and one
+location; treat ambiguous multi-value linkage as incomplete instead of creating
+a cross-product. Test the exact pairing behavior, not just each relationship
+independently.

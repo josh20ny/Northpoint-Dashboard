@@ -374,6 +374,51 @@ describe("Planning Center secure transport and source contract", () => {
     expect(e.relationships.person?.data).toBeNull();
     expect(e.relationships.event_period?.data).toEqual({ type: "EventPeriod", id: "9" });
   });
+  it("requests and parses exact CheckInTime service and location pairs", () => {
+    const page = roots("check_ins").find((root) => root.type === "CheckIn")!;
+    const query = new URL(pagePath(page, "check_ins"), "https://api.planningcenteronline.com");
+    expect(query.searchParams.get("include")).toContain("check_in_times");
+    expect(query.searchParams.get("fields[CheckInTime]")).toBe("kind,check_in,event_time,location");
+    const parsed = parsePage(
+      {
+        data: [
+          {
+            type: "CheckIn",
+            id: "3",
+            attributes: { kind: "Regular" },
+            relationships: {
+              person: { data: { type: "Person", id: "8" } },
+              event_period: { data: { type: "EventPeriod", id: "9" } },
+              event_times: { data: [{ type: "EventTime", id: "10" }] },
+              locations: { data: [{ type: "Location", id: "11" }] },
+            },
+          },
+        ],
+        included: [
+          {
+            type: "CheckInTime",
+            id: "12",
+            attributes: { kind: "Regular" },
+            relationships: {
+              check_in: { data: { type: "CheckIn", id: "3" } },
+              event_time: { data: { type: "EventTime", id: "10" } },
+              location: { data: { type: "Location", id: "11" } },
+            },
+          },
+        ],
+      },
+      page,
+      "check_ins",
+    );
+    expect(parsed.entities.find((entity) => entity.type === "CheckInTime")).toMatchObject({
+      id: "12",
+      relationships: {
+        check_in: { data: { id: "3" } },
+        event_time: { data: { id: "10" } },
+        location: { data: { id: "11" } },
+      },
+    });
+  });
   it("rejects invalid timestamps, IDs, types and payload shapes", () => {
     for (const x of [
       { ...person, id: "../evil" },

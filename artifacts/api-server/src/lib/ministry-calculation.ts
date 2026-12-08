@@ -523,9 +523,7 @@ export function compileMinistryFacts(
   );
   const serviceMappings = mappings.filter(
     (m) =>
-      m.product === "check_ins" &&
-      m.objectType === "EventTime" &&
-      m.measure === "service_session",
+      m.product === "check_ins" && m.objectType === "EventTime" && m.measure === "service_session",
   );
   const serviceSessionsCache = new Map<string, SourceMapping[]>();
   const serviceSessions = (time: SourceFact, date: Date) => {
@@ -609,9 +607,14 @@ export function compileMinistryFacts(
       const parentId = e.sourceCollection?.match(/\/donations\/(\d+)\/designations$/)?.[1];
       const parent = parentId && donations.get(parentId);
       const amount = integer(e.attributes.amount_cents);
-      if (!parent || amount === null || amount < 0 ||
+      if (
+        !parent ||
+        amount === null ||
+        amount < 0 ||
         e.attributes.amount_currency !== parent.attributes.amount_currency ||
-        !ref(e, "fund")) continue;
+        !ref(e, "fund")
+      )
+        continue;
       const gifts = allocations.get(parent.id) ?? new Map<string, number>();
       gifts.set(e.id, amount);
       allocations.set(parent.id, gifts);
@@ -636,13 +639,22 @@ export function compileMinistryFacts(
         if (a.payment_status === "succeeded" && a.refunded === false) {
           add("giving", "all_fund_giving", "all", d, n, e.id, `${c}_minor`);
           const giftDay = chicagoDate(d);
-          const fundMappings = mappings.filter((m) => m.product === "giving" &&
-            m.objectType === "Fund" && ["giving_total", "fund_giving"].includes(m.measure) &&
-            activeMapping(m, giftDay));
-          if (fundMappings.length && reportingWeekEnding(d) >= start &&
-            reportingWeekEnding(d) <= end) {
-            const allocated = [...(allocations.get(e.id)?.values() ?? [])]
-              .reduce((sum, amount) => sum + amount, 0);
+          const fundMappings = mappings.filter(
+            (m) =>
+              m.product === "giving" &&
+              m.objectType === "Fund" &&
+              ["giving_total", "fund_giving"].includes(m.measure) &&
+              activeMapping(m, giftDay),
+          );
+          if (
+            fundMappings.length &&
+            reportingWeekEnding(d) >= start &&
+            reportingWeekEnding(d) <= end
+          ) {
+            const allocated = [...(allocations.get(e.id)?.values() ?? [])].reduce(
+              (sum, amount) => sum + amount,
+              0,
+            );
             if (!allocations.has(e.id) || !Number.isSafeInteger(allocated) || allocated !== n)
               issues.add("designation_coverage_incomplete");
             else
@@ -670,8 +682,15 @@ export function compileMinistryFacts(
         const d = parent && instant(parent.attributes.received_at),
           n = integer(a.amount_cents),
           c = currency(a.amount_currency);
-        if (!parent || !d || n === null || !c || n < 0 ||
-          c !== parent.attributes.amount_currency || !ref(e, "fund")) {
+        if (
+          !parent ||
+          !d ||
+          n === null ||
+          !c ||
+          n < 0 ||
+          c !== parent.attributes.amount_currency ||
+          !ref(e, "fund")
+        ) {
           issues.add("designation_parent_or_fields_missing");
           continue;
         }
@@ -803,9 +822,18 @@ export function compileMinistryFacts(
         // A fully linked dated assignment establishes coverage for this
         // mapped team/week, including zero accepted responses. Never invent
         // zeros for weeks with no assignments or missing source linkage.
-        apply(ms.filter((m) => m.measure === "accepted"), d, 0, "");
-        apply(ms.filter((m) =>
-          m.measure === "scheduled" || e.attributes.status === "C"), d, 1, person);
+        apply(
+          ms.filter((m) => m.measure === "accepted"),
+          d,
+          0,
+          "",
+        );
+        apply(
+          ms.filter((m) => m.measure === "scheduled" || e.attributes.status === "C"),
+          d,
+          1,
+          person,
+        );
       }
     }
   }
@@ -823,13 +851,18 @@ export function compileMinistryFacts(
     const periods = new Map(entities.filter((e) => e.type === "EventPeriod").map((e) => [e.id, e]));
     const times = new Map(entities.filter((e) => e.type === "EventTime").map((e) => [e.id, e]));
     const locations = new Map(entities.filter((e) => e.type === "Location").map((e) => [e.id, e]));
+    const checkInTimesByCheckIn = new Map<string, SourceFact[]>();
+    for (const checkInTime of entities.filter((e) => e.type === "CheckInTime")) {
+      const checkInId = ref(checkInTime, "check_in");
+      if (!checkInId) continue;
+      const linked = checkInTimesByCheckIn.get(checkInId) ?? [];
+      linked.push(checkInTime);
+      checkInTimesByCheckIn.set(checkInId, linked);
+    }
     const people = new Map(entities.filter((e) => e.type === "Person").map((e) => [e.id, e]));
     const gradeFallbackWeeks = new Set<string>();
     const serviceRouteFallbackRows = new Set<string>();
-    const firstVisitByMinistry = new Map<
-      string,
-      { date: Date; week: string; scope: string }
-    >();
+    const firstVisitByMinistry = new Map<string, { date: Date; week: string; scope: string }>();
     const rememberFirstVisit = (ministry: string, scope: string, person: string, date: Date) => {
       const key = `${ministry}|${person}`;
       const current = firstVisitByMinistry.get(key);
@@ -895,222 +928,281 @@ export function compileMinistryFacts(
       identity: string;
       checkInId: string;
     }[] = [];
-    for (const e of entities.filter((e) => e.type === "CheckIn")) {
-      const resolution = checkInResolutions.get(e.id);
-      if (resolution === "exclude") continue;
-      const review = reviewById.get(e.id);
-      const person = ref(e, "person"),
-        period = periods.get(ref(e, "event_period") ?? "");
-      const eventTimes = refs(e, "event_times")
-        .map((id) => times.get(id))
-        .filter((v): v is SourceFact => !!v);
-      const starts = eventTimes
-        .map((time) => ({ time, date: instant(time.attributes.starts_at) }))
-        .filter((v): v is { time: SourceFact; date: Date } => !!v.date);
-      const fallback = period && instant(period.attributes.starts_at);
-      const d = starts.sort((a, b) => +a.date - +b.date)[0]?.date ?? fallback;
-      // Attendance uses actual event dates, never check-in creation/import date.
-      if (!d || !period) {
-        issues.add("checkin_date_person_or_period_missing");
-        if (d) markCheckInImpact(e, d, period, starts);
+    for (const sourceCheckIn of entities.filter((e) => e.type === "CheckIn")) {
+      const linkedTimeIds = refs(sourceCheckIn, "event_times");
+      const linkedLocationIds = refs(sourceCheckIn, "locations");
+      const exactCheckInTimes = checkInTimesByCheckIn.get(sourceCheckIn.id) ?? [];
+      const pairs: { timeId: string | null; locationId: string | null }[] =
+        exactCheckInTimes.flatMap((checkInTime) => {
+          const timeId = ref(checkInTime, "event_time");
+          const locationId = ref(checkInTime, "location");
+          return timeId && locationId ? [{ timeId, locationId }] : [];
+        });
+      // Older staged Check-Ins do not yet have CheckInTime included. A single
+      // event time and at most one location is unambiguous; keep records with
+      // no such linkage for the existing date/whole-event handling, but never
+      // cross-product multiple times and locations when the provider omitted
+      // the pair rows.
+      if (!exactCheckInTimes.length && linkedTimeIds.length <= 1 && linkedLocationIds.length <= 1)
+        pairs.push({
+          timeId: linkedTimeIds[0] ?? null,
+          locationId: linkedLocationIds[0] ?? null,
+        });
+      if (
+        !pairs.length ||
+        (pairs.length !== exactCheckInTimes.length && exactCheckInTimes.length > 0)
+      ) {
+        const period = periods.get(ref(sourceCheckIn, "event_period") ?? "");
+        const possibleStarts = linkedTimeIds
+          .map((id) => times.get(id))
+          .filter((time): time is SourceFact => !!time)
+          .map((time) => ({ time, date: instant(time.attributes.starts_at) }))
+          .filter((value): value is { time: SourceFact; date: Date } => !!value.date);
+        const possibleDate =
+          possibleStarts.sort((a, b) => +a.date - +b.date)[0]?.date ??
+          (period && instant(period.attributes.starts_at));
+        issues.add("checkin_service_location_pairing_missing");
+        if (possibleDate && period)
+          markCheckInImpact(sourceCheckIn, possibleDate, period, possibleStarts);
         else unscopedCheckInIssue = true;
         continue;
       }
-      if (!sunday(chicagoDate(d))) {
-        issues.add("non_sunday_checkins_excluded");
-        continue;
-      }
-      if (review && !resolution) {
-        markCheckInImpact(e, d, period, starts);
-        continue;
-      }
-      if (!person && resolution !== "include") {
-        issues.add("checkin_date_person_or_period_missing");
-        markCheckInImpact(e, d, period, starts);
-        continue;
-      }
-      const eventId = ref(period, "event");
-      const routed = new Map<string, SourceMapping>();
-      for (const { time, date } of starts)
-        for (const session of serviceSessions(time, date))
-          routed.set(`${session.ministry}|${session.scope}`, session);
-      let sessions = [...routed.values()];
-      const routeConfigured = hasConfiguredServiceRoute(eventId, d);
-      const rawMatches = [
-        ...match("Event", eventId, d),
-        ...refs(e, "locations").flatMap((id) => match("Location", id, d)),
-      ];
-      // Owner-confirmed Transit convention: these room prefixes describe the
-      // service actually attended, not a roster assignment. Resolve against
-      // active Transit templates for this same event, never a hardcoded scope.
-      // Children's mapped rooms must not inherit this student-only convention.
-      if (!rawMatches.some((m) => ["upstreet", "waumba-land"].includes(m.ministry))) {
-        const roomClocks = new Set(
-          refs(e, "locations").flatMap((id) => {
-            const name = locations.get(id)?.attributes.name;
-            const prefix =
-              typeof name === "string" ? /^(9:00|9:30|11:00)\b/.exec(name.trim()) : null;
-            return prefix
-              ? [prefix[1] === "11:00" ? "11:00" : prefix[1] === "9:30" ? "09:30" : "09:00"]
-              : [];
-          }),
-        );
-        if (roomClocks.size) {
-          const roomSessions = serviceMappings.filter((mapping) => {
-            if (mapping.ministry !== "transit" || !activeMapping(mapping, chicagoDate(d))) return false;
-            const template = eventTimeTemplates.get(mapping.externalId);
-            const start = template && instant(template.attributes.starts_at);
-            return !!template && !!start && ref(template, "event") === eventId &&
-              roomClocks.has(chicagoTime(start));
-          });
-          // Do not silently revert to a conflicting EventTime when a room's
-          // actual service has no configured route.
-          const matchedClocks = new Set(roomSessions.map((mapping) =>
-            chicagoTime(instant(eventTimeTemplates.get(mapping.externalId)!.attributes.starts_at)!)));
-          if ([...roomClocks].some((clock) => !matchedClocks.has(clock))) {
-            issues.add("unmapped_transit_location_service_time");
-            continue;
+      const slices = pairs.map(({ timeId, locationId }) => ({
+        ...sourceCheckIn,
+        relationships: {
+          ...sourceCheckIn.relationships,
+          event_times: {
+            data: timeId ? [{ type: "EventTime", id: timeId }] : [],
+          },
+          locations: {
+            data: locationId ? [{ type: "Location", id: locationId }] : [],
+          },
+        },
+      }));
+      for (const e of slices) {
+        const resolution = checkInResolutions.get(e.id);
+        if (resolution === "exclude") continue;
+        const review = reviewById.get(e.id);
+        const person = ref(e, "person"),
+          period = periods.get(ref(e, "event_period") ?? "");
+        const eventTimes = refs(e, "event_times")
+          .map((id) => times.get(id))
+          .filter((v): v is SourceFact => !!v);
+        const starts = eventTimes
+          .map((time) => ({ time, date: instant(time.attributes.starts_at) }))
+          .filter((v): v is { time: SourceFact; date: Date } => !!v.date);
+        const fallback = period && instant(period.attributes.starts_at);
+        const d = starts.sort((a, b) => +a.date - +b.date)[0]?.date ?? fallback;
+        // Attendance uses actual event dates, never check-in creation/import date.
+        if (!d || !period) {
+          issues.add("checkin_date_person_or_period_missing");
+          if (d) markCheckInImpact(e, d, period, starts);
+          else unscopedCheckInIssue = true;
+          continue;
+        }
+        if (!sunday(chicagoDate(d))) {
+          issues.add("non_sunday_checkins_excluded");
+          continue;
+        }
+        if (review && !resolution) {
+          markCheckInImpact(e, d, period, starts);
+          continue;
+        }
+        if (!person && resolution !== "include") {
+          issues.add("checkin_date_person_or_period_missing");
+          markCheckInImpact(e, d, period, starts);
+          continue;
+        }
+        const eventId = ref(period, "event");
+        const routed = new Map<string, SourceMapping>();
+        for (const { time, date } of starts)
+          for (const session of serviceSessions(time, date))
+            routed.set(`${session.ministry}|${session.scope}`, session);
+        let sessions = [...routed.values()];
+        const routeConfigured = hasConfiguredServiceRoute(eventId, d);
+        const rawMatches = [
+          ...match("Event", eventId, d),
+          ...refs(e, "locations").flatMap((id) => match("Location", id, d)),
+        ];
+        // Owner-confirmed Transit convention: these room prefixes describe the
+        // service actually attended, not a roster assignment. Resolve against
+        // active Transit templates for this same event, never a hardcoded scope.
+        // Children's mapped rooms must not inherit this student-only convention.
+        if (!rawMatches.some((m) => ["upstreet", "waumba-land"].includes(m.ministry))) {
+          const roomClocks = new Set(
+            refs(e, "locations").flatMap((id) => {
+              const name = locations.get(id)?.attributes.name;
+              const prefix =
+                typeof name === "string" ? /^(9:00|9:30|11:00)\b/.exec(name.trim()) : null;
+              return prefix
+                ? [prefix[1] === "11:00" ? "11:00" : prefix[1] === "9:30" ? "09:30" : "09:00"]
+                : [];
+            }),
+          );
+          if (roomClocks.size) {
+            const roomSessions = serviceMappings.filter((mapping) => {
+              if (mapping.ministry !== "transit" || !activeMapping(mapping, chicagoDate(d)))
+                return false;
+              const template = eventTimeTemplates.get(mapping.externalId);
+              const start = template && instant(template.attributes.starts_at);
+              return (
+                !!template &&
+                !!start &&
+                ref(template, "event") === eventId &&
+                roomClocks.has(chicagoTime(start))
+              );
+            });
+            // Do not silently revert to a conflicting EventTime when a room's
+            // actual service has no configured route.
+            const matchedClocks = new Set(
+              roomSessions.map((mapping) =>
+                chicagoTime(
+                  instant(eventTimeTemplates.get(mapping.externalId)!.attributes.starts_at)!,
+                ),
+              ),
+            );
+            if ([...roomClocks].some((clock) => !matchedClocks.has(clock))) {
+              issues.add("unmapped_transit_location_service_time");
+              continue;
+            }
+            sessions = [
+              ...sessions.filter((m) => !["transit", "insideout"].includes(m.ministry)),
+              ...roomSessions,
+            ];
           }
-          sessions = [
-            ...sessions.filter((m) => !["transit", "insideout"].includes(m.ministry)),
-            ...roomSessions,
-          ];
         }
-      }
-      if (routeConfigured && sessions.length === 0) {
-        issues.add("unmapped_checkin_service_time");
-        continue;
-      }
-      const routedScopes = new Map<string, Set<string>>();
-      for (const session of sessions) {
-        const scopes = routedScopes.get(session.ministry) ?? new Set<string>();
-        scopes.add(session.scope);
-        routedScopes.set(session.ministry, scopes);
-      }
-      const ms = routeConfigured
-        ? rawMatches.flatMap((m) => {
-            const scopes = routedScopes.get(m.ministry);
-            if (!scopes) return [];
-            return [...scopes]
-              .filter((scope) => m.scope === "all" || m.scope === scope)
-              .map((scope) => ({ ...m, scope }));
-          })
-        : rawMatches;
-      if (!ms.length && !sessions.length) {
-        issues.add("unmapped_checkins");
-        continue;
-      }
-      const unique = new Map<string, SourceMapping>();
-      for (const m of ms) unique.set(`${m.ministry}|${m.measure}|${m.scope}`, m);
-      let directMatches = [...unique.values()];
-      if (
-        person &&
-        reportingWeekEnding(d) === completedSunday(asOf) &&
-        new Set(directMatches.map((m) => m.ministry)).size > 1
-      ) {
-        const gradeMinistry = ministryForGradeLabel(
-          gradeLabelFor(people.get(person), gradeFacts),
-        );
-        if (gradeMinistry && directMatches.some((m) => m.ministry === gradeMinistry)) {
-          directMatches = directMatches.filter((m) => m.ministry === gradeMinistry);
-          gradeFallbackWeeks.add(reportingWeekEnding(d));
-        }
-      }
-      for (const m of directMatches) {
-        const sourceKind = String(e.attributes.kind).toLowerCase();
-        const kind =
-          resolution === "include" && !["regular", "guest", "volunteer"].includes(sourceKind)
-            ? "guest"
-            : sourceKind;
-        if (!["regular", "volunteer", "guest"].includes(kind)) {
-          issues.add("unknown_checkin_kind");
-          const week = reportingWeekEnding(d);
-          const affected = partialCheckInMinistriesByWeek.get(week) ?? new Set<string>();
-          affected.add(m.ministry);
-          partialCheckInMinistriesByWeek.set(week, affected);
+        if (routeConfigured && sessions.length === 0) {
+          issues.add("unmapped_checkin_service_time");
           continue;
         }
-        const identity = resolution === "include" && review ? `checkin:${e.id}` : person!;
-        candidates.push({ m, d, person, kind, identity, checkInId: e.id });
-        if (kind === "regular" && person)
-          rememberFirstVisit(m.ministry, m.scope, person, d);
-      }
-      const studentSessions = sessions.filter((m) => ["transit", "insideout"].includes(m.ministry));
-      const routedStudentMinistries = new Set(studentSessions.map((m) => m.ministry));
-      const hasDirectChildAttendance = directMatches.some(
-        (mapping) =>
-          ["upstreet", "waumba-land"].includes(mapping.ministry) &&
-          mapping.measure === "attendance",
-      );
-      for (const session of studentSessions) {
-        // A mapped children's room is not a student-service Check-In merely
-        // because Transit runs at the same clock time.
-        if (hasDirectChildAttendance) continue;
-        if (!person) {
-          issues.add("unmapped_student_group_person");
+        const routedScopes = new Map<string, Set<string>>();
+        for (const session of sessions) {
+          const scopes = routedScopes.get(session.ministry) ?? new Set<string>();
+          scopes.add(session.scope);
+          routedScopes.set(session.ministry, scopes);
+        }
+        const ms = routeConfigured
+          ? rawMatches.flatMap((m) => {
+              const scopes = routedScopes.get(m.ministry);
+              if (!scopes) return [];
+              return [...scopes]
+                .filter((scope) => m.scope === "all" || m.scope === scope)
+                .map((scope) => ({ ...m, scope }));
+            })
+          : rawMatches;
+        if (!ms.length && !sessions.length) {
+          issues.add("unmapped_checkins");
           continue;
         }
-        const memberships = classifiedMinistries(person, d);
-        // Memberships disambiguate shared routes; a unique student service can
-        // establish ministry attendance without establishing any group split.
-        let ministries = memberships.filter((ministry) => routedStudentMinistries.has(ministry));
-        if (ministries.length > 1) {
+        const unique = new Map<string, SourceMapping>();
+        for (const m of ms) unique.set(`${m.ministry}|${m.measure}|${m.scope}`, m);
+        let directMatches = [...unique.values()];
+        if (
+          person &&
+          reportingWeekEnding(d) === completedSunday(asOf) &&
+          new Set(directMatches.map((m) => m.ministry)).size > 1
+        ) {
           const gradeMinistry = ministryForGradeLabel(
             gradeLabelFor(people.get(person), gradeFacts),
           );
-          if (
-            gradeMinistry &&
-            ministries.includes(gradeMinistry) &&
-            groupSnapshotAt &&
-            reportingWeekEnding(d) === completedSunday(groupSnapshotAt)
-          ) {
-            ministries = [gradeMinistry];
+          if (gradeMinistry && directMatches.some((m) => m.ministry === gradeMinistry)) {
+            directMatches = directMatches.filter((m) => m.ministry === gradeMinistry);
             gradeFallbackWeeks.add(reportingWeekEnding(d));
           }
         }
-        const routeMinistries = [...routedStudentMinistries];
-        const isCurrentGroupSnapshot =
-          !!groupSnapshotAt && reportingWeekEnding(d) === completedSunday(groupSnapshotAt);
-        if (
-          routeMinistries.length === 1 &&
-          !hasDirectChildAttendance
-        ) {
-          ministries = routeMinistries;
-          if (!memberships.includes(session.ministry) || !isCurrentGroupSnapshot)
-            serviceRouteFallbackRows.add(
-              `${session.ministry}|${session.scope}|${reportingWeekEnding(d)}`,
+        for (const m of directMatches) {
+          const sourceKind = String(e.attributes.kind).toLowerCase();
+          const kind =
+            resolution === "include" && !["regular", "guest", "volunteer"].includes(sourceKind)
+              ? "guest"
+              : sourceKind;
+          if (!["regular", "volunteer", "guest"].includes(kind)) {
+            issues.add("unknown_checkin_kind");
+            const week = reportingWeekEnding(d);
+            const affected = partialCheckInMinistriesByWeek.get(week) ?? new Set<string>();
+            affected.add(m.ministry);
+            partialCheckInMinistriesByWeek.set(week, affected);
+            continue;
+          }
+          const identity = resolution === "include" && review ? `checkin:${e.id}` : person!;
+          candidates.push({ m, d, person, kind, identity, checkInId: e.id });
+          if (kind === "regular" && person) rememberFirstVisit(m.ministry, m.scope, person, d);
+        }
+        const studentSessions = sessions.filter((m) =>
+          ["transit", "insideout"].includes(m.ministry),
+        );
+        const routedStudentMinistries = new Set(studentSessions.map((m) => m.ministry));
+        const hasDirectChildAttendance = directMatches.some(
+          (mapping) =>
+            ["upstreet", "waumba-land"].includes(mapping.ministry) &&
+            mapping.measure === "attendance",
+        );
+        for (const session of studentSessions) {
+          // A mapped children's room is not a student-service Check-In merely
+          // because Transit runs at the same clock time.
+          if (hasDirectChildAttendance) continue;
+          if (!person) {
+            issues.add("unmapped_student_group_person");
+            continue;
+          }
+          const memberships = classifiedMinistries(person, d);
+          // Memberships disambiguate shared routes; a unique student service can
+          // establish ministry attendance without establishing any group split.
+          let ministries = memberships.filter((ministry) => routedStudentMinistries.has(ministry));
+          if (ministries.length > 1) {
+            const gradeMinistry = ministryForGradeLabel(
+              gradeLabelFor(people.get(person), gradeFacts),
             );
+            if (
+              gradeMinistry &&
+              ministries.includes(gradeMinistry) &&
+              groupSnapshotAt &&
+              reportingWeekEnding(d) === completedSunday(groupSnapshotAt)
+            ) {
+              ministries = [gradeMinistry];
+              gradeFallbackWeeks.add(reportingWeekEnding(d));
+            }
+          }
+          const routeMinistries = [...routedStudentMinistries];
+          const isCurrentGroupSnapshot =
+            !!groupSnapshotAt && reportingWeekEnding(d) === completedSunday(groupSnapshotAt);
+          if (routeMinistries.length === 1 && !hasDirectChildAttendance) {
+            ministries = routeMinistries;
+            if (!memberships.includes(session.ministry) || !isCurrentGroupSnapshot)
+              serviceRouteFallbackRows.add(
+                `${session.ministry}|${session.scope}|${reportingWeekEnding(d)}`,
+              );
+          }
+          if (routeMinistries.length > 1 && !isCurrentGroupSnapshot) {
+            issues.add("unmapped_student_group_snapshot");
+            continue;
+          }
+          if (memberships.length && !ministries.length) continue;
+          if (ministries.length !== 1) {
+            issues.add(
+              ministries.length > 1
+                ? "unmapped_student_group_ambiguous"
+                : "unmapped_student_group_membership",
+            );
+            continue;
+          }
+          if (ministries[0] !== session.ministry) continue;
+          const kind = String(e.attributes.kind).toLowerCase();
+          if (!["regular", "guest"].includes(kind)) continue;
+          candidates.push({
+            m: {
+              ...session,
+              ministry: ministries[0],
+              measure: "attendance",
+            },
+            d,
+            person,
+            kind,
+            identity: person,
+            checkInId: e.id,
+          });
+          if (kind === "regular") rememberFirstVisit(ministries[0]!, session.scope, person, d);
         }
-        if (routeMinistries.length > 1 && !isCurrentGroupSnapshot) {
-          issues.add("unmapped_student_group_snapshot");
-          continue;
-        }
-        if (memberships.length && !ministries.length) continue;
-        if (ministries.length !== 1) {
-          issues.add(
-            ministries.length > 1
-              ? "unmapped_student_group_ambiguous"
-              : "unmapped_student_group_membership",
-          );
-          continue;
-        }
-        if (ministries[0] !== session.ministry) continue;
-        const kind = String(e.attributes.kind).toLowerCase();
-        if (!["regular", "guest"].includes(kind)) continue;
-        candidates.push({
-          m: {
-            ...session,
-            ministry: ministries[0],
-            measure: "attendance",
-          },
-          d,
-          person,
-          kind,
-          identity: person,
-          checkInId: e.id,
-        });
-        if (kind === "regular")
-          rememberFirstVisit(ministries[0]!, session.scope, person, d);
       }
     }
     for (const { m, d, person, kind, identity, checkInId } of candidates) {
@@ -1181,13 +1273,13 @@ export function compileMinistryFacts(
         x === "unknown_checkin_kind")
     )
       return unscopedCheckInIssue;
-    if (x.startsWith("unmapped_") || x === "group_event_not_eligible" || x === "non_sunday_checkins_excluded")
-      return false;
     if (
-      product === "serving" &&
-      scopedServingIssueCodes.has(x) &&
-      !unscopedServingIssues.has(x)
+      x.startsWith("unmapped_") ||
+      x === "group_event_not_eligible" ||
+      x === "non_sunday_checkins_excluded"
     )
+      return false;
+    if (product === "serving" && scopedServingIssueCodes.has(x) && !unscopedServingIssues.has(x))
       return false;
     return true;
   });
@@ -1200,8 +1292,12 @@ export function compileMinistryFacts(
     for (const r of output.values()) {
       // Fund linkage cannot change an independently valid all-fund total or
       // refund. Only withhold the financial measures that depend on it.
-      if (product === "giving" && [...issues].every((issue) => issue.startsWith("designation_")) &&
-        !["giving_total", "fund_giving"].includes(r.measure)) continue;
+      if (
+        product === "giving" &&
+        [...issues].every((issue) => issue.startsWith("designation_")) &&
+        !["giving_total", "fund_giving"].includes(r.measure)
+      )
+        continue;
       markPartial(r);
       // Serving can still show the lower bound from fully linked assignments.
       // Its partial quality and incomplete-linkage flag make excluded records
@@ -1211,10 +1307,7 @@ export function compileMinistryFacts(
   } else if (product === "check_ins") {
     for (const row of output.values()) {
       const affectedMinistries = partialCheckInMinistriesByWeek.get(row.week);
-      if (
-        partialCheckInWeeks.has(row.week) ||
-        affectedMinistries?.has(row.ministry)
-      )
+      if (partialCheckInWeeks.has(row.week) || affectedMinistries?.has(row.ministry))
         markPartial(row);
     }
   }

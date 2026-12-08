@@ -30,6 +30,7 @@ export const fields: Record<string, string[]> = {
   Event: ["name", "created_at", "updated_at", "archived_at"],
   EventPeriod: ["starts_at", "ends_at", "created_at", "updated_at"],
   EventTime: ["starts_at", "ends_at", "updated_at"],
+  CheckInTime: ["kind"],
   Location: ["name", "kind", "updated_at"],
 };
 // JSON:API sparse fieldsets select relationships as well as attributes.
@@ -44,6 +45,11 @@ const relationshipFields: Record<string, Record<string, { type: string; many?: b
     event_period: { type: "EventPeriod" },
     event_times: { type: "EventTime", many: true },
     locations: { type: "Location", many: true },
+  },
+  CheckInTime: {
+    check_in: { type: "CheckIn" },
+    event_time: { type: "EventTime" },
+    location: { type: "Location" },
   },
   FormSubmission: { person: { type: "Person" } },
   EventPeriod: { event: { type: "Event" } },
@@ -115,6 +121,7 @@ export function pagePath(page: Page, product: Product) {
   const includedTypes = new Set(
     Object.values(relationshipFields[page.type] ?? {}).map((relationship) => relationship.type),
   );
+  if (page.type === "CheckIn") includedTypes.add("CheckInTime");
   // The relationship ID is enough for matching. Never request or include the
   // linked person's profile fields for a form submission.
   if (page.type === "FormSubmission") includedTypes.delete("Person");
@@ -131,7 +138,8 @@ export function pagePath(page: Page, product: Product) {
       [...requested, ...Object.keys(relationshipFields[type] ?? {})].join(","),
     );
   }
-  if (page.type === "CheckIn") query.set("include", "event_period,event_times,locations,person");
+  if (page.type === "CheckIn")
+    query.set("include", "event_period,event_times,locations,person,check_in_times");
   if (page.since) {
     if (page.type === "CheckIn") {
       const dateField = page.windowField === "updated_at" ? "updated_at" : "created_at";
@@ -295,7 +303,7 @@ export function parsePage(
       ? ["Person", "FormSubmission"]
       : product === "services"
         ? ["ServiceType", "Plan", "PlanTime"]
-        : ["CheckIn", "Event", "EventPeriod", "EventTime", "Location", "Person"];
+        : ["CheckIn", "CheckInTime", "Event", "EventPeriod", "EventTime", "Location", "Person"];
   if ([...main, ...extra].some((e) => !allowedTypes.includes(e.type))) throw new ProviderError(422);
   const nextPages: Page[] = [];
   const scanWindow = page.since

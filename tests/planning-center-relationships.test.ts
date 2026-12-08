@@ -36,6 +36,16 @@ const included = [
       event_period: { data: { type: "EventPeriod", id: "3" } },
     },
   },
+  {
+    type: "CheckInTime",
+    id: "7",
+    attributes: { kind: "Regular" },
+    relationships: {
+      check_in: { data: { type: "CheckIn", id: "1" } },
+      event_time: { data: { type: "EventTime", id: "4" } },
+      location: { data: { type: "Location", id: "5" } },
+    },
+  },
   { type: "Location", id: "5", attributes: { name: "Synthetic location" } },
 ];
 // Model JSON:API's filtering of BOTH attributes and relationships. Fixtures
@@ -70,7 +80,9 @@ describe("Planning Center relationship request and ingestion regression", () => 
         ),
         "https://api.planningcenteronline.com",
       );
-      expect(url.searchParams.get("include")).toBe("event_period,event_times,locations,person");
+      expect(url.searchParams.get("include")).toBe(
+        "event_period,event_times,locations,person,check_in_times",
+      );
       expect(url.searchParams.get("fields[CheckIn]")!.split(",")).toEqual([
         ...fields.CheckIn!,
         "person",
@@ -80,6 +92,7 @@ describe("Planning Center relationship request and ingestion regression", () => 
       ]);
       expect(url.searchParams.get("fields[EventPeriod]")).toContain(",event");
       expect(url.searchParams.get("fields[EventTime]")).toContain(",event,event_period");
+      expect(url.searchParams.get("fields[CheckInTime]")).toBe("kind,check_in,event_time,location");
       expect(url.searchParams.has("fields[Plan]")).toBe(false);
       expect(url.searchParams.get("fields[CheckIn]")).not.toContain("medical_notes");
       expect(url.searchParams.get("fields[Person]")).not.toContain("first_name");
