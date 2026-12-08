@@ -6,6 +6,7 @@ import {
   sundayRange,
 } from "../artifacts/api-server/src/lib/metric-health-calculation";
 import {
+  connectionHealthHistoryStart,
   createMetricHealthRule,
   createMetricHealthRuleDraft,
   previewMetricHealthRule,
@@ -63,6 +64,13 @@ const admin: Principal = {
 };
 
 describe("versioned metric health evaluation", () => {
+  it("keeps the Connection health history window aligned to Sundays", () => {
+    const historyStart = connectionHealthHistoryStart(undefined, "2026-12-06");
+    expect(historyStart).toBe("2025-11-02");
+    expect(new Date(`${historyStart}T12:00:00Z`).getUTCDay()).toBe(0);
+    expect(connectionHealthHistoryStart("2024-01-07", "2026-12-06")).toBe("2024-01-07");
+  });
+
   it("scores only complete values against explicit thresholds", () => {
     expect(evaluateMetricHealth(rule, identity, point, previous)).toMatchObject({
       currentValue: 110,

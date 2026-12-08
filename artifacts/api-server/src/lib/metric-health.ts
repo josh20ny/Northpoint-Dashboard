@@ -84,6 +84,12 @@ const SUPPORTED_MEASURES: Record<string, Set<string>> = {
   insideout: new Set(["attendance", "first_known", "scheduled", "accepted"]),
 };
 
+export function connectionHealthHistoryStart(start?: string, end?: string, now = new Date()) {
+  const anchor = end ?? completedSunday(now);
+  const earliestSunday = shiftDate(anchor, -399);
+  return start && start < earliestSunday ? start : earliestSunday;
+}
+
 export function validateMetricHealthRuleInput(input: MetricHealthRuleInput): void {
   const {
     ministry,
@@ -168,12 +174,7 @@ async function readHealthSourceWindow(
       })),
     };
   }
-  const historyStart =
-    ministry === "connection"
-      ? start && start < shiftDate(end ?? completedSunday(new Date()), -400)
-        ? start
-        : shiftDate(end ?? completedSunday(new Date()), -400)
-      : start;
+  const historyStart = ministry === "connection" ? connectionHealthHistoryStart(start, end) : start;
   const workspace = await readMinistryData(
     principal,
     ministry,
