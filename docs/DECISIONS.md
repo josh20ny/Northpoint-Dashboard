@@ -772,3 +772,28 @@ adjustment option without an active admin editor.
 server-side. Use existing People and Groups syncs, preserve missing source
 coverage as Insufficient data, and show the definition, dates, denominators and
 status reason on the ministry page.
+
+### Connection exact group-count workbook fallback — 2026-12-08
+
+**APPROVED**, owner: product owner. Use the accepted workbook's source-labeled
+`workbook_group_count_2025` and `workbook_group_count_2026` values as historical
+active-group comparison values only when the value is complete, its week is an
+exact Sunday in the matching year, and its scope and unit are `all` and
+`groups`. Prefer a complete PCO group-count observation when its source snapshot
+was taken on that exact Sunday in `America/Chicago`. A PCO metric's report-week
+label alone does not prove that the group roster was observed that Sunday.
+
+The exact 2025-12-07 workbook group-count value is 76. The currently published
+2026-12-06 PCO group-count and participant rows were sourced on 2026-12-01, so
+they are not exact Sunday snapshots and cannot support the current health
+comparison. The completed 2026-12-07 Groups sync cannot reconstruct the prior
+Sunday's roster. Connection health remains Insufficient for the group snapshot
+indicators until an exact 2026-12-06 observation is available; do not relabel
+the Monday sync or infer the missing roster.
+
+**Why:** The owner approved compatible workbook group counts as an exact-date
+fallback, while the health policy requires matching Sunday snapshots.
+
+**How to apply:** Keep source-specific workbook measures separate from staff
+metrics, map only exact matching dates into the health calculation, and retain
+PCO priority for complete exact-Sunday observations.

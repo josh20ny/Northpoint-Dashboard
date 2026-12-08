@@ -471,7 +471,7 @@ export async function readMinistryData(
   end?: string,
   averageWeeks = 4,
   includeSafeAggregateFreshness = false,
-  includeInternalSourceKind = false,
+  includeInternalConnectionHealthEvidence = false,
 ): Promise<MinistryDataWorkspace> {
   if (!MINISTRY_SLUGS.some((s) => s === ministry))
     throw new AccessError(404, "Ministry data not available");
@@ -558,12 +558,24 @@ export async function readMinistryData(
     const result = await readRows(from, to, null);
     const includeLineage = p.role === "admin";
     const metrics = result.rows
-      .filter((r) => includeLineage || isStaffVisibleMeasure(r.measure))
+      .filter(
+        (r) =>
+          includeLineage ||
+          isStaffVisibleMeasure(r.measure) ||
+          (includeInternalConnectionHealthEvidence &&
+            ministry === "connection" &&
+            [
+              "group_count",
+              "group_participants",
+              "workbook_group_count_2025",
+              "workbook_group_count_2026",
+            ].includes(r.measure)),
+      )
       .map((r) => ({
       ...r,
       title: MEASURES[r.measure]?.title ?? "Unrecognized measure",
       flags: includeLineage ? r.flags : [],
-      source: includeLineage || includeInternalSourceKind ? r.source : null,
+      source: includeLineage || includeInternalConnectionHealthEvidence ? r.source : null,
       sourceAsOf:
         includeLineage || includeSafeAggregateFreshness
           ? new Date(r.sourceAsOf).toISOString()

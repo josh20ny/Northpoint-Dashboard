@@ -239,6 +239,18 @@ The scheduled People sync now includes the form submission endpoint; a
 completed People run after this change and complete Groups data are required
 before the first reliable weekly result can be calculated.
 
+For the active-group count, the owner approved complete workbook group-count
+values only when the stored Sunday, matching year, `all` scope and `groups`
+unit match the comparison date. PCO remains preferred when its source snapshot
+was observed on that exact Sunday in `America/Chicago`; a later report-week
+label is not a substitute for the observation date. The exact 2025-12-07
+workbook count is 76. The currently published 2026-12-06 PCO group metrics
+were sourced on December 1, so they are excluded from this exact-Sunday health
+comparison. A Groups sync completed December 7, but it cannot reconstruct the
+December 6 roster. The group snapshot indicators therefore remain Insufficient
+until exact Sunday evidence is available. See the
+[approved fallback decision](DECISIONS.md#connection-exact-group-count-workbook-fallback--2026-12-08).
+
 ## Forecast
 Actual vs target vs statistical forecast shown independently. Always expose model and training window, uncertainty bands, errors and 'forecast vs target' comparisons. See `FORECASTING.md`.
 

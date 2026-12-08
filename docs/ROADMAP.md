@@ -97,7 +97,11 @@ The Phase 5 development record documents the expandable provider interface and i
 **Phase 7 is in development and remains open.** Service Programming, Giving,
 and the shared Waumba Land/UpStreet/Transit/InsideOut health policies have
 approved code-defined rules and cards implemented for review. Connection's
-four-indicator formula is approved and implemented for owner review. The
+four-indicator formula and exact-date workbook group-count fallback are
+approved and implemented for owner review. Connection's health calculation
+rejects PCO group metrics whose source snapshot was not observed on the Sunday
+being compared; current group snapshot indicators remain Insufficient until
+exact Sunday evidence is available. The
 remaining ministries still need their own owner-reviewed definitions, formulas
 and cards before development closeout. Age-based freshness, production
 privacy/small-count policy, and report delivery remain separate gates.

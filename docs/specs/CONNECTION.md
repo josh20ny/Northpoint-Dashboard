@@ -36,6 +36,11 @@ sooner, and active groups and distinct participants grow year over year.
   Sunday with the same Sunday 52 weeks earlier. A complete value at each exact
   Sunday is required; no nearby-date substitution or reconstructed historical
   roster.
+- Use a complete accepted workbook group-count value only when its stored
+  Sunday, year, `all` scope and `groups` unit match the exact comparison date.
+  Prefer a complete PCO snapshot observed on that exact Sunday in
+  `America/Chicago`; the report-week label alone does not establish the snapshot
+  date.
 - Higher counts are Healthy, lower counts At Risk and equal counts Watch.
   Shorter time to join is Healthy, longer is At Risk and unchanged is Watch.
   The equal-weight composite uses three-of-four majority; any indicator without
@@ -45,7 +50,8 @@ The People sync requests submission timestamps and the person relationship
 only. It does not request form answers or include Person profiles. Matching is
 server-side and only aggregate results are returned. The policy stays
 code-defined but separate from its evaluator for a future approved adjustment
-source. See the [decision log](../DECISIONS.md#phase-7-connection-health-formula--2026-12-06).
+source. See the [formula decision](../DECISIONS.md#phase-7-connection-health-formula--2026-12-06)
+and [approved workbook fallback](../DECISIONS.md#connection-exact-group-count-workbook-fallback--2026-12-08).
 
 ## Phase 5B display
 

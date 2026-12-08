@@ -27,10 +27,7 @@ import {
 } from "./service-programming-health";
 import { readGivingHealth } from "./giving-health-source";
 import { readKidsStudentHealth } from "./kids-student-health-source";
-import {
-  readConnectionHealth,
-  selectConnectionHealthMetrics,
-} from "./connection-health-source";
+import { readConnectionHealth, selectConnectionHealthMetrics } from "./connection-health-source";
 import type { ConnectionHealthMetric } from "./connection-health";
 import { evaluateMetricHealth, nextEffectiveRule, sundayRange } from "./metric-health-calculation";
 
@@ -177,7 +174,15 @@ async function readHealthSourceWindow(
         ? start
         : shiftDate(end ?? completedSunday(new Date()), -400)
       : start;
-  const workspace = await readMinistryData(principal, ministry, historyStart, end, 4, true, true);
+  const workspace = await readMinistryData(
+    principal,
+    ministry,
+    historyStart,
+    end,
+    4,
+    true,
+    ministry === "connection",
+  );
   return {
     ministry,
     start: workspace.start,

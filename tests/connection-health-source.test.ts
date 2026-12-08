@@ -102,6 +102,17 @@ describe("Connection health source shaping", () => {
         source: "workbook",
         sourceAsOf: "2026-11-07T12:00:00.000Z",
       },
+      {
+        measure: "workbook_group_count_2025",
+        scope: "active-only",
+        week: "2025-12-07",
+        period: "week",
+        value: 88,
+        unit: "groups",
+        quality: "complete",
+        source: "workbook",
+        sourceAsOf: "2026-11-07T12:00:00.000Z",
+      },
     ];
 
     expect(selectConnectionHealthMetrics(points, "2026-12-06")).toEqual([

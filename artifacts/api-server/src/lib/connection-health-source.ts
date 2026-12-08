@@ -3,7 +3,7 @@ import type { PoolClient } from "pg";
 import type { ConnectionHealth } from "@workspace/api-zod";
 import type { Principal } from "./auth";
 import { attendanceTransaction } from "./attendance";
-import { chicagoDate } from "./attendance-calculation";
+import { chicagoDate, sunday } from "./attendance-calculation";
 import { validCalendarDate } from "./administration";
 import type { SourceMapping } from "./ministry-calculation";
 import {
@@ -41,16 +41,16 @@ export type ConnectionHealthMetricPoint = {
   measure: string;
   scope: string;
   week: string;
-  period: string;
+  period?: string;
   value: number | null;
   unit: string;
   quality: string;
-  source: string | null;
-  sourceAsOf: string | null;
+  source?: string | null;
+  sourceAsOf?: string | null;
 };
 
 function isExactPcoSnapshot(point: ConnectionHealthMetricPoint) {
-  if (point.source !== "pco" || !point.sourceAsOf) return false;
+  if (point.source !== "pco" || !point.sourceAsOf || !sunday(point.week)) return false;
   const sourceDate = new Date(point.sourceAsOf);
   return Number.isFinite(sourceDate.getTime()) && chicagoDate(sourceDate) === point.week;
 }
@@ -66,42 +66,40 @@ export function selectConnectionHealthMetrics(
   points: ConnectionHealthMetricPoint[],
   anchor: string,
 ): ConnectionHealthMetric[] {
-  const exactPcoGroupWeeks = new Set(
-    points
-      .filter(
-        (point) =>
-          point.measure === "group_count" &&
-          point.scope === "all" &&
-          point.period === "week" &&
-          point.unit === "groups" &&
-          point.quality === "complete" &&
-          point.value !== null &&
-          isExactPcoSnapshot(point),
-      )
-      .map((point) => point.week),
-  );
-  const selected: ConnectionHealthMetric[] = [];
+  const selected = new Map<string, { metric: ConnectionHealthMetric; priority: number }>();
+  const add = (metric: ConnectionHealthMetric, priority: number) => {
+    const key = `${metric.measure}|${metric.week}`;
+    if (!selected.has(key) || selected.get(key)!.priority > priority)
+      selected.set(key, { metric, priority });
+  };
   for (const point of points) {
-    if (point.scope !== "all" || point.period !== "week") continue;
+    if (point.scope !== "all" || point.period !== "week" || point.week > anchor) continue;
     if (point.measure === "group_count" && point.unit === "groups") {
       if (isExactPcoSnapshot(point)) {
-        selected.push({
-          measure: "group_count",
-          week: point.week,
-          value: point.value,
-          quality: point.quality,
-        });
+        const complete = point.quality === "complete" && point.value !== null;
+        add(
+          {
+            measure: "group_count",
+            week: point.week,
+            value: point.value,
+            quality: point.quality,
+          },
+          complete ? 0 : 2,
+        );
       }
       continue;
     }
     if (point.measure === "group_participants" && point.unit === "people") {
       if (point.source === "workbook" || isExactPcoSnapshot(point)) {
-        selected.push({
-          measure: "group_participants",
-          week: point.week,
-          value: point.value,
-          quality: point.quality,
-        });
+        add(
+          {
+            measure: "group_participants",
+            week: point.week,
+            value: point.value,
+            quality: point.quality,
+          },
+          point.source === "pco" ? 0 : 1,
+        );
       }
       continue;
     }
@@ -109,19 +107,25 @@ export function selectConnectionHealthMetrics(
     if (
       point.source === "workbook" &&
       workbookYear === point.week.slice(0, 4) &&
+      sunday(point.week) &&
       point.week <= anchor &&
-      point.unit === "groups" &&
-      !exactPcoGroupWeeks.has(point.week)
+      point.unit === "groups"
     ) {
-      selected.push({
-        measure: "group_count",
-        week: point.week,
-        value: point.value,
-        quality: point.quality,
-      });
+      const key = `group_count|${point.week}`;
+      const current = selected.get(key);
+      if (!current || current.priority > 1)
+        add(
+          {
+            measure: "group_count",
+            week: point.week,
+            value: point.value,
+            quality: point.quality,
+          },
+          1,
+        );
     }
   }
-  return selected;
+  return [...selected.values()].map(({ metric }) => metric);
 }
 
 function relationId(
