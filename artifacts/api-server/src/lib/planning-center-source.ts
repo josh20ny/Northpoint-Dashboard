@@ -230,7 +230,11 @@ export function sourceEntity(value: unknown, product?: Product): SourceEntity {
   const attrs = v.attributes as Record<string, unknown>;
   const attributes: Record<string, unknown> = {};
   const allowedAttributes =
-    product === "check_ins" && v.type === "Person" ? ["grade"] : fields[v.type];
+    product === "check_ins" && v.type === "Person"
+      ? ["grade"]
+      : product === "people" && v.type === "Person"
+        ? fields.Person.filter((attribute) => attribute !== "grade")
+        : fields[v.type];
   for (const key of allowedAttributes) {
     const x = attrs[key];
     if (x === undefined) continue;
