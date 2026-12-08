@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import type { ConnectionHealth } from "@workspace/api-zod";
 import type { Principal } from "./auth";
 import { attendanceTransaction } from "./attendance";
+import { chicagoDate } from "./attendance-calculation";
 import { validCalendarDate } from "./administration";
 import type { SourceMapping } from "./ministry-calculation";
 import {
@@ -35,6 +36,93 @@ const FORM_SUBMISSIONS_PATH = "/people/v2/forms/1173343/form_submissions?";
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const CACHE_MAX_ENTRIES = 32;
 const healthCache = new Map<string, { expiresAt: number; result: ConnectionHealth }>();
+
+export type ConnectionHealthMetricPoint = {
+  measure: string;
+  scope: string;
+  week: string;
+  period: string;
+  value: number | null;
+  unit: string;
+  quality: string;
+  source: string | null;
+  sourceAsOf: string | null;
+};
+
+function isExactPcoSnapshot(point: ConnectionHealthMetricPoint) {
+  if (point.source !== "pco" || !point.sourceAsOf) return false;
+  const sourceDate = new Date(point.sourceAsOf);
+  return Number.isFinite(sourceDate.getTime()) && chicagoDate(sourceDate) === point.week;
+}
+
+/**
+ * Connection Health requires snapshots observed on the exact Sunday being
+ * compared. The report-week label alone is not enough: a Monday Groups sync
+ * is assigned to the week ending Sunday but cannot establish Sunday's roster.
+ * Accepted workbook series are dated observations, so preserve those exact
+ * rows and map source-labeled group counts only to their matching year/date.
+ */
+export function selectConnectionHealthMetrics(
+  points: ConnectionHealthMetricPoint[],
+  anchor: string,
+): ConnectionHealthMetric[] {
+  const exactPcoGroupWeeks = new Set(
+    points
+      .filter(
+        (point) =>
+          point.measure === "group_count" &&
+          point.scope === "all" &&
+          point.period === "week" &&
+          point.unit === "groups" &&
+          point.quality === "complete" &&
+          point.value !== null &&
+          isExactPcoSnapshot(point),
+      )
+      .map((point) => point.week),
+  );
+  const selected: ConnectionHealthMetric[] = [];
+  for (const point of points) {
+    if (point.scope !== "all" || point.period !== "week") continue;
+    if (point.measure === "group_count" && point.unit === "groups") {
+      if (isExactPcoSnapshot(point)) {
+        selected.push({
+          measure: "group_count",
+          week: point.week,
+          value: point.value,
+          quality: point.quality,
+        });
+      }
+      continue;
+    }
+    if (point.measure === "group_participants" && point.unit === "people") {
+      if (point.source === "workbook" || isExactPcoSnapshot(point)) {
+        selected.push({
+          measure: "group_participants",
+          week: point.week,
+          value: point.value,
+          quality: point.quality,
+        });
+      }
+      continue;
+    }
+    const workbookYear = /^workbook_group_count_(\d{4})$/.exec(point.measure)?.[1];
+    if (
+      point.source === "workbook" &&
+      workbookYear === point.week.slice(0, 4) &&
+      point.week <= anchor &&
+      point.unit === "groups" &&
+      !exactPcoGroupWeeks.has(point.week)
+    ) {
+      selected.push({
+        measure: "group_count",
+        week: point.week,
+        value: point.value,
+        quality: point.quality,
+      });
+    }
+  }
+  return selected;
+}
 
 function relationId(
   relationships: ConnectionHealthSourceRow["normalized"]["sourceRelationships"],

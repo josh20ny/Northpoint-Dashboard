@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SourceMapping } from "../artifacts/api-server/src/lib/ministry-calculation";
 import {
   collectConnectionHealthEvidence,
+  selectConnectionHealthMetrics,
   type ConnectionHealthSourceRow,
 } from "../artifacts/api-server/src/lib/connection-health-source";
 
@@ -44,6 +45,117 @@ function mapping(
 const reference = (type: string, id: string) => ({ data: { type, id } });
 
 describe("Connection health source shaping", () => {
+  it("uses only exact PCO Sunday snapshots and exact-year workbook group counts", () => {
+    const points = [
+      {
+        measure: "group_count",
+        scope: "all",
+        week: "2026-12-06",
+        period: "week",
+        value: 196,
+        unit: "groups",
+        quality: "complete",
+        source: "pco",
+        sourceAsOf: "2026-12-02T17:00:00.000Z",
+      },
+      {
+        measure: "group_participants",
+        scope: "all",
+        week: "2026-12-06",
+        period: "week",
+        value: 808,
+        unit: "people",
+        quality: "complete",
+        source: "pco",
+        sourceAsOf: "2026-12-02T17:00:00.000Z",
+      },
+      {
+        measure: "workbook_group_count_2025",
+        scope: "all",
+        week: "2025-12-07",
+        period: "week",
+        value: 76,
+        unit: "groups",
+        quality: "complete",
+        source: "workbook",
+        sourceAsOf: "2026-11-07T12:00:00.000Z",
+      },
+      {
+        measure: "group_participants",
+        scope: "all",
+        week: "2025-12-07",
+        period: "week",
+        value: 684,
+        unit: "people",
+        quality: "complete",
+        source: "workbook",
+        sourceAsOf: "2026-11-07T12:00:00.000Z",
+      },
+      {
+        measure: "workbook_group_count_2026",
+        scope: "all",
+        week: "2025-12-07",
+        period: "week",
+        value: 90,
+        unit: "groups",
+        quality: "complete",
+        source: "workbook",
+        sourceAsOf: "2026-11-07T12:00:00.000Z",
+      },
+    ];
+
+    expect(selectConnectionHealthMetrics(points, "2026-12-06")).toEqual([
+      {
+        measure: "group_count",
+        week: "2025-12-07",
+        value: 76,
+        quality: "complete",
+      },
+      {
+        measure: "group_participants",
+        week: "2025-12-07",
+        value: 684,
+        quality: "complete",
+      },
+    ]);
+  });
+
+  it("prefers an exact PCO group snapshot over a workbook count", () => {
+    const points = [
+      {
+        measure: "group_count",
+        scope: "all",
+        week: "2025-12-07",
+        period: "week",
+        value: 81,
+        unit: "groups",
+        quality: "complete",
+        source: "pco",
+        sourceAsOf: "2025-12-08T05:59:00.000Z",
+      },
+      {
+        measure: "workbook_group_count_2025",
+        scope: "all",
+        week: "2025-12-07",
+        period: "week",
+        value: 76,
+        unit: "groups",
+        quality: "complete",
+        source: "workbook",
+        sourceAsOf: "2026-11-07T12:00:00.000Z",
+      },
+    ];
+
+    expect(selectConnectionHealthMetrics(points, "2026-12-06")).toEqual([
+      {
+        measure: "group_count",
+        week: "2025-12-07",
+        value: 81,
+        quality: "complete",
+      },
+    ]);
+  });
+
   it("keeps only submission dates/person links and eligible active-group joins", () => {
     const peopleRows = [
       row(

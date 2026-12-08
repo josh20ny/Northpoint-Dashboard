@@ -27,7 +27,10 @@ import {
 } from "./service-programming-health";
 import { readGivingHealth } from "./giving-health-source";
 import { readKidsStudentHealth } from "./kids-student-health-source";
-import { readConnectionHealth } from "./connection-health-source";
+import {
+  readConnectionHealth,
+  selectConnectionHealthMetrics,
+} from "./connection-health-source";
 import type { ConnectionHealthMetric } from "./connection-health";
 import { evaluateMetricHealth, nextEffectiveRule, sundayRange } from "./metric-health-calculation";
 
@@ -42,6 +45,7 @@ type MetricHealthPoint = {
   unit: string;
   quality: string;
   denominator: number | null;
+  source?: string | null;
   sourceAsOf: string | null;
   period?: "week" | "month";
   priorWeek?: string | null;
@@ -173,7 +177,7 @@ async function readHealthSourceWindow(
         ? start
         : shiftDate(end ?? completedSunday(new Date()), -400)
       : start;
-  const workspace = await readMinistryData(principal, ministry, historyStart, end, 4, true);
+  const workspace = await readMinistryData(principal, ministry, historyStart, end, 4, true, true);
   return {
     ministry,
     start: workspace.start,
@@ -325,17 +329,9 @@ export async function readMinistryHealth(
   const kidsStudentHealth = KIDS_STUDENT_HEALTH_MINISTRIES.has(ministry)
     ? await readKidsStudentHealth(principal, ministry, anchor, workspace.metrics)
     : null;
-  const connectionMetrics: ConnectionHealthMetric[] = workspace.metrics.flatMap((metric) =>
-    metric.measure === "group_count" || metric.measure === "group_participants"
-      ? [
-          {
-            measure: metric.measure as ConnectionHealthMetric["measure"],
-            week: metric.week,
-            value: metric.value,
-            quality: metric.quality,
-          },
-        ]
-      : [],
+  const connectionMetrics: ConnectionHealthMetric[] = selectConnectionHealthMetrics(
+    workspace.metrics,
+    anchor,
   );
   const connectionHealth =
     ministry === "connection"
