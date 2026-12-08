@@ -160,6 +160,14 @@ function groupMappingApplies(
   );
 }
 
+function membershipJoinDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const day = value.slice(0, 10);
+  const isDateOnly = value === day;
+  const isIsoTimestamp = value[10] === "T" && Number.isFinite(Date.parse(value));
+  return (isDateOnly || isIsoTimestamp) && validCalendarDate(day) ? day : null;
+}
+
 function cacheKey(
   account: string,
   week: string,
@@ -271,7 +279,7 @@ export function collectConnectionHealthEvidence(
   let membershipEvidenceComplete = true;
   for (const row of groupsRows) {
     if (row.objectType !== "Membership") continue;
-    const joinedAt = row.normalized.attributes?.joined_at;
+    const joinedAt = membershipJoinDate(row.normalized.attributes?.joined_at);
     const personId = relationId(row.normalized.sourceRelationships, "person");
     const groupId = relationId(row.normalized.sourceRelationships, "group");
     const group = groupId ? groups.get(groupId) : null;
@@ -293,7 +301,7 @@ export function collectConnectionHealthEvidence(
       continue;
     }
     if (groupAttributes.archived_at !== null) continue;
-    if (typeof joinedAt !== "string" || !validCalendarDate(joinedAt) || !personId) {
+    if (!joinedAt || !personId) {
       if (hasRelevantMapping) membershipEvidenceComplete = false;
       continue;
     }

@@ -192,7 +192,7 @@ describe("Connection health source shaping", () => {
       row(
         "Membership",
         "membership-eligible",
-        { joined_at: "2026-10-10" },
+        { joined_at: "2026-10-10T17:51:49Z" },
         {
           person: reference("Person", "1"),
           group: reference("Group", "100"),
