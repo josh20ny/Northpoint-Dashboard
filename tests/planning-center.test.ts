@@ -343,6 +343,25 @@ describe("Planning Center secure transport and source contract", () => {
       sourceHash(sourceEntity({ ...person, attributes: { status: "inactive" } })),
     );
   });
+  it("ignores unrequested grade shapes on People records", () => {
+    const parsed = sourceEntity(
+      {
+        type: "Person",
+        id: "42",
+        attributes: {
+          created_at: "2026-01-01T00:00:00Z",
+          status: "active",
+          grade: { key: 12, value: "12th Grade" },
+        },
+      },
+      "people",
+    );
+    expect(parsed.attributes).toEqual({
+      created_at: "2026-01-01T00:00:00Z",
+      status: "active",
+    });
+    expect(parsed.attributes).not.toHaveProperty("grade");
+  });
   it("preserves nullable source relationships without cross-product identity inference", () => {
     const e = sourceEntity({
       type: "CheckIn",
