@@ -143,12 +143,9 @@ describe("Planning Center secure transport and source contract", () => {
     ])
       expect(() => pagePath({ path, type: "Person" }, "people")).toThrow();
   });
-  it("loads the small PCO grade catalogue without widening the People profile scan", () => {
-    const grade = roots("people").find((page) => page.type === "Grade")!;
-    const gradeQuery = new URL(pagePath(grade, "people"), "https://api.planningcenteronline.com");
-    expect(gradeQuery.pathname).toBe("/people/v2");
-    expect(gradeQuery.searchParams.get("fields[Grade]")).toBe("key,value");
-    expect(gradeQuery.searchParams.has("fields[Person]")).toBe(false);
+  it("does not queue /people/v2 as a Grade collection and keeps People fields minimal", () => {
+    expect(roots("people").map((page) => page.type)).toEqual(["Person", "FormSubmission"]);
+    expect(() => pagePath({ path: "/people/v2", type: "Grade" }, "people")).toThrow();
 
     const personQuery = new URL(
       pagePath(roots("people")[0]!, "people"),

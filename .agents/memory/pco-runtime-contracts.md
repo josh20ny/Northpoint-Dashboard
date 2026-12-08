@@ -132,3 +132,17 @@ some records.
 unavailable; reject empty or incomplete replays; keep the reporting Sunday tied
 to the selected run; and ensure a delayed replay cannot replace a newer source
 observation.
+
+PCO's People API `Grade` documentation lists `GET /people/v2`, but `/people/v2`
+returns the singleton `Organization` resource (`data` is an object, not an
+array), not a `Grade` collection.
+
+**Why:** Queuing `/people/v2` as a `Grade` root caused every People sync to fail
+after the first `Person` page with an unsupported source shape (HTTP 422
+validation error), blocking the subsequent `FormSubmission` root from ever
+running.
+
+**How to apply:** Never queue `/people/v2` as a JSON:API collection root in
+`roots("people")`. If grade labels are fetched from Planning Center in the
+future, read the singleton `Organization` resource's `grades` attribute through
+an explicit singleton parser rather than a collection page parser.

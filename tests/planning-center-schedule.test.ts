@@ -155,7 +155,6 @@ describe("durable schedule coordinator", () => {
         since: "2026-11-05",
         windowField: "updated_at",
       }),
-      expect.objectContaining({ path: "/people/v2", type: "Grade" }),
       expect.objectContaining({
         path: "/people/v2/forms/1173343/form_submissions",
         type: "FormSubmission",

@@ -83,7 +83,7 @@ export function incrementalSinceDate(
   return date.toISOString().slice(0, 10);
 }
 const allowedPaths: Record<string, RegExp> = {
-  people: /^\/people\/v2(?:\/people|\/forms\/1173343\/form_submissions)?$/,
+  people: /^\/people\/v2\/(?:people|forms\/1173343\/form_submissions)$/,
   services: /^\/services\/v2\/service_types(?:\/[0-9]+\/plans(?:\/[0-9]+\/plan_times)?)?$/,
   check_ins: /^\/check-ins\/v2\/(?:events|check_ins)$/,
 };
@@ -93,7 +93,6 @@ export function pagePath(page: Page, product: Product) {
   const pathAllowed =
     product === "people"
       ? (page.type === "Person" && u.pathname === "/people/v2/people") ||
-        (page.type === "Grade" && u.pathname === "/people/v2") ||
         (page.type === "FormSubmission" &&
           u.pathname === "/people/v2/forms/1173343/form_submissions")
       : allowedPaths[product].test(u.pathname);
@@ -153,10 +152,10 @@ export function pagePath(page: Page, product: Product) {
 }
 export function roots(product: Product): Page[] {
   if (isMinistryProduct(product)) return ministryRoots(product);
+  // /people/v2 returns the singleton Organization resource, not a Grade collection.
   if (product === "people")
     return [
       { path: "/people/v2/people", type: "Person" },
-      { path: "/people/v2", type: "Grade" },
       { path: "/people/v2/forms/1173343/form_submissions", type: "FormSubmission" },
     ];
   if (product === "services") return [{ path: "/services/v2/service_types", type: "ServiceType" }];
