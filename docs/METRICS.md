@@ -77,16 +77,14 @@ Current workbook mixes numerical 1–4 evaluations and student 'Double/Triple/Ho
 
 ## Health
 
-Phase 7 now uses code-defined ministry policies, approved one ministry at a
-time. The server evaluates policies against published metrics and validated
-source facts without mutating source records. The evaluator accepts its policy
-separately so a future approved user-adjustable source can reuse it. Admin rule
-editing, preview and publishing are paused.
-The Administration page no longer includes the old editor; development rule
-records were removed while the schema/API remain dormant for a future rebuild.
-Ministries without an approved code policy remain unscored.
+Phase 7 closed for development on December 14, 2026, with owner approval. The
+server evaluates the approved code-defined policies against published metrics
+and validated source facts without mutating source records. Each policy remains
+separate from its evaluator so a future approved policy source can reuse it.
+Admin rule editing, preview and publishing remain paused. The current policy set
+and accepted limits are recorded in the [Phase 7 closeout](PHASE_7.md).
 
-### Giving — formula approved; implementation ready for review
+### Giving — approved and implemented
 
 The owner wants separate signals for General Giving dollars (YTD and MTD),
 distinct General Giving people (MTD, month over month and year over year),
@@ -212,7 +210,7 @@ can be added without replacing the formula. Display the definition beneath the
 health summary, with readable current/reference values and cohort counts in the
 existing site style. Person-level Check-In data stays server-side.
 
-### Connection — formula approved; implemented for owner review
+### Connection — approved and implemented
 
 Connection health has four equal-weight indicators: distinct people submitting
 the approved PCO group-interest form (1173343) in the latest 13 weeks versus the
@@ -231,24 +229,25 @@ Watch, and any missing signal makes the composite Insufficient data.
 The People source requests submission timestamps and person linkage only, never
 form answers or full Person resources. Person-key matching and membership
 matching stay on the server; the API returns aggregate values, denominators and
-conversion shares. The policy is code-defined and separated from its evaluator
-for a future approved adjustable source. See the
+conversion shares. A complete People and Groups sync is needed for reliable
+time-to-join evidence, and cohort floors still apply. The policy is code-defined
+and separated from its evaluator for a future approved adjustable source. See the
 [Connection specification](specs/CONNECTION.md) and the
 [approved decision](DECISIONS.md#phase-7-connection-health-formula--2026-12-06).
-The scheduled People sync now includes the form submission endpoint; a
-completed People run after this change and complete Groups data are required
-before the first reliable weekly result can be calculated.
+The People sync includes the approved form submission endpoint. Sync completion
+can improve current membership evidence but does not establish a historical
+group roster for a Sunday that was not observed.
 
 For the active-group count, the owner approved complete workbook group-count
 values only when the stored Sunday, matching year, `all` scope and `groups`
 unit match the comparison date. PCO remains preferred when its source snapshot
 was observed on that exact Sunday in `America/Chicago`; a later report-week
 label is not a substitute for the observation date. The exact 2025-12-07
-workbook count is 76. The currently published 2026-12-06 PCO group metrics
-were sourced on December 1, so they are excluded from this exact-Sunday health
-comparison. A Groups sync completed December 7, but it cannot reconstruct the
-December 6 roster. The group snapshot indicators therefore remain Insufficient
-until exact Sunday evidence is available. See the
+workbook count is 76. The 2026-12-06 PCO group metrics published at that time
+were sourced on December 1, so they could not support that exact-Sunday health
+comparison. A later Groups sync cannot reconstruct that roster. Group snapshot
+indicators remain Insufficient whenever exact Sunday evidence is unavailable.
+See the
 [approved fallback decision](DECISIONS.md#connection-exact-group-count-workbook-fallback--2026-12-08).
 
 ## Forecast

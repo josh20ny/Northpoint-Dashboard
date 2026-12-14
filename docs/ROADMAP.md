@@ -12,22 +12,19 @@ incomplete row excluded. The scorecard shows an existing linked service plan
 when present; it does not create or infer plan links. This is not a production
 release or production-data approval. See the [Phase 6 closeout](PHASE_6.md) and
 [scorecard details](SCORECARDS.md).
-Phase 7 remains in development and is not closed. The owner approved a
-code-defined, one-ministry-at-a-time approach with an extension seam for future
-user adjustments. Service Programming's adult attendance rule and readable
-health card are implemented for review. Giving's five-signal formula and
-aggregate health card are implemented for review. The shared five-indicator
-policy and readable cards for Waumba Land, UpStreet, Transit and InsideOut are
-also implemented for review. Their attendance comparison now uses every
-available non-null weekly total, including partial totals, and labels those
-results provisional; one reported Sunday per window is sufficient. Other
-ministries remain unscored until their own definitions and formulas are
-approved. The old rule registry and saved rows
-are removed from development, while the table and paused API remain available
-for a later rebuild. No database migration is needed. Production
-privacy/small-count policy and age-based freshness remain separate gates. See
-[health scoring](HEALTH_SCORING.md),
-[metric definitions](METRICS.md) and [open decisions](OPEN_QUESTIONS.md).
+**Phase 7 is closed for development as of December 14, 2026, with owner
+approval.** The approved scope includes code-defined policies and readable
+health cards for Service Programming, Giving, Waumba Land, UpStreet, Transit,
+InsideOut, and Connection. Shared and Guest Services teams are serving scopes,
+not separate health-score cards. Health results remain evidence-dependent:
+missing cohorts or exact-Sunday source observations are reported as
+Insufficient data rather than inferred. The old rule registry remains dormant
+for a possible future rebuild; the Admin editor stays retired. No migration or
+production data change is part of this closeout. Age-based freshness,
+production privacy/small-count policy, weekly report delivery, and production
+release remain separate gates. See the [Phase 7 closeout](PHASE_7.md),
+[health scoring](HEALTH_SCORING.md), [metric definitions](METRICS.md), and
+[open decisions](OPEN_QUESTIONS.md).
 Phase 0 is retained. Phase 1 implementation adds invite-only verified sign-in,
 local roles, ministry/service configuration, people/source reference schemas and
 append-only audit history. See `PHASE_1_IMPLEMENTATION.md` for scope, verification
@@ -80,7 +77,7 @@ or full-project historical acceptance.
 | 5 | Giving restricted models, groups, serving, child/student modules | Development closeout approved November 18, 2026. See [decisions](DECISIONS.md). |
 | **5B** | PCO-first reporting, usable ministry KPIs, trend charts and simpler administration | **Closed for development November 20, 2026** by owner approval. See [closeout evidence](PHASE_5B.md#acceptance-walkthrough). Production release is not authorized. |
 | **6** | Configurable scorecards, manual forms, service-plan links | **Closed for development November 22, 2026** by owner approval. See [closeout evidence](PHASE_6.md). Production release and data changes are separate gates. |
-| 7 | Owner-approved, code-defined health policies and readable cards for every ministry | Remains open until each ministry is defined and reviewed; production gates remain separate |
+| **7** | Owner-approved, code-defined health policies and readable cards for the approved ministry scope | **Closed for development December 14, 2026** by owner approval. See [closeout evidence](PHASE_7.md). Production gates remain separate. |
 | 8 | Four-part engagement and journeys | Denominators/rules approved, cohorts validated |
 | 9 | ClickUp weekly reports and notifications | Preview, approval/dedup, safe delivery |
 | 10 | AI assistant and proactive anomaly engine | Evidence and leak/prompt-injection testing |
@@ -94,17 +91,12 @@ or full-project historical acceptance.
 
 The Phase 5 development record documents the expandable provider interface and improvements to per-product PCO processing, including checkpoints where the underlying product supports them. Groups keeps full-history reconciliation. See [Phase 5 status](PHASE5_STATUS.md) for actual implementation and remaining operational gates. Phase 5B keeps the Integrations controls, clarifies sync wording and simplifies the Admin landing page and directory.
 
-**Phase 7 is in development and remains open.** Service Programming, Giving,
-and the shared Waumba Land/UpStreet/Transit/InsideOut health policies have
-approved code-defined rules and cards implemented for review. Connection's
-four-indicator formula and exact-date workbook group-count fallback are
-approved and implemented for owner review. Connection's health calculation
-rejects PCO group metrics whose source snapshot was not observed on the Sunday
-being compared; current group snapshot indicators remain Insufficient until
-exact Sunday evidence is available. The
-remaining ministries still need their own owner-reviewed definitions, formulas
-and cards before development closeout. Age-based freshness, production
-privacy/small-count policy, and report delivery remain separate gates.
+**Phase 7 is closed for development.** The implemented scope and accepted
+evidence limitations are recorded in the [Phase 7 closeout](PHASE_7.md).
+Connection still requires exact-Sunday evidence for group snapshot comparisons;
+this data limitation does not authorize substituting a nearby snapshot. Age-based
+freshness, production privacy/small-count policy, and report delivery remain
+separate gates.
 Phase 6 scorecard development is closed; production release remains a separate
 gate. See the [Phase 6 closeout](PHASE_6.md), [scorecard record](SCORECARDS.md),
 and Phase 5B [brief and closeout](PHASE_5B.md) and [audit](PHASE_5B_AUDIT.md).

@@ -24,7 +24,7 @@
 | D-019 | APPROVED | OAuth-first integration administration | Exceptions require review, never collect provider passwords inside app |
 | D-020 | APPROVED | Signed-in Staff and Leadership may see broad aggregate Giving. Person-linked financial data is Admin-only. | See the November 10 Giving decision and November 18 development privacy boundary. |
 | D-021 | OPEN | Exact regularity criteria & denominator for engaged levels | Rule registry and backtests |
-| D-022 | OPEN | Ministry health definitions outside Service Programming and Giving; weekly summary destination and auto-send gate | Service Programming and Giving rules are approved; other ministries and report delivery remain open. |
+| D-022 | OPEN | Weekly health summary destination and auto-send gate; any health scope beyond the Phase 7 closeout | The approved Phase 7 scope is closed for development; report delivery and any new ministry scope remain open. |
 | D-023 | APPROVED | Use Planning Center wherever it records the measure. Use the accepted workbook for genuine gaps and comparison. | Phase 5B applies this per metric, population, scope and period. |
 | D-024 | APPROVED | Preserve source history; separate explicit lifecycle markers from completed-scan absence; no automatic purge in development | Missing is not deleted; retention/privacy deletion require pre-production decisions |
 | D-025 | APPROVED | Close Phase 3 for development with explicit live-verification deferrals; proceed to Phase 4 | Not production acceptance; do not wait for long rescans or claim deferred checks passed |
@@ -797,3 +797,21 @@ fallback, while the health policy requires matching Sunday snapshots.
 **How to apply:** Keep source-specific workbook measures separate from staff
 metrics, map only exact matching dates into the health calculation, and retain
 PCO priority for complete exact-Sunday observations.
+
+## Phase 7 development closeout — 2026-12-14
+
+**APPROVED by the product owner.** Close Phase 7 for development with the
+implemented code-defined policies and health cards for Service Programming,
+Giving, Waumba Land, UpStreet, Transit, InsideOut, and Connection. Shared and
+Guest Services teams remain serving scopes under Connection and do not receive
+separate health scores in this phase.
+
+The closeout accepts that results depend on available evidence. Missing
+time-to-join cohorts, incomplete source coverage, and absent exact-Sunday group
+snapshots remain Insufficient data; no nearby-date substitution or inferred
+historical roster is authorized. This approval closes development scope, not
+production deployment, data changes, privacy/small-count policy, freshness
+thresholds, weekly report delivery, retention, or unattended processing.
+
+**Verification:** 13 focused Phase 7 policy, source, API, and UI test files
+passed (60 tests); the workspace typecheck passed on the closeout date.

@@ -189,12 +189,16 @@ The code-owned policy stays separate from the evaluator for a future approved
 adjustment source. The ministry card shows the definition, comparison windows,
 evidence counts and status reasons.
 
-## Remaining Phase 7 work
+## Phase 7 closeout
 
-Repeat the plain-language definition, formula review, and readable card for
-each remaining ministry. Do not infer thresholds or health from a ministry's
-existing KPIs. The Service Programming, Giving, shared four-ministry, and
-Connection policies are implemented for owner review. Phase 7 remains open until
-every remaining ministry has an approved policy.
-Age-based freshness, production privacy/small-count policy, and report delivery
-remain separate gates.
+Phase 7 closed for development on December 14, 2026, with owner approval. The
+approved scope and accepted evidence limits are recorded in the
+[Phase 7 closeout](PHASE_7.md). The current policy set covers Service
+Programming, Giving, Waumba Land, UpStreet, Transit, InsideOut, and Connection.
+Shared and Guest Services teams are not separate health-score cards.
+
+Do not infer health from existing KPIs or substitute nearby dates for missing
+observations. A ministry without an approved code policy stays unscored; adding
+new ministry health scope requires a separate decision. Age-based freshness,
+production privacy/small-count policy, weekly report delivery, and production
+release remain separate gates.

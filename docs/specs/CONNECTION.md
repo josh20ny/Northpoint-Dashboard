@@ -48,9 +48,9 @@ sooner, and active groups and distinct participants grow year over year.
 
 The People sync requests submission timestamps and the person relationship
 only. It does not request form answers or include Person profiles. Matching is
-server-side and only aggregate results are returned. The policy stays
-code-defined but separate from its evaluator for a future approved adjustment
-source. See the [formula decision](../DECISIONS.md#phase-7-connection-health-formula--2026-12-06)
+server-side and only aggregate results are returned. Complete People and Groups
+syncs support time-to-join evidence; exact-Sunday group comparisons still
+require observations from those Sundays. See the [formula decision](../DECISIONS.md#phase-7-connection-health-formula--2026-12-06)
 and [approved workbook fallback](../DECISIONS.md#connection-exact-group-count-workbook-fallback--2026-12-08).
 
 ## Phase 5B display

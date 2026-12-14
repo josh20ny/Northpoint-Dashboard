@@ -31,15 +31,13 @@ The closeout resolves Phase 5B implementation questions. Any new source evidence
 
 ## Reserved for later phases or pre-production
 
-- Health definitions and formulas remain owner-review items ministry by
-  ministry. Service Programming and Giving now have owner-approved code-defined
-  rules; other ministries have no active health score until their definitions
-  are agreed.
-  The old Admin editor is removed and development rule records were cleared;
-  the schema/API remain dormant for a future rebuild. Giving's first-time and
-  time-to-event outcomes are now owner-requested aggregate health signals;
-  cadence/lapse remain separate, and donor identities/person-linked signals
-  stay out of non-Admin health results.
+- Phase 7's approved development scope closed on December 14, 2026. Its
+  code-defined policies cover Service Programming, Giving, Waumba Land, UpStreet,
+  Transit, InsideOut, and Connection; see the [Phase 7 closeout](PHASE_7.md).
+  The old Admin editor remains retired, with its schema/API dormant for a future
+  rebuild. New ministry health policies require a separate decision. Giving's
+  cadence/lapse measures remain separate, and donor identities/person-linked
+  signals stay out of non-Admin health results.
 - No age-based stale threshold is approved. Giving health requires the latest
   valid published source and adequate period coverage; no ministry is marked
   stale solely because of an unapproved number of days.
